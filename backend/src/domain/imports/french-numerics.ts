@@ -13,9 +13,17 @@ export function tryParseFrenchDate(s: string): string | null {
   try { return parseFrenchDate(s); } catch { return null; }
 }
 
+// ISO currency codes printed next to an amount on bank statements
+// ("-12,34 EUR"). Whole-word only, so "12,5 EURO" still fails loudly.
+const CURRENCY_CODE_RE = /\b(?:EUR|USD|GBP|CHF|CAD)\b/gi;
+
+function stripCurrency(s: string): string {
+  return s.replace(CURRENCY_CODE_RE, '').replace(/[€$\s ]/g, '').trim();
+}
+
 export function parseFrenchAmount(s: string): string {
   if (!s || !s.trim()) return '';
-  let v = s.replace(/[€$\s ]/g, '').trim();
+  let v = stripCurrency(s);
   v = v.replace(/\./g, '').replace(',', '.');
   if (!/^-?\d+(\.\d+)?$/.test(v)) {
     throw new Error(`invalid amount: ${JSON.stringify(s)}`);
@@ -42,7 +50,7 @@ export function tryParseFrenchAmount(s: string): string | null {
 //   - neither: pure integer.
 export function parseAmountAuto(s: string): string {
   if (!s || !s.trim()) return '';
-  let v = s.replace(/[€$\s ]/g, '').trim();
+  let v = stripCurrency(s);
 
   const hasDot = v.includes('.');
   const hasComma = v.includes(',');

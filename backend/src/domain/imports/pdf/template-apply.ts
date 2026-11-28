@@ -22,6 +22,15 @@ function rowConfidence(items: PdfTextItem[]): number | undefined {
 
 const ROW_Y_TOLERANCE_PT = 2;
 
+// OCR of a bordered table reads the vertical rules as stray "|", "[" or "]"
+// tokens. They carry no content and would otherwise land in the date column.
+const BORDER_GLYPH_RE = /^[|¦[\]]+$/;
+
+// A two-line label vertically centred on its date row puts the first label
+// line about half a line above the dates. Only a label-less date row claims
+// a dateless line, and only when it sits at most this far above it.
+const LABEL_LEAD_MAX_PT = 12;
+
 function clusterRows(items: PdfTextItem[]): Array<{ yTop: number; items: PdfTextItem[] }> {
   const sorted = [...items].sort((a, b) => a.yTop - b.yTop);
   const rows: Array<{ yTop: number; items: PdfTextItem[] }> = [];
@@ -105,6 +114,7 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
     const cutoffY = rawCutoffY !== null && rawCutoffY > zones.rowsStartY ? rawCutoffY : null;
     const yUpperBound = cutoffY !== null ? Math.min(cutoffY, page.heightPt) : page.heightPt;
     const tableItems = page.items.filter((i) =>
+      !BORDER_GLYPH_RE.test(i.str.trim()) &&
       i.xLeft >= zones.tableZone.x - 1 &&
       i.xLeft <= zones.tableZone.x + zones.tableZone.w &&
       i.yTop >= (p === Math.min(...pageSet) ? zones.rowsStartY : 0) &&
@@ -115,23 +125,32 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
     // are rare enough to drop, and page-boundary header rows would otherwise
     // get mis-attached to the previous page's last transaction.
     let pageLastRow: ParsedTransaction | null = null;
+    // A dateless description line is held here until the next row shows
+    // whose it is: normally a wrapped continuation of the previous
+    // transaction ("CARTE 4964" under "MAGASIN U"), but the first label line
+    // of the next one when that row's own description cell is empty.
+    let pendingLine: { text: string; yTop: number } | null = null;
+    const flushPending = () => {
+      if (pendingLine && pageLastRow) {
+        pageLastRow.rawLabel = mergeContinuationLabel(pageLastRow.rawLabel, pendingLine.text);
+      }
+      pendingLine = null;
+    };
     for (const r of rowClusters) {
       const dateRaw = valueIn(r, dateCol.xStart, dateCol.xEnd);
-      const descText = valueIn(r, descCol.xStart, descCol.xEnd);
+      let descText = valueIn(r, descCol.xStart, descCol.xEnd);
 
       // Statement balance markers ("Solde créditeur au …", "Nouveau solde …")
       // and footer disclaimers ("Sous réserve des extournes …") sit inside
       // the table zone with no date; skip them entirely so they don't get
       // mis-attached to the last real transaction.
-      if (isBalanceLine(descText) || isFooterLine(descText)) continue;
+      if (isBalanceLine(descText) || isFooterLine(descText)) { flushPending(); continue; }
 
       if (!dateRaw) {
-        // Row has no date in the date column. If it carries description text,
-        // treat it as a wrapped continuation line of the previous transaction
-        // (e.g. "CARTE 4964" under "MAGASIN U").
-        if (descText && pageLastRow) {
-          pageLastRow.rawLabel = mergeContinuationLabel(pageLastRow.rawLabel, descText);
-        } else if (!descText && r.items.length > 0) {
+        if (descText) {
+          flushPending();
+          pendingLine = { text: descText, yTop: r.yTop };
+        } else if (r.items.length > 0) {
           // The row has text inside the table zone, but neither the date nor
           // the description column captured any of it — the columns don't
           // line up with the content (misdrawn/misaligned zones). Surface it
@@ -143,7 +162,15 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
         // no preceding transaction) — skip silently.
         continue;
       }
-      const rowText = r.items.map((i) => i.str).join(' ');
+      const lead: { text: string; yTop: number } | null = pendingLine;
+      const claimed = lead !== null && !descText && r.yTop - lead.yTop <= LABEL_LEAD_MAX_PT;
+      if (claimed) {
+        descText = lead.text;
+        pendingLine = null;
+      } else {
+        flushPending();
+      }
+      const rowText = [claimed ? descText : '', ...r.items.map((i) => i.str)].filter(Boolean).join(' ');
       const date = tryParseFrenchDate(dateRaw);
       if (!date) { skipped.push({ rowText, reason: `unparseable date "${dateRaw}"` }); continue; }
 
@@ -182,6 +209,7 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
       rows.push(newRow);
       pageLastRow = newRow;
     }
+    flushPending();
   }
   return { rows, skippedRows: skipped };
 }

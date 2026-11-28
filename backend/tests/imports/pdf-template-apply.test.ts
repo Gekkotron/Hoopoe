@@ -328,4 +328,50 @@ describe('applyTemplate', () => {
     ])];
     expect(() => applyTemplate(pages, bad)).toThrow(/invalid amount column configuration/);
   });
+
+  // Scanned CIC statement: OCR reads the table's vertical borders as "|"
+  // glyphs, amounts carry the "EUR" code, and the two-line label is
+  // vertically centred on the date row, so its first line sits above the
+  // dates and the date row itself has no label text.
+  describe('OCR of a bordered statement with two-line labels', () => {
+    const ocrZones: TemplateZones = {
+      ...zones,
+      columns: [
+        { xStart: 30, xEnd: 110, role: 'date' },
+        { xStart: 110, xEnd: 380, role: 'description' },
+        { xStart: 380, xEnd: 470, role: 'debit' },
+        { xStart: 470, xEnd: 570, role: 'credit' },
+      ],
+    };
+    const pages = [page([
+      item('[|', 32, 212),
+      item('|', 32, 220), item('|', 105, 220), item('PAIEMENT CB 0101 VILLE', 120, 220),
+      item('02/01/2026', 40, 226), item('-12,34 EUR', 400, 226),
+                                   item('MAGASIN TEST CARTE 1111', 120, 232),
+      item('|', 32, 252), item('PAIEMENT CB 0201 AUTRE', 120, 252),
+      item('03/01/2026', 40, 258), item('-5,60 EUR', 400, 258),
+                                   item('BOULANGERIE CARTE 1111', 120, 264),
+      item('VIR SALAIRE', 120, 284),
+      item('04/01/2026', 40, 290), item('1 500,00 EUR', 500, 290),
+    ])];
+
+    it('parses amounts that carry the EUR code', () => {
+      const r = applyTemplate(pages, ocrZones);
+      expect(r.rows.map((row) => row.amount)).toEqual(['-12.34', '-5.60', '1500.00']);
+    });
+
+    it('ignores table-border glyphs instead of reading them as dates', () => {
+      const r = applyTemplate(pages, ocrZones);
+      expect(r.rows.map((row) => row.date)).toEqual(['2026-01-02', '2026-01-03', '2026-01-04']);
+      expect(r.skippedRows).toEqual([]);
+    });
+
+    it('gives a label-less date row the label line just above it, not the previous transaction', () => {
+      const r = applyTemplate(pages, ocrZones);
+      // Bank-prefix line + merchant continuation → merchant first (OFX dedup).
+      expect(r.rows[0]!.rawLabel).toBe('MAGASIN TEST CARTE 1111 PAIEMENT');
+      expect(r.rows[1]!.rawLabel).toBe('BOULANGERIE CARTE 1111 PAIEMENT');
+      expect(r.rows[2]!.rawLabel).toBe('VIR SALAIRE');
+    });
+  });
 });
