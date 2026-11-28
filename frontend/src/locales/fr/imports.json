@@ -284,6 +284,11 @@
       "descriptionSuffix": "sera supprimé. Le prochain import PDF avec la même empreinte de banque relancera l'assistant. Les transactions déjà importées ne sont pas affectées."
     },
     "rename": "Renommer",
-    "renameInputLabel": "Nouveau nom du template"
+    "renameInputLabel": "Nouveau nom du template",
+    "modify": "Modifier",
+    "modifyLoading": "Chargement…",
+    "modifyTitle": "Redessiner les zones de ce template sur un relevé de votre choix",
+    "modifyNoAccount": "Ce template n'est lié à aucun compte — réimportez un PDF pour le recréer",
+    "modifyError": "Impossible d'ouvrir « {{label}} » pour modification :"
   }
 }

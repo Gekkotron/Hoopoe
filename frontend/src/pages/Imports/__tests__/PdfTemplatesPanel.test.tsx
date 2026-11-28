@@ -16,17 +16,29 @@ vi.mock('../../../api/pdf-templates', () => ({
   listPdfTemplates: vi.fn(),
   deletePdfTemplate: vi.fn(),
   renamePdfTemplate: vi.fn(),
+  startTemplateEdit: vi.fn(),
+}));
+// The wizard has its own suite; here we only check the panel wires it up.
+vi.mock('../../../components/PdfTemplateBuilder/index', () => ({
+  PdfTemplateBuilder: (p: { needsTemplate: { templateLabel?: string }; onSaved?: () => void; onClose: () => void }) => (
+    <div data-testid="builder">
+      editing {p.needsTemplate.templateLabel}
+      <button onClick={p.onSaved}>fake-save</button>
+      <button onClick={p.onClose}>fake-close</button>
+    </div>
+  ),
 }));
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof import('../../../api/client')>('../../../api/client');
   return { ...actual, api: vi.fn() };
 });
 
-import { listPdfTemplates, deletePdfTemplate, renamePdfTemplate } from '../../../api/pdf-templates';
+import { listPdfTemplates, deletePdfTemplate, renamePdfTemplate, startTemplateEdit } from '../../../api/pdf-templates';
 import { api } from '../../../api/client';
 const listMock = vi.mocked(listPdfTemplates);
 const deleteMock = vi.mocked(deletePdfTemplate);
 const renameMock = vi.mocked(renamePdfTemplate);
+const editMock = vi.mocked(startTemplateEdit);
 const apiMock = vi.mocked(api);
 
 function renderPanel() {
@@ -45,6 +57,7 @@ beforeEach(() => {
   listMock.mockReset();
   deleteMock.mockReset();
   renameMock.mockReset();
+  editMock.mockReset();
   apiMock.mockReset();
   apiMock.mockImplementation(async (path: string) => {
     if (path === '/api/accounts') return { accounts: [account(1, 'Compte courant'), account(2, 'Livret A')] };
@@ -162,5 +175,47 @@ describe('PdfTemplatesPanel', () => {
     expect(renameMock).not.toHaveBeenCalled();
     expect(screen.getByText('BNP')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /nouveau nom/i })).not.toBeInTheDocument();
+  });
+
+  describe('Modify', () => {
+    const tpl = {
+      id: 10, fingerprint: 'abc', accountId: 1, label: 'BNP relevé mensuel',
+      source: 'interactive' as const, hasPageAnchor: true,
+      pageAnchor: null, otherAnchors: [],
+      createdAt: '2026-06-01T09:00:00Z', updatedAt: '2026-06-15T09:00:00Z',
+    };
+
+    it('uploads the picked statement, opens the wizard, and refreshes on save', async () => {
+      listMock.mockResolvedValue([tpl]);
+      editMock.mockResolvedValueOnce({ draftId: 5, templateId: 10, templateLabel: 'BNP relevé mensuel' } as never);
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(await screen.findByRole('button', { name: /^modifier$/i }));
+      const file = new File(['%PDF-1.4'], 'releve.pdf', { type: 'application/pdf' });
+      await user.upload(screen.getByTestId('template-edit-file'), file);
+      await waitFor(() => expect(editMock).toHaveBeenCalledWith(10, file));
+      expect(await screen.findByTestId('builder')).toHaveTextContent('editing BNP relevé mensuel');
+      const listCalls = listMock.mock.calls.length;
+      await user.click(screen.getByRole('button', { name: 'fake-save' }));
+      expect(screen.queryByTestId('builder')).not.toBeInTheDocument();
+      await waitFor(() => expect(listMock.mock.calls.length).toBeGreaterThan(listCalls));
+    });
+
+    it('shows the error when the statement cannot be opened', async () => {
+      listMock.mockResolvedValue([tpl]);
+      editMock.mockRejectedValueOnce(new Error('edit draft failed'));
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(await screen.findByRole('button', { name: /^modifier$/i }));
+      await user.upload(screen.getByTestId('template-edit-file'), new File(['x'], 'r.pdf', { type: 'application/pdf' }));
+      expect(await screen.findByText(/edit draft failed/)).toBeInTheDocument();
+      expect(screen.queryByTestId('builder')).not.toBeInTheDocument();
+    });
+
+    it('disables Modify for a template without an account', async () => {
+      listMock.mockResolvedValue([{ ...tpl, accountId: null }]);
+      renderPanel();
+      expect(await screen.findByRole('button', { name: /^modifier$/i })).toBeDisabled();
+    });
   });
 });

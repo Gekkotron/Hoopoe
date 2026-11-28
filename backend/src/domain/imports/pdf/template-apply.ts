@@ -102,6 +102,8 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
   }
   if (pageSet.size === 0) return { rows, skippedRows: skipped };
 
+  const firstPage = Math.min(...pageSet);
+  const nextZone = zones.nextPagesTableZone ?? null;
   for (let p = 0; p < pages.length; p++) {
     if (!pageSet.has(p)) continue;
     const page = pages[p]!;
@@ -118,12 +120,16 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
       : null;
     const cutoffY = rawCutoffY !== null && rawCutoffY > zones.rowsStartY ? rawCutoffY : null;
     const yUpperBound = cutoffY !== null ? Math.min(cutoffY, page.heightPt) : page.heightPt;
+    const useNextZone = nextZone !== null && p !== firstPage;
+    const zoneX = useNextZone ? nextZone : zones.tableZone;
+    const yLower = useNextZone ? nextZone.y : (p === firstPage ? zones.rowsStartY : 0);
+    const yUpper = useNextZone ? Math.min(nextZone.y + nextZone.h, yUpperBound) : yUpperBound;
     const tableItems = page.items.filter((i) =>
       !BORDER_GLYPH_RE.test(i.str.trim()) &&
-      i.xLeft >= zones.tableZone.x - 1 &&
-      i.xLeft <= zones.tableZone.x + zones.tableZone.w &&
-      i.yTop >= (p === Math.min(...pageSet) ? zones.rowsStartY : 0) &&
-      i.yTop <= yUpperBound,
+      i.xLeft >= zoneX.x - 1 &&
+      i.xLeft <= zoneX.x + zoneX.w &&
+      i.yTop >= yLower &&
+      i.yTop <= yUpper,
     );
     const rowClusters = clusterRows(tableItems);
     // Continuation tracking lives within a single page — cross-page continuations

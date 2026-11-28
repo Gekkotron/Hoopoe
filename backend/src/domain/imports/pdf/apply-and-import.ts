@@ -2,10 +2,11 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
 import { pdfImportDrafts, pdfStatementTemplates } from '../../../db/schema.js';
 import { applyTemplate } from './template-apply.js';
-import { deriveAccountAnchor, deriveOtherAccountAnchors } from './page-anchor.js';
+import { stampPageAnchors } from './stamp-anchors.js';
+import { loadDraftPages } from './draft-pages.js';
 import { validateZones, type TemplateZones } from './zones.js';
 import { runImport, type ImportResult } from '../import-service.js';
-import { hydrateDraftPages, draftExpiredError } from './hydrate.js';
+import { draftExpiredError } from './hydrate.js';
 
 export interface ApplyTemplateImportedResult {
   result: ImportResult;
@@ -50,73 +51,8 @@ export async function applyTemplateAndImport(opts: {
     return { result, skippedRows: [] };
   }
 
-  // The column SHOULD be TEXT holding a base64 string (migration 0004 aligns
-  // the runtime shape with the schema). Defensive Buffer handling stays as a
-  // safety net so a regression surfaces with a clear message rather than a
-  // mystery "Invalid PDF structure" from pdfjs.
-  const stored = draft.pdfBytes as unknown;
-  const b64 = typeof stored === 'string' ? stored : (stored as Buffer).toString('utf8');
-  const buf = Buffer.from(b64, 'base64');
-  // The %PDF magic-byte guard is meaningful only when we're about to run
-  // pdfjs on the buffer — skip it for photo drafts (PNG bytes are legit).
-  if (draft.sourceKind !== 'photo') {
-    if (buf.length < 4 || buf.subarray(0, 4).toString('latin1') !== '%PDF') {
-      const head = buf.subarray(0, 8).toString('hex');
-      throw new Error(
-        `stored draft is not a valid PDF (got first bytes ${head}); ` +
-        `re-upload the file or check migration 0004_pdf_bytes_to_text has been applied`,
-      );
-    }
-  }
-  const pages = await hydrateDraftPages({
-    pdfBytes: b64,
-    textItems: draft.textItems,
-    sourceKind: draft.sourceKind,
-    ocrStatus: draft.ocrStatus,
-  });
-
-  // Stamp a content-based anchor onto the template so subsequent statements
-  // with a different page count still pick the right pages. Falls back to
-  // legacy `selectedPages` when the sample can't yield a unique marker
-  // (e.g. all pages selected, or no line unique to the selected set).
-  let allPagesWithoutAnchor = false;
-  if (
-    (!opts.zones.pageAnchor || opts.zones.pageAnchor.trim().length === 0) &&
-    opts.zones.selectedPages &&
-    opts.zones.selectedPages.length > 0
-  ) {
-    const selected = opts.zones.selectedPages;
-    const anchor = deriveAccountAnchor(pages, selected);
-    if (anchor) opts.zones.pageAnchor = anchor;
-    else allPagesWithoutAnchor = pages.length > 0 && pages.every((p) => selected.includes(p.pageIndex));
-  }
-
-  // Also collect markers for OTHER accounts present on the sample. When a
-  // page carrying our anchor holds one of these lines below the anchor,
-  // applyTemplate cuts off row processing at that Y — fixes the mid-page
-  // account boundary (e.g. Compte Courant ends, Livret A starts, on the
-  // same physical page).
-  if (
-    (!opts.zones.otherAnchors || opts.zones.otherAnchors.length === 0) &&
-    opts.zones.selectedPages &&
-    opts.zones.selectedPages.length > 0
-  ) {
-    const others = deriveOtherAccountAnchors(
-      pages,
-      opts.zones.selectedPages,
-      opts.zones.pageAnchor ?? null,
-      opts.zones.rowsStartY,
-    );
-    if (others.length > 0) opts.zones.otherAnchors = others;
-  }
-
-  // No content marker, and the user kept every page: the template means
-  // "the table runs on all pages". Saving absolute page numbers instead
-  // would make a longer statement lose every page past the sample's.
-  if (allPagesWithoutAnchor) {
-    delete opts.zones.selectedPages;
-    opts.zones.tableRepeatsPerPage = true;
-  }
+  const pages = await loadDraftPages(draft);
+  stampPageAnchors(pages, opts.zones);
 
   const { rows, skippedRows } = applyTemplate(pages, opts.zones);
   if (rows.length === 0) {

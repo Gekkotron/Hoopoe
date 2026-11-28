@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildZones,
+  zonesToRects,
   buildReferenceRects,
   isAmountReady,
   isReadyToSubmit,
@@ -217,5 +218,44 @@ describe('isReadyToSubmit', () => {
     expect(isReadyToSubmit({ ...baseSubmit(), descCol: null }, 'x')).toBe(false);
     expect(isReadyToSubmit({ ...baseSubmit(), debitCol: null }, 'x')).toBe(false);
     expect(isReadyToSubmit({ ...baseSubmit(), creditCol: null }, 'x')).toBe(false);
+  });
+});
+
+describe('nextPagesTableZone', () => {
+  it('is emitted only when the toggle is on and a rect exists', () => {
+    const on = buildZones({
+      ...baseInput(), nextPagesDifferent: true, nextPagesTableRect: rect(10, 50, 500, 600), nextPagesPage: 1,
+    });
+    expect(on!.nextPagesTableZone).toEqual({ page: 1, x: 10, y: 50, w: 500, h: 600 });
+    const noRect = buildZones({ ...baseInput(), nextPagesDifferent: true, nextPagesTableRect: null, nextPagesPage: 1 });
+    expect(noRect!.nextPagesTableZone).toBeUndefined();
+    const off = buildZones({ ...baseInput(), nextPagesDifferent: false, nextPagesTableRect: rect(1, 1, 9, 9), nextPagesPage: 1 });
+    expect(off!.nextPagesTableZone).toBeUndefined();
+  });
+
+  it('puts header/table on the first kept page', () => {
+    const z = buildZones({ ...baseInput(), firstPage: 2 })!;
+    expect(z.headerZone.page).toBe(2);
+    expect(z.tableZone.page).toBe(2);
+  });
+});
+
+describe('zonesToRects', () => {
+  it('rebuilds column rects from the table zone and detects the amount mode', () => {
+    const z = buildZones({ ...baseInput(), nextPagesDifferent: true, nextPagesTableRect: rect(1, 2, 3, 4), nextPagesPage: 1 })!;
+    const r = zonesToRects(z);
+    expect(r.dateCol).toEqual({ x: 20, y: 200, w: 60, h: 500 });
+    expect(r.amountMode).toBe('pair');
+    expect(r.debitCol).not.toBeNull();
+    expect(r.signedCol).toBeNull();
+    expect(r.selectedPages).toEqual([0, 1, 2]);
+    expect(r.nextPagesTableRect).toEqual({ x: 1, y: 2, w: 3, h: 4 });
+  });
+
+  it('picks signed mode when an amountSigned column exists', () => {
+    const z = buildZones({ ...baseInput(), amountMode: 'signed', signedCol: rect(400, 200, 80, 500) })!;
+    const r = zonesToRects(z);
+    expect(r.amountMode).toBe('signed');
+    expect(r.signedCol).toEqual({ x: 400, y: 200, w: 80, h: 500 });
   });
 });

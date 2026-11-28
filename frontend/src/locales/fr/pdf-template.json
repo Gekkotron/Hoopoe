@@ -1,7 +1,8 @@
 {
   "modal": {
     "title": "Définir le template PDF",
-    "close": "Fermer"
+    "close": "Fermer",
+    "editTitle": "Modifier le template PDF"
   },
   "columns": {
     "table": "Tableau",
@@ -15,44 +16,44 @@
   "steps": {
     "header": {
       "title": "Sélectionnez l'en-tête",
-      "tooltip": "Tracez autour du logo / titre de la banque en haut de la page. Cette zone sert d'empreinte : la prochaine fois que vous importerez un relevé de la même banque, Hoopoe reconnaîtra le template automatiquement."
+      "tooltip": "Tracez autour du logo / titre de la banque en haut de la page. Cette zone sert d'empreinte : la prochaine fois que vous importerez un relevé de la même banque, Hoopoe reconnaîtra le template automatiquement.",
+      "short": "En-tête"
     },
     "table": {
       "title": "Sélectionnez le tableau des transactions",
-      "tooltip": "Tracez autour de tout le tableau des transactions, en-tête de colonnes inclus. N'incluez pas les totaux ou le pied de page — juste les lignes de mouvement."
+      "tooltip": "Tracez autour de tout le tableau des transactions, en-tête de colonnes inclus. N'incluez pas les totaux ou le pied de page — juste les lignes de mouvement.",
+      "short": "Tableau"
     },
     "date": {
       "title": "Sélectionnez la colonne Date",
-      "tooltip": "Tracez une bande verticale fine qui couvre uniquement la colonne des dates, à l'intérieur du tableau que vous venez de délimiter. La hauteur n'a pas d'importance : Hoopoe utilise seulement les bornes gauche/droite."
+      "tooltip": "Tracez une bande verticale fine qui couvre uniquement la colonne des dates, à l'intérieur du tableau que vous venez de délimiter. La hauteur n'a pas d'importance : Hoopoe utilise seulement les bornes gauche/droite.",
+      "short": "Date"
     },
     "description": {
       "title": "Sélectionnez la colonne Libellé",
-      "tooltip": "Tracez la colonne du libellé (nom du commerçant / motif). Peut être large : les colonnes voisines seront ignorées grâce aux bornes de chaque colonne."
+      "tooltip": "Tracez la colonne du libellé (nom du commerçant / motif). Peut être large : les colonnes voisines seront ignorées grâce aux bornes de chaque colonne.",
+      "short": "Libellé"
     },
     "amount": {
       "title": "Sélectionnez la colonne Montant",
-      "tooltip": "Choisissez d'abord si votre banque affiche un seul montant signé (+ / −) ou deux colonnes Débit + Crédit. Puis tracez les colonnes correspondantes. Donnez enfin un nom au template pour le retrouver plus tard."
+      "tooltip": "Choisissez d'abord si votre banque affiche un seul montant signé (+ / −) ou deux colonnes Débit + Crédit. Puis tracez les colonnes correspondantes. Donnez enfin un nom au template pour le retrouver plus tard.",
+      "short": "Montant"
+    },
+    "pages": {
+      "short": "Pages",
+      "tooltip": "Choisissez les pages du PDF qui font partie de cet import. Les pages ignorées sont ignorées partout, et les tracés se font sur la première page conservée."
     }
   },
-  "headerStep": {
-    "prompt": "Étape 1/{{total}} — Sélectionnez l'en-tête <1>(utilisé pour reconnaître cette banque la prochaine fois)</1>."
-  },
   "tableStep": {
-    "prompt": "Étape 2/{{total}} — Sélectionnez le tableau des transactions <1>(toutes les lignes, en-tête de colonne incluse)</1>.",
     "repeatsLabel": "Le tableau se répète sur chaque page",
-    "pagesHeading": "Pages à importer pour ce compte",
-    "pagesHint": "Si le relevé contient plusieurs comptes, ne cochez que les pages qui appartiennent au compte choisi à l'upload. Les autres pages seront ignorées pour cet import.",
     "pageLabel": "Page {{number}}",
-    "noPagesSelected": "Sélectionnez au moins une page."
-  },
-  "dateStep": {
-    "prompt": "Étape 3/{{total}} — Tracez la colonne <1>Date</1> <2>à l'intérieur du tableau — l'étape suivante démarre automatiquement</2>."
-  },
-  "descriptionStep": {
-    "prompt": "Étape 4/{{total}} — Tracez la colonne <1>Libellé</1> <2>(description de la transaction — l'étape suivante démarre automatiquement)</2>."
+    "noPagesSelected": "Sélectionnez au moins une page.",
+    "nextPagesLabel": "Les pages suivantes ont une mise en page différente",
+    "nextPagesHeading": "Tracez le tableau sur les pages suivantes",
+    "nextPagesHint": "Affiché sur la page {{number}}. Les colonnes restent les mêmes.",
+    "nextPagesCanvasLabel": "Pages suivantes"
   },
   "amountStep": {
-    "prompt": "Étape 5/{{total}} — Tracez la colonne <1>Montant</1>.",
     "modeSigned": "Une colonne <1>(montants positifs et négatifs)</1>",
     "modePair": "Deux colonnes <1>(Débit + Crédit)</1>",
     "signedColumnHeading": "Colonne Montant",
@@ -93,7 +94,9 @@
     "noRows": "Aucune ligne extraite. Vérifiez que les colonnes couvrent bien le tableau.",
     "skippedSummary": "{{count}} ligne(s) ignorée(s)",
     "importButton": "Importer",
-    "importButtonLoading": "Import…"
+    "importButtonLoading": "Import…",
+    "saveButton": "Enregistrer le template",
+    "saveButtonLoading": "Enregistrement…"
   },
   "previewTable": {
     "summary": "Aperçu ({{count}} lignes)",
@@ -108,6 +111,50 @@
   },
   "errors": {
     "previewFailed": "preview failed",
-    "submitFailed": "submit failed"
+    "submitFailed": "submit failed",
+    "saveFailed": "Échec de l'enregistrement"
+  },
+  "instructions": {
+    "stepLabel": "Étape {{n}} sur {{total}}",
+    "notDrawn": "Pas encore tracé",
+    "selected": "✓ Sélectionné",
+    "pagesKept_one": "{{count}} page conservée",
+    "pagesKept_other": "{{count}} pages conservées",
+    "pagesKept_zero": "Aucune page conservée",
+    "clear": "Effacer",
+    "reset": "Réinitialiser",
+    "autoAdvance": "L'assistant passe automatiquement à l'étape suivante dès que le cadre est tracé.",
+    "pages": {
+      "title": "Choisissez les <1>pages</1> à importer",
+      "hint": "Cliquez sur une page pour l'ignorer (ex. un récapitulatif ou une page de garde). Les étapes suivantes se tracent sur la première page conservée."
+    },
+    "header": {
+      "title": "Tracez un cadre autour de l'<1>en-tête</1>",
+      "hint": "Couvrez le logo ou le nom de la banque en haut de la page. Il sert à reconnaître cette banque la prochaine fois."
+    },
+    "table": {
+      "title": "Tracez un cadre autour du <1>tableau des transactions</1>",
+      "hint": "Incluez toutes les lignes et l'en-tête de colonnes. Excluez les totaux et le pied de page."
+    },
+    "date": {
+      "title": "Tracez un cadre autour de la colonne <1>Date</1>",
+      "hint": "Couvrez uniquement les dates, de la première ligne de transaction à la dernière. Seuls les bords gauche et droit comptent."
+    },
+    "description": {
+      "title": "Tracez un cadre autour de la colonne <1>Libellé</1>",
+      "hint": "Couvrez la description de la transaction (commerçant / motif). Elle peut être large ; les colonnes voisines sont ignorées."
+    },
+    "amount": {
+      "titleSigned": "Tracez un cadre autour de la colonne <1>Montant</1>",
+      "hintSigned": "Couvrez la colonne unique des montants positifs et négatifs, puis nommez le template ci-dessous.",
+      "titlePair": "Tracez des cadres autour des colonnes <1>Débit</1> et <1>Crédit</1>",
+      "hintPair": "Tracez un cadre par colonne, puis nommez le template ci-dessous."
+    }
+  },
+  "navigation": {
+    "previousHint": "Revenir en arrière et retracer cette étape"
+  },
+  "pagesStep": {
+    "ignored": "Ignorée"
   }
 }

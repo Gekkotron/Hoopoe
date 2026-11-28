@@ -1,6 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { ZoneCanvas, type PageRect } from './ZoneCanvas.js';
-import { InfoTip } from '../InfoTip';
 import { PAINT_COLOR, type AmountMode } from './constants';
 import type { PdfImportNeedsTemplate } from '../../api/pdf-templates.js';
 import type { JSX } from 'react';
@@ -12,8 +11,7 @@ interface ColumnRefs {
 }
 
 interface Props {
-  needsTemplate: PdfImportNeedsTemplate;
-  totalSteps: number;
+  page: PdfImportNeedsTemplate['pages'][number];
   amountMode: AmountMode;
   onAmountModeChange: (m: AmountMode) => void;
   signedCol: PageRect | null;
@@ -29,8 +27,7 @@ interface Props {
 }
 
 export function AmountStep({
-  needsTemplate,
-  totalSteps,
+  page,
   amountMode,
   onAmountModeChange,
   signedCol,
@@ -45,19 +42,8 @@ export function AmountStep({
   err,
 }: Props): JSX.Element {
   const { t } = useTranslation('pdf-template');
-  const firstPage = needsTemplate.pages[0]!;
   return (
     <>
-      <p className="mb-3 text-sm font-medium text-ink-50 flex items-center gap-2">
-        <span>
-          <Trans
-            i18nKey="pdf-template:amountStep.prompt"
-            values={{ total: totalSteps }}
-            components={{ 1: <span className="text-clay-300" /> }}
-          />
-        </span>
-        <InfoTip text={t('steps.amount.tooltip')} />
-      </p>
       <fieldset className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-200">
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -95,10 +81,10 @@ export function AmountStep({
             <span className="inline-block w-2.5 h-2.5 rounded-sm bg-clay-300" /> {t('amountStep.signedColumnHeading')}
           </h3>
           <ZoneCanvas
-            pngBase64={firstPage.pngBase64}
-            widthPt={firstPage.widthPt}
-            heightPt={firstPage.heightPt}
-            initialRect={signedCol}
+            pngBase64={page.pngBase64}
+            widthPt={page.widthPt}
+            heightPt={page.heightPt}
+            rect={signedCol}
             referenceRects={refsFor('signed')}
             paintColor={PAINT_COLOR.amount}
             paintLabel={t('columns.amount')}
@@ -115,10 +101,10 @@ export function AmountStep({
               </Trans>
             </h3>
             <ZoneCanvas
-              pngBase64={firstPage.pngBase64}
-              widthPt={firstPage.widthPt}
-              heightPt={firstPage.heightPt}
-              initialRect={debitCol}
+              pngBase64={page.pngBase64}
+              widthPt={page.widthPt}
+              heightPt={page.heightPt}
+              rect={debitCol}
               referenceRects={refsFor('debit')}
               paintColor={PAINT_COLOR.amount}
               paintLabel={t('columns.debit')}
@@ -134,10 +120,10 @@ export function AmountStep({
               </Trans>
             </h3>
             <ZoneCanvas
-              pngBase64={firstPage.pngBase64}
-              widthPt={firstPage.widthPt}
-              heightPt={firstPage.heightPt}
-              initialRect={creditCol}
+              pngBase64={page.pngBase64}
+              widthPt={page.widthPt}
+              heightPt={page.heightPt}
+              rect={creditCol}
               referenceRects={refsFor('credit')}
               paintColor="#7dd3c0"
               paintLabel={t('columns.credit')}

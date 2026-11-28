@@ -73,7 +73,7 @@ describe('PdfTemplateBuilder — OCR wiring', () => {
     expect(screen.getByText(/reconnaissance/i)).toBeInTheDocument();
     // The zone-painting wizard (step indicator, header-step prompt) must not
     // render yet — the user only sees the progress screen.
-    expect(screen.queryByText(/Sélectionnez l'en-tête/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/autour de l'en-tête/i)).not.toBeInTheDocument();
   });
 
   it('renders the zone-painting steps once OCR status flips to ready', async () => {
@@ -96,7 +96,7 @@ describe('PdfTemplateBuilder — OCR wiring', () => {
       <PdfTemplateBuilder needsTemplate={needsTemplate} onClose={vi.fn()} onImported={vi.fn()} />,
     ));
 
-    await screen.findByText((_, el) => el?.tagName === 'P' && !!el.textContent?.includes("Sélectionnez l'en-tête"));
+    await screen.findByRole('heading', { name: /autour de l'en-tête/i });
     expect(getDraftMock).toHaveBeenCalledWith(draftId);
   });
 

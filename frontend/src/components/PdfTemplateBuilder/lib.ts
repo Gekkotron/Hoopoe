@@ -20,6 +20,13 @@ export interface ZonesInput extends AmountColumns {
   pickedOtherAnchors: string[];
   dateCol: PageRect | null;
   descCol: PageRect | null;
+  // "Pages after the first have a different layout": when on and a rect is
+  // drawn, the payload carries a second table zone for pages after the first.
+  nextPagesDifferent?: boolean;
+  nextPagesTableRect?: PageRect | null;
+  nextPagesPage?: number;
+  // pageIndex of the first selected page — every painted zone lives on it.
+  firstPage?: number;
 }
 
 export interface ColumnLabels {
@@ -69,9 +76,12 @@ export function buildZones(s: ZonesInput): TemplateZones | null {
   }
 
   return {
-    headerZone: { page: 0, ...s.headerRect },
-    tableZone: { page: 0, ...s.tableRect },
+    headerZone: { page: s.firstPage ?? 0, ...s.headerRect },
+    tableZone: { page: s.firstPage ?? 0, ...s.tableRect },
     tableRepeatsPerPage: s.tableRepeats,
+    ...(s.nextPagesDifferent && s.nextPagesTableRect && s.nextPagesPage !== undefined
+      ? { nextPagesTableZone: { page: s.nextPagesPage, ...s.nextPagesTableRect } }
+      : {}),
     selectedPages: [...s.selectedPages].sort((a, b) => a - b),
     ...(s.pickedAnchor ? { pageAnchor: s.pickedAnchor } : {}),
     ...(s.pickedOtherAnchors.length > 0
@@ -143,4 +153,50 @@ export function isReadyToSubmit(s: SubmitReadinessInput, label: string): boolean
     isAmountReady(s) &&
     label.trim().length > 0
   );
+}
+
+export interface PrefillRects {
+  headerRect: PageRect;
+  tableRect: PageRect;
+  tableRepeats: boolean;
+  selectedPages: number[] | null;
+  pageAnchor: string | null;
+  otherAnchors: string[];
+  nextPagesTableRect: PageRect | null;
+  amountMode: AmountMode;
+  dateCol: PageRect | null;
+  descCol: PageRect | null;
+  signedCol: PageRect | null;
+  debitCol: PageRect | null;
+  creditCol: PageRect | null;
+}
+
+const rectOf = (z: { x: number; y: number; w: number; h: number }): PageRect => ({
+  x: z.x, y: z.y, w: z.w, h: z.h,
+});
+
+// Inverse of buildZones: turn a stored template back into the wizard's
+// painted rectangles. Columns only store horizontal bounds, so each column
+// rect is given the table zone's vertical extent.
+export function zonesToRects(zones: TemplateZones): PrefillRects {
+  const table = zones.tableZone;
+  const colRect = (role: string): PageRect | null => {
+    const c = zones.columns.find((col) => col.role === role);
+    return c ? { x: c.xStart, y: table.y, w: c.xEnd - c.xStart, h: table.h } : null;
+  };
+  return {
+    headerRect: rectOf(zones.headerZone),
+    tableRect: rectOf(table),
+    tableRepeats: zones.tableRepeatsPerPage,
+    selectedPages: zones.selectedPages ? [...zones.selectedPages] : null,
+    pageAnchor: zones.pageAnchor ?? null,
+    otherAnchors: zones.otherAnchors ? [...zones.otherAnchors] : [],
+    nextPagesTableRect: zones.nextPagesTableZone ? rectOf(zones.nextPagesTableZone) : null,
+    amountMode: zones.columns.some((c) => c.role === 'amountSigned') ? 'signed' : 'pair',
+    dateCol: colRect('date'),
+    descCol: colRect('description'),
+    signedCol: colRect('amountSigned'),
+    debitCol: colRect('debit'),
+    creditCol: colRect('credit'),
+  };
 }

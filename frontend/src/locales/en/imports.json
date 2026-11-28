@@ -284,6 +284,11 @@
       "descriptionSuffix": "will be deleted. The next PDF import with the same bank fingerprint will relaunch the wizard. Already-imported transactions are not affected."
     },
     "rename": "Rename",
-    "renameInputLabel": "New template name"
+    "renameInputLabel": "New template name",
+    "modify": "Modify",
+    "modifyLoading": "Loading…",
+    "modifyTitle": "Redraw this template's zones on a statement you pick",
+    "modifyNoAccount": "This template isn't linked to an account — re-import a PDF to recreate it",
+    "modifyError": "Couldn't open \"{{label}}\" for editing:"
   }
 }
