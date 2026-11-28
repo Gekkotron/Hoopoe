@@ -95,6 +95,27 @@ describe('deriveAccountAnchor', () => {
       .toBe('compte courant prive eur n° 00020389601 en euros (gd)');
   });
 
+  it('returns null when the only header-like lines sit on one page of several selected (document header)', () => {
+    // Bank "export des mouvements": the account block (COMPTE, référence…)
+    // is printed once, on page 1 only. Anchoring on it would drop every
+    // later page of the statement.
+    const pages = [
+      page(0, [
+        item(0, 'COMPTE', 40, 50),
+        item(0, 'Compte de test 0000 1111', 40, 70),
+        item(0, '02/01/2026 tx', 40, 200),
+      ]),
+      page(1, [item(1, '05/01/2026 tx', 40, 50)]),
+      page(2, [item(2, '09/01/2026 tx', 40, 50)]),
+    ];
+    expect(deriveAccountAnchor(pages, [0, 1, 2])).toBeNull();
+  });
+
+  it('still anchors a one-page sample on its header line', () => {
+    const pages = [page(0, [item(0, 'COMPTE COURANT n° 12345', 40, 50), item(0, '02/01/2026 tx', 40, 200)])];
+    expect(deriveAccountAnchor(pages, [0])).toBe('compte courant n° 12345');
+  });
+
   it('returns null when no line uniquely identifies the selected set', () => {
     // All pages carry the same header — no way to tell them apart by content.
     const pages = [
