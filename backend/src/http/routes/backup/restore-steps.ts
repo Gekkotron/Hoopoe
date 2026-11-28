@@ -171,7 +171,6 @@ export async function restoreCategoryTree(
       .values({ userId: uid, name: 'Divers', kind: 'neutral', isDefault: true })
       .returning({ id: categories.id });
     if (inserted) {
-      defaultId = inserted.id;
       categoryIdByPath.set('::Divers', inserted.id);
       categoryIdsByName.set('Divers', [inserted.id]);
     }

@@ -147,7 +147,7 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
       const date = tryParseFrenchDate(dateRaw);
       if (!date) { skipped.push({ rowText, reason: `unparseable date "${dateRaw}"` }); continue; }
 
-      let amount: string | null = null;
+      let amount: string | null;
       if (signedCol) {
         const raw = valueIn(r, signedCol.xStart, signedCol.xEnd);
         amount = tryParseFrenchAmount(raw);

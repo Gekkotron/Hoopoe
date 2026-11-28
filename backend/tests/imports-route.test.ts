@@ -541,7 +541,7 @@ describe.skipIf(!RUN)('/api/imports', () => {
       });
       const { db } = await import('../src/db/client.js');
       const { pdfImportDrafts, users, accounts } = await import('../src/db/schema.js');
-      let ownerId = -1;
+      let ownerId: number;
       let ownerAccountId = accountId;
       if (opts.foreignUser) {
         const [u] = await db.insert(users).values({

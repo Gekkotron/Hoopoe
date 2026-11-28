@@ -77,8 +77,10 @@ describe('BackupPanel', () => {
   });
 
   it('exports via POST with the passphrase when one is filled in', async () => {
+    // String body, not a jsdom Blob: Node's undici Response calls `.stream()`
+    // on Blob bodies, which jsdom 31's Blob doesn't implement on Node 22.
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(new Blob(['{}'], { type: 'application/json' })),
+      new Response('{}', { headers: { 'Content-Type': 'application/json' } }),
     );
     const createUrl = vi.fn(() => 'blob:athena');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }));
