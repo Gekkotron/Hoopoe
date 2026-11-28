@@ -1,4 +1,4 @@
-import { createWorker, type Worker } from 'tesseract.js';
+import { createWorker, type Worker, type Block, type Word } from 'tesseract.js';
 
 export interface OcrWord {
   pageIndex: number; str: string;
@@ -20,6 +20,12 @@ export function readPngDims(buf: Buffer): { widthPx: number; heightPx: number } 
     throw new Error('OCR input PNG missing IHDR chunk');
   }
   return { widthPx: buf.readUInt32BE(16), heightPx: buf.readUInt32BE(20) };
+}
+
+function flattenWords(blocks: Block[] | null): Word[] {
+  return (blocks ?? []).flatMap((b) =>
+    b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)),
+  );
 }
 
 // One-shot warning so the CDN fetch doesn't happen silently in an
@@ -58,12 +64,14 @@ export async function ocrPngPages(
       const b64 = pngBase64Pages[i]!;
       const buf = Buffer.from(b64, 'base64');
       const { widthPx, heightPx } = readPngDims(buf);
-      const { data } = await worker.recognize(buf);
-      // tesseract.js v5 result: data.words = [{ text, bbox: { x0, y0, x1, y1 }, confidence }]
+      // tesseract.js v6+ dropped the flat `data.words` list: words now live in
+      // the blocks → paragraphs → lines → words tree, which is only populated
+      // when the `blocks` output is requested explicitly.
+      const { data } = await worker.recognize(buf, {}, { blocks: true });
       const words: OcrWord[] = [];
       let confSum = 0;
       let confCount = 0;
-      for (const w of data.words ?? []) {
+      for (const w of flattenWords(data.blocks)) {
         // Skip whitespace-only tokens tesseract sometimes emits.
         const text = (w.text ?? '').trim();
         if (!text) continue;

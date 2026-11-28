@@ -21,6 +21,8 @@ function pngHeader(w: number, h: number): Buffer {
   return b;
 }
 const b64 = (w: number, hh: number) => pngHeader(w, hh).toString('base64');
+// tesseract.js v6+ result shape: words nested under blocks → paragraphs → lines.
+const pageOf = (words: unknown[]) => ({ blocks: [{ paragraphs: [{ lines: [{ words }] }] }] });
 
 describe('readPngDims', () => {
   it('reads width and height from the IHDR chunk', () => {
@@ -65,12 +67,10 @@ describe('ocrPngPages (tesseract stubbed)', () => {
 
   it('maps words to pixel boxes, normalizes confidence and averages it', async () => {
     h.recognize.mockResolvedValue({
-      data: {
-        words: [
+      data: pageOf([
           { text: 'CARREFOUR', bbox: { x0: 10, y0: 20, x1: 110, y1: 50 }, confidence: 90 },
           { text: '-34,20', bbox: { x0: 200, y0: 20, x1: 260, y1: 48 }, confidence: 70 },
-        ],
-      },
+        ]),
     });
     const [page] = await ocrPngPages([b64(400, 60)]);
     expect(page).toMatchObject({ pageIndex: 0, widthPx: 400, heightPx: 60 });
@@ -79,16 +79,16 @@ describe('ocrPngPages (tesseract stubbed)', () => {
     });
     expect(page!.words[1]!.width).toBe(60);
     expect(page!.meanConfidence).toBeCloseTo(0.8);
+    // v6+ only fills `blocks` when that output is requested explicitly.
+    expect(h.recognize.mock.calls[0]![2]).toEqual({ blocks: true });
   });
 
   it('drops whitespace-only tokens and trims text, excluding them from the mean', async () => {
     h.recognize.mockResolvedValue({
-      data: {
-        words: [
+      data: pageOf([
           { text: '  ', bbox: { x0: 0, y0: 0, x1: 5, y1: 5 }, confidence: 10 },
           { text: ' abc ', bbox: { x0: 0, y0: 0, x1: 5, y1: 5 }, confidence: 50 },
-        ],
-      },
+        ]),
     });
     const [page] = await ocrPngPages([b64(10, 10)]);
     expect(page!.words.map((w) => w.str)).toEqual(['abc']);
@@ -96,7 +96,7 @@ describe('ocrPngPages (tesseract stubbed)', () => {
   });
 
   it('returns meanConfidence 0 when no words are found or words are undefined', async () => {
-    h.recognize.mockResolvedValueOnce({ data: { words: [] } }).mockResolvedValueOnce({ data: {} });
+    h.recognize.mockResolvedValueOnce({ data: pageOf([]) }).mockResolvedValueOnce({ data: { blocks: null } });
     const pages = await ocrPngPages([b64(10, 10), b64(10, 10)]);
     expect(pages.map((p) => p.meanConfidence)).toEqual([0, 0]);
     expect(pages.map((p) => p.words.length)).toEqual([0, 0]);
@@ -104,7 +104,7 @@ describe('ocrPngPages (tesseract stubbed)', () => {
 
   it('treats a missing confidence as 0', async () => {
     h.recognize.mockResolvedValue({
-      data: { words: [{ text: 'x', bbox: { x0: 0, y0: 0, x1: 1, y1: 1 } }] },
+      data: pageOf([{ text: 'x', bbox: { x0: 0, y0: 0, x1: 1, y1: 1 } }]),
     });
     const [page] = await ocrPngPages([b64(10, 10)]);
     expect(page!.words[0]!.confidence).toBe(0);
@@ -112,7 +112,7 @@ describe('ocrPngPages (tesseract stubbed)', () => {
 
   it('indexes pages in order and reports progress per page', async () => {
     h.recognize.mockResolvedValue({
-      data: { words: [{ text: 'w', bbox: { x0: 0, y0: 0, x1: 1, y1: 1 }, confidence: 100 }] },
+      data: pageOf([{ text: 'w', bbox: { x0: 0, y0: 0, x1: 1, y1: 1 }, confidence: 100 }]),
     });
     const seen: Array<[number, number]> = [];
     const pages = await ocrPngPages([b64(10, 10), b64(20, 20)], { onPageDone: (i, n) => seen.push([i, n]) });
@@ -125,7 +125,7 @@ describe('ocrPngPages (tesseract stubbed)', () => {
   });
 
   it('defaults to fra+eng and honors an explicit lang', async () => {
-    h.recognize.mockResolvedValue({ data: { words: [] } });
+    h.recognize.mockResolvedValue({ data: pageOf([]) });
     await ocrPngPages([b64(1, 1)]);
     expect(h.createWorker.mock.calls[0]![0]).toBe('fra+eng');
     await ocrPngPages([b64(1, 1)], { lang: 'eng' });
@@ -133,7 +133,7 @@ describe('ocrPngPages (tesseract stubbed)', () => {
   });
 
   it('passes OCR_LANG_PATH as langPath when set, undefined otherwise', async () => {
-    h.recognize.mockResolvedValue({ data: { words: [] } });
+    h.recognize.mockResolvedValue({ data: pageOf([]) });
     await ocrPngPages([b64(1, 1)]);
     expect(h.createWorker.mock.calls[0]![2]).toBeUndefined();
     process.env.OCR_LANG_PATH = '/opt/langs';
