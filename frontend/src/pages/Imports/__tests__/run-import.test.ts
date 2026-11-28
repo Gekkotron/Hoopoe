@@ -88,12 +88,15 @@ describe('runOne', () => {
     expect(vi.mocked(submitPhoto)).not.toHaveBeenCalled();
   });
 
-  it('pdf falls back to photo (OCR) when reason=no_text_layer', async () => {
-    vi.mocked(submitPdf).mockResolvedValue(needsTemplateResponse('no_text_layer'));
-    vi.mocked(submitPhoto).mockResolvedValue(importedResponse(4, 0));
+  // The backend already OCRs a scanned PDF's rendered pages in the draft it
+  // returns; the photo endpoint only accepts image bytes and rejects a PDF
+  // with "format d'image non supporté", so it must never be re-submitted there.
+  it('pdf without a text layer → OCR draft returned as needsTemplate, never sent to the photo endpoint', async () => {
+    const ntpl = needsTemplateResponse('no_text_layer');
+    vi.mocked(submitPdf).mockResolvedValue(ntpl);
     const r = await runOne(file('scanned.pdf'), 3, t);
-    expect(r).toEqual({ ok: true, inserted: 4, skipped: 0 });
-    expect(vi.mocked(submitPhoto)).toHaveBeenCalledOnce();
+    expect(r).toEqual({ ok: false, needsTemplate: ntpl });
+    expect(vi.mocked(submitPhoto)).not.toHaveBeenCalled();
   });
 
   it('pdf returns needs_template for a non-no_text_layer reason → returned as needsTemplate', async () => {
@@ -102,15 +105,6 @@ describe('runOne', () => {
     const r = await runOne(file('foo.pdf'), 3, t);
     expect(r).toEqual({ ok: false, needsTemplate: ntpl });
     expect(vi.mocked(submitPhoto)).not.toHaveBeenCalled();
-  });
-
-  it('pdf → OCR fallback also returns needs_template → returned as needsTemplate', async () => {
-    const ntplA = needsTemplateResponse('no_text_layer');
-    const ntplB = needsTemplateResponse('low_confidence');
-    vi.mocked(submitPdf).mockResolvedValue(ntplA);
-    vi.mocked(submitPhoto).mockResolvedValue(ntplB);
-    const r = await runOne(file('foo.pdf'), 3, t);
-    expect(r).toEqual({ ok: false, needsTemplate: ntplB });
   });
 
   it('image file + no accountId → error, no upload', async () => {

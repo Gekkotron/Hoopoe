@@ -424,9 +424,9 @@ describe('UploadForm', () => {
     expect(submitPdfMock).not.toHaveBeenCalled();
   });
 
-  it('PDF without a text layer auto-falls-back to submitPhoto (OCR)', async () => {
-    // First response from submitPdf: no text layer detected.
-    submitPdfMock.mockResolvedValue({
+  it('PDF without a text layer opens the wizard on the OCR draft, never the photo endpoint', async () => {
+    // The backend OCRs the scanned PDF's pages inside this draft itself.
+    const ocrDraft = {
       kind: 'needs_template',
       draftId: 9,
       fingerprint: 'f',
@@ -437,14 +437,8 @@ describe('UploadForm', () => {
       sourceKind: 'pdf',
       ocrStatus: 'pending',
       ocrTotal: 1,
-    } as any);
-    // Fallback OCR resolves to an imported result.
-    const ocrImported = {
-      kind: 'imported' as const,
-      result: { fileImportId: 11, insertedCount: 3, dedupSkipped: 0, totalLines: 3 },
-      skippedRows: [],
-    };
-    submitPhotoMock.mockResolvedValue(ocrImported);
+    } as any;
+    submitPdfMock.mockResolvedValue(ocrDraft);
 
     const user = userEvent.setup();
     const { props } = renderForm();
@@ -455,9 +449,9 @@ describe('UploadForm', () => {
     await user.click(screen.getByRole('button', { name: 'Importer' }));
 
     await waitFor(() => expect(submitPdfMock).toHaveBeenCalledWith(scanned, 1));
-    await waitFor(() => expect(submitPhotoMock).toHaveBeenCalledWith(scanned, 1));
-    expect(props.onPdfImported).toHaveBeenCalledWith(ocrImported);
-    // The wizard should NOT open — the fallback replaced the needs_template response.
-    expect(props.onPdfNeedsTemplate).not.toHaveBeenCalled();
+    await waitFor(() => expect(props.onPdfNeedsTemplate).toHaveBeenCalledWith(ocrDraft));
+    // The photo endpoint rejects PDF bytes ("format d'image non supporté").
+    expect(submitPhotoMock).not.toHaveBeenCalled();
+    expect(props.onPdfImported).not.toHaveBeenCalled();
   });
 });
