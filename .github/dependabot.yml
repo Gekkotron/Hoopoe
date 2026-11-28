@@ -10,6 +10,13 @@ updates:
     directory: /backend
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
+    ignore:
+      # PGlite is the desktop app's embedded database. Its 0.x minors track
+      # PostgreSQL majors (0.6 = PG 19), which change the on-disk format of
+      # existing desktop data dirs and snapshots: upgrade by hand, with a
+      # migration path.
+      - dependency-name: '@electric-sql/pglite'
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
