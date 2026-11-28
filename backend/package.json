@@ -46,7 +46,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/multicast-dns": "^7.2.4",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.10",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
