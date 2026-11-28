@@ -48,6 +48,11 @@ describe('parseFrenchAmount', () => {
     ['12 €', '12.00'],
     ['$ 5,5', '5.50'],
     ['1.234.567,89', '1234567.89'],
+    // Bank statements often print the ISO currency code next to the amount.
+    ['-12,34 EUR', '-12.34'],
+    ['1 200,00 EUR', '1200.00'],
+    ['EUR 5,50', '5.50'],
+    ['-7,10 eur', '-7.10'],
   ])('parses %j', (input, expected) => {
     expect(parseFrenchAmount(input)).toBe(expected);
   });
@@ -61,7 +66,7 @@ describe('parseFrenchAmount', () => {
     expect(parseFrenchAmount('950.00')).toBe('95000.00');
   });
 
-  it.each(['abc', '1,2,3', '--5', '12,5x'])('rejects %j', (input) => {
+  it.each(['abc', '1,2,3', '--5', '12,5x', 'EUR', '12,5 EURO'])('rejects %j', (input) => {
     expect(() => parseFrenchAmount(input)).toThrow(/invalid amount/);
   });
 
