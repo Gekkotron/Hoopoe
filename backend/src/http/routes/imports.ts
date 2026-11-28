@@ -70,7 +70,7 @@ export async function importsRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const q = req.query as { accountId?: string };
-    let accountId: number | null = null;
+    let accountId: number | null;
     if (q.accountId) {
       const n = Number(q.accountId);
       if (!Number.isInteger(n) || n <= 0) {

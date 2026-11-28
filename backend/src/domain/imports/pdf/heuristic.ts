@@ -214,7 +214,7 @@ function extractRows(
     const date = tryParseFrenchDate(dateRaw);
     if (!date) { skipped.push({ rowText, reason: `unparseable date "${dateRaw}"` }); continue; }
 
-    let amount: string | null = null;
+    let amount: string | null;
     if (signedCol) {
       const raw = valueInColumn(r, signedCol);
       amount = tryParseFrenchAmount(raw);
