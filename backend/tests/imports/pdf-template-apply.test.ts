@@ -366,6 +366,25 @@ describe('applyTemplate', () => {
       expect(r.skippedRows).toEqual([]);
     });
 
+    it('skips an OCR amount with no decimal separator instead of inventing one', () => {
+      // "-3,89 EUR" misread as "389 EUR" must not become a -389.00 debit.
+      const ocr = (str: string, x: number, y: number) => ({ ...item(str, x, y), confidence: 0.6 });
+      const r = applyTemplate([page([
+        ocr('05/01/2026', 40, 220), ocr('CB TEST', 120, 220), ocr('389 EUR', 400, 220),
+        ocr('06/01/2026', 40, 240), ocr('CB OK', 120, 240), ocr('-3,89 EUR', 400, 240),
+      ])], ocrZones);
+      expect(r.rows.map((row) => row.amount)).toEqual(['-3.89']);
+      expect(r.skippedRows).toHaveLength(1);
+      expect(r.skippedRows[0]!.reason).toMatch(/décimale/);
+    });
+
+    it('keeps whole amounts from a text-layer PDF (no OCR confidence)', () => {
+      const r = applyTemplate([page([
+        item('05/01/2026', 40, 220), item('LOYER', 120, 220), item('850', 400, 220),
+      ])], ocrZones);
+      expect(r.rows.map((row) => row.amount)).toEqual(['-850.00']);
+    });
+
     it('gives a label-less date row the label line just above it, not the previous transaction', () => {
       const r = applyTemplate(pages, ocrZones);
       // Bank-prefix line + merchant continuation → merchant first (OFX dedup).

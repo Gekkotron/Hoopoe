@@ -31,6 +31,11 @@ const BORDER_GLYPH_RE = /^[|¦[\]]+$/;
 // a dateless line, and only when it sits at most this far above it.
 const LABEL_LEAD_MAX_PT = 12;
 
+// French statements always print cents. On an OCR'd row, an amount with no
+// decimal separator is a misread ("-3,89 EUR" read as "389 EUR"); importing
+// it would invent a wrong value, so the row is skipped and shown instead.
+const HAS_CENTS_RE = /[.,]\d{1,2}(?!\d)/;
+
 function clusterRows(items: PdfTextItem[]): Array<{ yTop: number; items: PdfTextItem[] }> {
   const sorted = [...items].sort((a, b) => a.yTop - b.yTop);
   const rows: Array<{ yTop: number; items: PdfTextItem[] }> = [];
@@ -174,21 +179,33 @@ export function applyTemplate(pages: PdfPageText[], zones: TemplateZones): Apply
       const date = tryParseFrenchDate(dateRaw);
       if (!date) { skipped.push({ rowText, reason: `unparseable date "${dateRaw}"` }); continue; }
 
+      const fromOcr = r.items.some((i) => i.confidence !== undefined);
+      // Parses one amount cell, recording why the row is skipped on failure.
+      const parseAmountCell = (raw: string, kind: 'amount' | 'debit' | 'credit'): string | null => {
+        if (fromOcr && !HAS_CENTS_RE.test(raw)) {
+          const label = { amount: 'montant', debit: 'débit', credit: 'crédit' }[kind];
+          skipped.push({ rowText, reason: `${label} sans décimale "${raw}" (lecture OCR douteuse)` });
+          return null;
+        }
+        const n = tryParseFrenchAmount(raw);
+        if (!n) skipped.push({ rowText, reason: `unparseable ${kind} "${raw}"` });
+        return n;
+      };
+
       let amount: string | null;
       if (signedCol) {
-        const raw = valueIn(r, signedCol.xStart, signedCol.xEnd);
-        amount = tryParseFrenchAmount(raw);
-        if (!amount) { skipped.push({ rowText, reason: `unparseable amount "${raw}"` }); continue; }
+        amount = parseAmountCell(valueIn(r, signedCol.xStart, signedCol.xEnd), 'amount');
+        if (!amount) continue;
       } else if (debitCol && creditCol) {
         const d = valueIn(r, debitCol.xStart, debitCol.xEnd);
         const c = valueIn(r, creditCol.xStart, creditCol.xEnd);
         if (d) {
-          const n = tryParseFrenchAmount(d);
-          if (!n) { skipped.push({ rowText, reason: `unparseable debit "${d}"` }); continue; }
+          const n = parseAmountCell(d, 'debit');
+          if (!n) continue;
           amount = n.startsWith('-') ? n : `-${n}`;
         } else if (c) {
-          const n = tryParseFrenchAmount(c);
-          if (!n) { skipped.push({ rowText, reason: `unparseable credit "${c}"` }); continue; }
+          const n = parseAmountCell(c, 'credit');
+          if (!n) continue;
           amount = n;
         } else {
           continue;
