@@ -5,8 +5,11 @@ import {
   listPdfTemplates,
   deletePdfTemplate,
   renamePdfTemplate,
+  startTemplateEdit,
+  type PdfImportNeedsTemplate,
   type PdfTemplateRow,
 } from '../../api/pdf-templates';
+import { PdfTemplateBuilder } from '../../components/PdfTemplateBuilder/index';
 import { getAccountName } from '../../lib/accounts';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ErrorState, LoadingBlock } from '../../components/StateBlocks';
@@ -37,6 +40,28 @@ export function PdfTemplatesPanel(): JSX.Element {
   // Escape closes the editor synchronously; the flag stops a stray blur from
   // committing the abandoned draft right after.
   const renameCancelled = useRef(false);
+
+  // "Modify": templates don't keep their sample PDF, so the user picks a
+  // statement first; the wizard then opens on it, prefilled with the
+  // template's zones, and saves them back onto that template.
+  const editFileInput = useRef<HTMLInputElement>(null);
+  const [editTarget, setEditTarget] = useState<PdfTemplateRow | null>(null);
+  const [editDraft, setEditDraft] = useState<PdfImportNeedsTemplate | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const editMut = useMutation({
+    mutationFn: ({ id, file }: { id: number; file: File }) => startTemplateEdit(id, file),
+    onSuccess: (draft) => { setEditDraft(draft); setEditError(null); },
+    onError: (err: Error) => setEditError(err.message),
+  });
+  const pickEditFile = (tpl: PdfTemplateRow): void => {
+    setEditTarget(tpl);
+    setEditError(null);
+    editFileInput.current?.click();
+  };
+  const closeEditor = (): void => {
+    setEditDraft(null);
+    setEditTarget(null);
+  };
   const renameMut = useMutation({
     mutationFn: ({ id, label }: { id: number; label: string }) => renamePdfTemplate(id, label),
     onSuccess: () => {
@@ -112,6 +137,23 @@ export function PdfTemplatesPanel(): JSX.Element {
         <p className="text-sm text-ink-300 mb-3">
           {t('templates.description')}
         </p>
+        {editError && (
+          <div className="rounded-lg border border-clay-800/60 bg-clay-900/25 px-3 py-2 mb-3 text-sm text-clay-200">
+            {t('templates.modifyError', { label: editTarget?.label ?? '' })} {editError}
+          </div>
+        )}
+        <input
+          ref={editFileInput}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          data-testid="template-edit-file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file && editTarget) editMut.mutate({ id: editTarget.id, file });
+          }}
+        />
         {renameError && (
           <div className="rounded-lg border border-clay-800/60 bg-clay-900/25 px-3 py-2 mb-3 text-sm text-clay-200">
             {renameError}
@@ -132,7 +174,7 @@ export function PdfTemplatesPanel(): JSX.Element {
                 <th className="px-3 py-2 label font-normal">{t('templates.table.pageFilter')}</th>
                 <th className="px-3 py-2 label font-normal">{t('templates.table.origin')}</th>
                 <th className="px-3 py-2 label font-normal whitespace-nowrap">{t('templates.table.updated')}</th>
-                <th className="px-3 py-2 label font-normal text-right w-24">{t('templates.table.action')}</th>
+                <th className="px-3 py-2 label font-normal text-right">{t('templates.table.action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -204,6 +246,14 @@ export function PdfTemplatesPanel(): JSX.Element {
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
+                      className="text-xs text-sage-300 hover:text-sage-200 border border-sage-800/60 hover:border-sage-700 rounded-md px-2 py-1 transition disabled:opacity-40 mr-2"
+                      disabled={editMut.isPending || tpl.accountId === null}
+                      title={tpl.accountId === null ? t('templates.modifyNoAccount') : t('templates.modifyTitle')}
+                      onClick={() => pickEditFile(tpl)}
+                    >
+                      {editMut.isPending && editTarget?.id === tpl.id ? t('templates.modifyLoading') : t('templates.modify')}
+                    </button>
+                    <button
                       className="text-xs text-ink-300 hover:text-ink-100 border border-ink-700/60 hover:border-ink-600 rounded-md px-2 py-1 transition disabled:opacity-40 mr-2"
                       disabled={renameMut.isPending}
                       onClick={() => {
@@ -228,6 +278,18 @@ export function PdfTemplatesPanel(): JSX.Element {
           </table>
         </div>
       </div>
+
+      {editDraft && (
+        <PdfTemplateBuilder
+          needsTemplate={editDraft}
+          onClose={closeEditor}
+          onImported={closeEditor}
+          onSaved={() => {
+            qc.invalidateQueries({ queryKey: ['pdf-templates'] });
+            closeEditor();
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={!!pending}

@@ -6,6 +6,8 @@ import { renderPagesToPng, RENDER_SCALE, type RenderedPage } from './render.js';
 import { flattenItems } from './diagnose.js';
 import { runOcrJob } from './ocr-job.js';
 
+export type ParkReason = 'no_text_layer' | 'low_confidence' | 'template_stale' | 'template_edit';
+
 export interface ParkedDraft {
   kind: 'needs_template';
   draftId: number;
@@ -13,7 +15,7 @@ export interface ParkedDraft {
   pages: RenderedPage[];
   textItems: PdfTextItem[];
   suggestedZones: TemplateZones | null;
-  reason: 'no_text_layer' | 'low_confidence' | 'template_stale';
+  reason: ParkReason;
   staleDiagnostic?: string;
   sourceKind: 'pdf' | 'photo';
   ocrStatus: 'not_needed' | 'pending';
@@ -29,12 +31,14 @@ export async function parkDraft(
   pages: PdfPageText[],
   fingerprint: string,
   suggestedZones: TemplateZones | null,
-  reason: 'no_text_layer' | 'low_confidence' | 'template_stale',
+  reason: ParkReason,
   staleDiagnostic?: string,
+  // template_edit only: the sample has no text layer, so OCR must run.
+  forceOcr = false,
 ): Promise<ParkedDraft> {
   const rendered = await renderPagesToPng(opts.buffer);
   const textItems = flattenItems(pages);
-  const willOcr = reason === 'no_text_layer';
+  const willOcr = reason === 'no_text_layer' || (reason === 'template_edit' && forceOcr);
   const [draft] = await db.insert(pdfImportDrafts).values({
     userId: opts.userId,
     accountId: opts.accountId,

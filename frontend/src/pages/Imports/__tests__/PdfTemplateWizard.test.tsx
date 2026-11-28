@@ -51,9 +51,7 @@ describe('PdfTemplateWizard', () => {
     // split across sibling text nodes ("Étape 1/5 — " + title), so match on
     // the element's own textContent rather than an exact string.
     expect(
-      screen.getByText(
-        (_, el) => el?.tagName === 'P' && !!el.textContent?.includes("Sélectionnez l'en-tête"),
-      ),
+      screen.getByRole('heading', { name: /autour de l'en-tête/i }),
     ).toBeInTheDocument();
   });
 

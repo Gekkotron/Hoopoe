@@ -6,7 +6,9 @@ interface Props {
   pngBase64: string;
   widthPt: number;
   heightPt: number;
-  initialRect: PageRect | null;
+  // The committed rectangle, owned by the parent. A drag in progress is shown
+  // on top of it without touching it until the mouse is released.
+  rect: PageRect | null;
   displayMaxWidth?: number;
   // Optional context rectangles drawn as dashed outlines underneath the
   // user's paint rectangle. Used in the column-painting steps to show
@@ -21,14 +23,16 @@ interface Props {
 }
 
 export function ZoneCanvas({
-  pngBase64, widthPt, heightPt, initialRect, displayMaxWidth = 720,
+  pngBase64, widthPt, heightPt, rect: committedRect, displayMaxWidth = 720,
   referenceRects, paintColor = '#7dd3c0', paintLabel, onChange,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [imgReady, setImgReady] = useState(false);
-  const [rect, setRect] = useState<PageRect | null>(initialRect);
+  const [draft, setDraft] = useState<PageRect | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number } | null>(null);
+  const rect = draft ?? committedRect;
+  const dragging = drag !== null;
   const displayScale = Math.min(1, displayMaxWidth / widthPt);
   const displayWidth = widthPt * displayScale;
   const displayHeight = heightPt * displayScale;
@@ -115,6 +119,18 @@ export function ZoneCanvas({
     }
   }, [imgReady, rect, displayScale, referenceRects, paintColor, paintLabel]);
 
+  // Escape cancels an in-progress drag and leaves the committed rect as-is.
+  useEffect(() => {
+    if (!dragging) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      setDrag(null);
+      setDraft(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dragging]);
+
   function toPagePt(ev: React.MouseEvent): { x: number; y: number } {
     const cnv = canvasRef.current!;
     const r = cnv.getBoundingClientRect();
@@ -127,7 +143,7 @@ export function ZoneCanvas({
   function onMouseDown(ev: React.MouseEvent) {
     const p = toPagePt(ev);
     setDrag({ x0: p.x, y0: p.y });
-    setRect({ x: p.x, y: p.y, w: 0, h: 0 });
+    setDraft(null);
   }
   function onMouseMove(ev: React.MouseEvent) {
     if (!drag) return;
@@ -138,11 +154,12 @@ export function ZoneCanvas({
       w: Math.abs(p.x - drag.x0),
       h: Math.abs(p.y - drag.y0),
     };
-    setRect(next);
+    setDraft(next);
   }
   function onMouseUp() {
-    if (drag && rect && rect.w > 5 && rect.h > 5) onChange(rect);
+    if (drag && draft && draft.w > 5 && draft.h > 5) onChange(draft);
     setDrag(null);
+    setDraft(null);
   }
 
   return (

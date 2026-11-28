@@ -36,6 +36,11 @@ export interface TemplateZones {
   tableRepeatsPerPage: boolean;
   columns: Array<{ xStart: number; xEnd: number; role: ColumnRole }>;
   rowsStartY: number;
+  // Table zone for every processed page AFTER the first one (statements whose
+  // first page carries a big header block and whose continuation pages put the
+  // table elsewhere). Columns are shared with the first page. When absent,
+  // continuation pages keep the legacy behaviour (tableZone x-range, whole page height).
+  nextPagesTableZone?: ZoneRect | null;
 }
 
 export function validateZones(z: TemplateZones): void {
@@ -50,5 +55,10 @@ export function validateZones(z: TemplateZones): void {
   const hasPair = signedCount === 0 && debitCount === 1 && creditCount === 1;
   if (!hasSigned && !hasPair) {
     throw new Error('zones: need either one amountSigned column OR one debit + one credit');
+  }
+  const n = z.nextPagesTableZone;
+  if (n) {
+    const ok = [n.x, n.y, n.w, n.h].every((v) => typeof v === 'number' && Number.isFinite(v));
+    if (!ok || n.w <= 0 || n.h <= 0) throw new Error('zones: invalid nextPagesTableZone');
   }
 }

@@ -1,7 +1,13 @@
 export type AmountMode = 'signed' | 'pair';
-export type Step = 'header' | 'table' | 'date' | 'description' | 'amount';
+export type Step = 'pages' | 'header' | 'table' | 'date' | 'description' | 'amount';
 
-export const STEP_ORDER: Step[] = ['header', 'table', 'date', 'description', 'amount'];
+export const STEP_ORDER: Step[] = ['pages', 'header', 'table', 'date', 'description', 'amount'];
+
+// The page-selection step only exists when there is something to choose from:
+// single-page PDFs go straight to the header step.
+export function stepsFor(pageCount: number): Step[] {
+  return pageCount >= 2 ? STEP_ORDER : STEP_ORDER.filter((s) => s !== 'pages');
+}
 
 // Step titles (StepIndicator pills) and tooltips (InfoTip hover text) are
 // translated — see the `steps.<step>.title` / `steps.<step>.tooltip` keys in
@@ -10,6 +16,7 @@ export const STEP_ORDER: Step[] = ['header', 'table', 'date', 'description', 'am
 
 // Sage and clay map to the project's tailwind tokens.
 export const PAINT_COLOR: Partial<Record<Step, string>> = {
+  pages: '#7dd3c0',
   header: '#7dd3c0',
   table: '#7dd3c0',
   date: '#7dd3c0',

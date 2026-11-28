@@ -12,6 +12,9 @@ export interface TemplateZones {
   pageAnchor?: string;
   otherAnchors?: string[];
   tableRepeatsPerPage: boolean;
+  // Table zone applied to every processed page after the first (columns are
+  // shared). Absent / null = same table zone on every page.
+  nextPagesTableZone?: ZoneRect | null;
   columns: Array<{ xStart: number; xEnd: number; role: ColumnRole }>;
   rowsStartY: number;
 }
@@ -57,7 +60,10 @@ export interface PdfImportNeedsTemplate {
   pages: Array<{ pageIndex: number; pngBase64: string; widthPt: number; heightPt: number }>;
   textItems: PdfTextItem[];
   suggestedZones: TemplateZones | null;
-  reason: 'no_text_layer' | 'low_confidence' | 'template_stale';
+  reason: 'no_text_layer' | 'low_confidence' | 'template_stale' | 'template_edit';
+  // Set only when reason === 'template_edit': the template being edited.
+  templateId?: number;
+  templateLabel?: string;
   // Human-readable explanation set only when reason === 'template_stale'.
   staleDiagnostic?: string;
   sourceKind: 'pdf' | 'photo';
@@ -75,6 +81,39 @@ export async function submitPdf(file: File, accountId: number): Promise<PdfImpor
   });
   if (!r.ok) {
     return failure(r, 'upload failed');
+  }
+  return await r.json();
+}
+
+export async function startTemplateEdit(
+  templateId: number,
+  file: File,
+): Promise<PdfImportNeedsTemplate> {
+  const form = new FormData();
+  form.append('file', file);
+  const r = await fetch(`/api/pdf-templates/${templateId}/edit-draft`, {
+    method: 'POST', body: form, credentials: 'include',
+  });
+  if (!r.ok) {
+    return failure(r, 'upload failed');
+  }
+  return await r.json();
+}
+
+export async function saveTemplateZones(
+  templateId: number,
+  draftId: number,
+  label: string,
+  zones: TemplateZones,
+): Promise<{ templateId: number; rowCount: number; skippedRows: Array<{ rowText: string; reason: string }> }> {
+  const r = await fetch(`/api/pdf-templates/${templateId}/zones`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ draftId, label, zones }),
+  });
+  if (!r.ok) {
+    return failure(r, 'save failed');
   }
   return await r.json();
 }

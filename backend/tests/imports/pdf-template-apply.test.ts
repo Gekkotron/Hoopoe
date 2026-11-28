@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { validateZones } from '../../src/domain/imports/pdf/zones.js';
 import { applyTemplate } from '../../src/domain/imports/pdf/template-apply.js';
 import type { TemplateZones } from '../../src/domain/imports/pdf/zones.js';
 import type { PdfPageText, PdfTextItem } from '../../src/domain/imports/pdf/text-extract.js';
@@ -392,5 +393,43 @@ describe('applyTemplate', () => {
       expect(r.rows[1]!.rawLabel).toBe('BOULANGERIE CARTE 1111 PAIEMENT');
       expect(r.rows[2]!.rawLabel).toBe('VIR SALAIRE');
     });
+  });
+});
+
+describe('nextPagesTableZone', () => {
+  function pageN(idx: number, items: PdfTextItem[]): PdfPageText {
+    return { pageIndex: idx, widthPt: 595, heightPt: 842, items: items.map((i) => ({ ...i, pageIndex: idx })) };
+  }
+  const p1 = pageN(0, [item('15/01/2026', 40, 220), item('FIRST', 120, 220), item('-1,00', 480, 220)]);
+  const p2 = pageN(1, [
+    item('Relevé du 01/10/2026', 40, 60),
+    item('16/01/2026', 40, 120), item('SECOND', 120, 120), item('-2,00', 480, 120),
+  ]);
+  const base: TemplateZones = { ...zones, tableRepeatsPerPage: true };
+
+  it('without the field, continuation pages keep the whole-height behaviour', () => {
+    const r = applyTemplate([p1, p2], base);
+    expect(r.rows.some((x) => x.rawLabel === 'SECOND')).toBe(true);
+    expect(r.skippedRows.some((x) => /Relevé/.test(x.rowText))).toBe(true);
+  });
+
+  it('with the field, rows above the zone on later pages are excluded', () => {
+    const r = applyTemplate([p1, p2], {
+      ...base,
+      nextPagesTableZone: { page: 1, x: 30, y: 100, w: 540, h: 600 },
+    });
+    expect(r.rows.map((x) => x.rawLabel)).toEqual(['FIRST', 'SECOND']);
+    expect(r.skippedRows).toHaveLength(0);
+  });
+});
+
+describe('validateZones nextPagesTableZone', () => {
+  it('rejects a zero-width zone', () => {
+    expect(() => validateZones({ ...zones, nextPagesTableZone: { page: 1, x: 0, y: 0, w: 0, h: 10 } }))
+      .toThrow('zones: invalid nextPagesTableZone');
+  });
+  it('accepts null and a valid zone', () => {
+    expect(() => validateZones({ ...zones, nextPagesTableZone: null })).not.toThrow();
+    expect(() => validateZones({ ...zones, nextPagesTableZone: { page: 1, x: 0, y: 0, w: 10, h: 10 } })).not.toThrow();
   });
 });

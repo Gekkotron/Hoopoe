@@ -1,7 +1,8 @@
 {
   "modal": {
     "title": "Define the PDF template",
-    "close": "Close"
+    "close": "Close",
+    "editTitle": "Edit the PDF template"
   },
   "columns": {
     "table": "Table",
@@ -15,44 +16,44 @@
   "steps": {
     "header": {
       "title": "Select the header",
-      "tooltip": "Draw around the bank's logo / name at the top of the page. This zone acts as a fingerprint: next time you import a statement from the same bank, Hoopoe will recognize the template automatically."
+      "tooltip": "Draw around the bank's logo / name at the top of the page. This zone acts as a fingerprint: next time you import a statement from the same bank, Hoopoe will recognize the template automatically.",
+      "short": "Header"
     },
     "table": {
       "title": "Select the transactions table",
-      "tooltip": "Draw around the entire transactions table, including the column header. Don't include totals or the page footer — just the movement rows."
+      "tooltip": "Draw around the entire transactions table, including the column header. Don't include totals or the page footer — just the movement rows.",
+      "short": "Table"
     },
     "date": {
       "title": "Select the Date column",
-      "tooltip": "Draw a thin vertical band that covers only the date column, inside the table you just outlined. The height doesn't matter — Hoopoe only uses the left/right bounds."
+      "tooltip": "Draw a thin vertical band that covers only the date column, inside the table you just outlined. The height doesn't matter — Hoopoe only uses the left/right bounds.",
+      "short": "Date"
     },
     "description": {
       "title": "Select the Description column",
-      "tooltip": "Draw the description column (merchant name / memo). It can be wide — neighboring columns are ignored thanks to each column's own bounds."
+      "tooltip": "Draw the description column (merchant name / memo). It can be wide — neighboring columns are ignored thanks to each column's own bounds.",
+      "short": "Description"
     },
     "amount": {
       "title": "Select the Amount column",
-      "tooltip": "First choose whether your bank shows a single signed amount (+ / −) or two Debit + Credit columns. Then draw the matching columns. Finally, name the template so you can find it again later."
+      "tooltip": "First choose whether your bank shows a single signed amount (+ / −) or two Debit + Credit columns. Then draw the matching columns. Finally, name the template so you can find it again later.",
+      "short": "Amount"
+    },
+    "pages": {
+      "short": "Pages",
+      "tooltip": "Choose which pages of the PDF belong to this import. Ignored pages are skipped everywhere, and the next steps are drawn on the first page you keep."
     }
   },
-  "headerStep": {
-    "prompt": "Step 1/{{total}} — Select the header <1>(used to recognize this bank next time)</1>."
-  },
   "tableStep": {
-    "prompt": "Step 2/{{total}} — Select the transactions table <1>(every row, including the column header)</1>.",
     "repeatsLabel": "The table repeats on every page",
-    "pagesHeading": "Pages to import for this account",
-    "pagesHint": "If the statement contains several accounts, only tick the pages that belong to the account chosen at upload. Other pages are ignored for this import.",
     "pageLabel": "Page {{number}}",
-    "noPagesSelected": "Select at least one page."
-  },
-  "dateStep": {
-    "prompt": "Step 3/{{total}} — Draw the <1>Date</1> column <2>inside the table — the next step starts automatically</2>."
-  },
-  "descriptionStep": {
-    "prompt": "Step 4/{{total}} — Draw the <1>Description</1> column <2>(the transaction's description — the next step starts automatically)</2>."
+    "noPagesSelected": "Select at least one page.",
+    "nextPagesLabel": "Pages after the first have a different layout",
+    "nextPagesHeading": "Draw the table on the following pages",
+    "nextPagesHint": "Shown on page {{number}}. The columns stay the same.",
+    "nextPagesCanvasLabel": "Following pages"
   },
   "amountStep": {
-    "prompt": "Step 5/{{total}} — Draw the <1>Amount</1> column.",
     "modeSigned": "One column <1>(positive and negative amounts)</1>",
     "modePair": "Two columns <1>(Debit + Credit)</1>",
     "signedColumnHeading": "Amount column",
@@ -93,7 +94,9 @@
     "noRows": "No rows extracted. Check that the columns cover the table correctly.",
     "skippedSummary": "{{count}} row(s) skipped",
     "importButton": "Import",
-    "importButtonLoading": "Import…"
+    "importButtonLoading": "Import…",
+    "saveButton": "Save template",
+    "saveButtonLoading": "Saving…"
   },
   "previewTable": {
     "summary": "Preview ({{count}} rows)",
@@ -108,6 +111,50 @@
   },
   "errors": {
     "previewFailed": "Preview failed",
-    "submitFailed": "Import failed"
+    "submitFailed": "Import failed",
+    "saveFailed": "Save failed"
+  },
+  "instructions": {
+    "stepLabel": "Step {{n}} of {{total}}",
+    "notDrawn": "Not drawn yet",
+    "selected": "✓ Selected",
+    "pagesKept_one": "{{count}} page kept",
+    "pagesKept_other": "{{count}} pages kept",
+    "pagesKept_zero": "No page kept",
+    "clear": "Clear",
+    "reset": "Reset",
+    "autoAdvance": "The wizard moves on automatically once the box is drawn.",
+    "pages": {
+      "title": "Choose the <1>pages</1> to import",
+      "hint": "Click a page to ignore it (e.g. a summary or cover page). The next steps are drawn on the first page you keep."
+    },
+    "header": {
+      "title": "Draw a box around the <1>header</1>",
+      "hint": "Cover the bank's logo or name at the top of the page. It is used to recognize this bank next time."
+    },
+    "table": {
+      "title": "Draw a box around the <1>transactions table</1>",
+      "hint": "Include every row and the column header. Leave out totals and the page footer."
+    },
+    "date": {
+      "title": "Draw a box around the <1>Date</1> column",
+      "hint": "Cover only the dates, from the first transaction row to the last. Only the left and right edges matter."
+    },
+    "description": {
+      "title": "Draw a box around the <1>Description</1> column",
+      "hint": "Cover the transaction description (merchant name / memo). It can be wide; neighbouring columns are ignored."
+    },
+    "amount": {
+      "titleSigned": "Draw a box around the <1>Amount</1> column",
+      "hintSigned": "Cover the single column with positive and negative amounts, then name the template below.",
+      "titlePair": "Draw boxes around the <1>Debit</1> and <1>Credit</1> columns",
+      "hintPair": "Draw one box per column, then name the template below."
+    }
+  },
+  "navigation": {
+    "previousHint": "Go back and redraw this step"
+  },
+  "pagesStep": {
+    "ignored": "Ignored"
   }
 }
