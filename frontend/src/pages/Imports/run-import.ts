@@ -16,17 +16,14 @@ export const isOfxCsvFile = (name: string) => /\.(ofx|qfx|csv)$/i.test(name);
 // loop and by the retry-failed flow — both need the same dispatch, so it
 // lives here in one place.
 //
-// PDFs try the text-layer path first; when the backend reports no_text_layer
-// we re-submit through the OCR endpoint so a scanned PDF still makes it in
-// without asking the user to switch inputs.
+// A PDF without a text layer needs no special handling here: the backend
+// returns a needs_template draft whose pages it is already OCRing. Never
+// re-submit a PDF to the photo endpoint — it only accepts image bytes.
 export async function runOne(file: File, accountId: number | '', t: TFunction): Promise<RunOneResult> {
   try {
     if (isPdfFile(file.name)) {
       if (accountId === '') return { ok: false, message: t('errors.accountRequiredForPdf', { ns: 'imports' }) };
-      let r = await submitPdf(file, accountId as number);
-      if (r.kind === 'needs_template' && r.reason === 'no_text_layer') {
-        r = await submitPhoto(file, accountId as number);
-      }
+      const r = await submitPdf(file, accountId as number);
       if (r.kind === 'imported') {
         return { ok: true, inserted: r.result.insertedCount, skipped: r.result.dedupSkipped };
       }

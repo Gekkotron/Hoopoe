@@ -388,6 +388,39 @@ describe.skipIf(!RUN)('/api/imports', () => {
     expect(body.ocrTotal).toBe(1);
   });
 
+  // A scanned PDF (image only, no text layer) is OCRed by the PDF path
+  // itself: the frontend must open the wizard on this draft rather than
+  // re-sending the PDF to /api/imports/photo, which rejects it (see below).
+  it('POST /api/imports with an image-only PDF returns an OCR draft (no_text_layer)', async () => {
+    const sharp = (await import('sharp')).default;
+    const PDFDocument = (await import('pdfkit')).default;
+    const png = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#1a3d7c' } })
+      .png().toBuffer();
+    const pdf: Buffer = await new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ size: 'A4' });
+      const chunks: Buffer[] = [];
+      doc.on('data', (c: Buffer) => chunks.push(c));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+      doc.image(png, 50, 50, { width: 400 });
+      doc.end();
+    });
+    const { headers, payload } = await buildForm('scan.pdf', pdf, 'application/pdf');
+    const res = await app.inject({
+      method: 'POST', url: `/api/imports?accountId=${accountId}`,
+      headers: { cookie, ...headers },
+      payload,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.kind).toBe('needs_template');
+    expect(body.reason).toBe('no_text_layer');
+    expect(body.sourceKind).toBe('pdf');
+    expect(body.ocrStatus).toBe('pending');
+    expect(body.ocrTotal).toBe(1);
+    expect(body.pages[0].pngBase64.length).toBeGreaterThan(0);
+  });
+
   it('POST /api/imports/photo rejects a PDF payload with 400', async () => {
     const pdf = Buffer.from('%PDF-1.4\n', 'utf8');
     const { headers, payload } = await buildForm('statement.pdf', pdf, 'application/pdf');

@@ -80,17 +80,6 @@ export function UploadForm({
     invalidate: invalidateAll,
   });
 
-  // Route a PDF or image through the OCR-aware pipeline: PDFs try the text
-  // layer first, then fall back to /api/imports/photo when the backend reports
-  // no_text_layer; images go straight to OCR since they have no text layer at all.
-  const runPdfOrImage = async (f: File): Promise<PdfImportResponse> => {
-    let r = await submitPdf(f, accountId as number);
-    if (isPdfFile(f.name) && r.kind === 'needs_template' && r.reason === 'no_text_layer') {
-      r = await submitPhoto(f, accountId as number);
-    }
-    return r;
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -109,8 +98,10 @@ export function UploadForm({
       if (isPdfFile(f.name) || isImageFile(f.name)) {
         setBatch({ phase: 'running', current: 1, total: 1, currentName: f.name });
         try {
-          const r = isPdfFile(f.name)
-            ? await runPdfOrImage(f)
+          // A scanned PDF comes back as a needs_template draft the backend is
+          // already OCRing; only images go to the photo endpoint.
+          const r: PdfImportResponse = isPdfFile(f.name)
+            ? await submitPdf(f, accountId as number)
             : await submitPhoto(f, accountId as number);
           if (r.kind === 'imported') {
             invalidateAll();
