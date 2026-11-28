@@ -182,6 +182,27 @@ describe('applyTemplateAndImport — template path', () => {
     expect(z.otherAnchors).toEqual(['other']);
   });
 
+  it('without an anchor, a sample with every page selected saves a template that processes all pages', async () => {
+    // Otherwise the saved template keeps absolute page numbers and a longer
+    // statement next month loses every page past the sample's length.
+    vi.mocked(applyTemplate).mockReturnValue({ rows, skippedRows: [] });
+    vi.mocked(hydrateDraftPages).mockResolvedValue([0, 1, 2].map((i) => ({ pageIndex: i, widthPt: 595, heightPt: 842, items: [] })));
+    const z = zones({ selectedPages: [0, 1, 2], tableRepeatsPerPage: false });
+    await applyTemplateAndImport({ ...base, zones: z });
+    expect(z.pageAnchor).toBeUndefined();
+    expect(z.selectedPages).toBeUndefined();
+    expect(z.tableRepeatsPerPage).toBe(true);
+  });
+
+  it('without an anchor, keeps an explicit subset of pages as-is', async () => {
+    vi.mocked(applyTemplate).mockReturnValue({ rows, skippedRows: [] });
+    vi.mocked(hydrateDraftPages).mockResolvedValue([0, 1, 2].map((i) => ({ pageIndex: i, widthPt: 595, heightPt: 842, items: [] })));
+    const z = zones({ selectedPages: [0, 1], tableRepeatsPerPage: false });
+    await applyTemplateAndImport({ ...base, zones: z });
+    expect(z.selectedPages).toEqual([0, 1]);
+    expect(z.tableRepeatsPerPage).toBe(false);
+  });
+
   it('skips anchor derivation without selectedPages', async () => {
     vi.mocked(applyTemplate).mockReturnValue({ rows, skippedRows: [] });
     await applyTemplateAndImport({ ...base, zones: zones() });

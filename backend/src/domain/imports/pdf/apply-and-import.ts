@@ -79,13 +79,16 @@ export async function applyTemplateAndImport(opts: {
   // with a different page count still pick the right pages. Falls back to
   // legacy `selectedPages` when the sample can't yield a unique marker
   // (e.g. all pages selected, or no line unique to the selected set).
+  let allPagesWithoutAnchor = false;
   if (
     (!opts.zones.pageAnchor || opts.zones.pageAnchor.trim().length === 0) &&
     opts.zones.selectedPages &&
     opts.zones.selectedPages.length > 0
   ) {
-    const anchor = deriveAccountAnchor(pages, opts.zones.selectedPages);
+    const selected = opts.zones.selectedPages;
+    const anchor = deriveAccountAnchor(pages, selected);
     if (anchor) opts.zones.pageAnchor = anchor;
+    else allPagesWithoutAnchor = pages.length > 0 && pages.every((p) => selected.includes(p.pageIndex));
   }
 
   // Also collect markers for OTHER accounts present on the sample. When a
@@ -105,6 +108,14 @@ export async function applyTemplateAndImport(opts: {
       opts.zones.rowsStartY,
     );
     if (others.length > 0) opts.zones.otherAnchors = others;
+  }
+
+  // No content marker, and the user kept every page: the template means
+  // "the table runs on all pages". Saving absolute page numbers instead
+  // would make a longer statement lose every page past the sample's.
+  if (allPagesWithoutAnchor) {
+    delete opts.zones.selectedPages;
+    opts.zones.tableRepeatsPerPage = true;
   }
 
   const { rows, skippedRows } = applyTemplate(pages, opts.zones);

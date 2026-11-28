@@ -175,7 +175,12 @@ function deriveAnchorByFrequency(pages: PdfPageText[]): string | null {
   const sorted = Array.from(freq.entries()).sort(
     (a, b) => b[1] - a[1] || b[0].length - a[0].length || a[0].localeCompare(b[0]),
   );
-  return sorted[0]![0];
+  const [line, count] = sorted[0]!;
+  // Across several pages, a header printed on a single page is a document
+  // header (an "export des mouvements" account block on page 1), not a
+  // per-page account marker: anchoring on it would drop every later page.
+  if (pages.length > 1 && count < 2) return null;
+  return line;
 }
 
 // Derive a text anchor that identifies the account's pages.
