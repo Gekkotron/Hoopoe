@@ -2,7 +2,7 @@ import { db } from '../../../db/client.js';
 import { pdfImportDrafts } from '../../../db/schema.js';
 import type { PdfTextItem, PdfPageText } from './text-extract.js';
 import type { TemplateZones } from './zones.js';
-import { renderPagesToPng, RENDER_SCALE, type RenderedPage } from './render.js';
+import { renderPagesToPng, RENDER_SCALE, TARGET_DPI, type RenderedPage } from './render.js';
 import { flattenItems } from './diagnose.js';
 import { runOcrJob } from './ocr-job.js';
 
@@ -57,7 +57,7 @@ export async function parkDraft(
     // RENDER_SCALE (150 DPI) but the zone canvas operates in PDF points —
     // divide OCR word coords back to points.
     queueMicrotask(() => {
-      void runOcrJob(draft.id, rendered.map((p) => p.pngBase64), RENDER_SCALE);
+      void runOcrJob(draft.id, rendered.map((p) => p.pngBase64), RENDER_SCALE, TARGET_DPI);
     });
   }
   return {

@@ -14,13 +14,19 @@ import { ocrPngPages } from '../ocr/index.js';
 //     is in PDF points but the PNGs OCR sees are at 150 DPI.
 //   - photos (importPhoto) pass 1 — the canvas widthPt is already the pixel
 //     width sharp reported, so pixels-in matches pixels-out.
+//
+// `dpi` is the render resolution when it is known (PDF renders). Tesseract's
+// own estimate misreads the decimal commas on scanned statements, so PDFs
+// pass it; photos leave it unset.
 export async function runOcrJob(
   draftId: number,
   pngBase64Pages: string[],
   coordScale = 1,
+  dpi?: number,
 ): Promise<void> {
   try {
     const pages = await ocrPngPages(pngBase64Pages, {
+      ...(dpi ? { dpi } : {}),
       onPageDone: async (i) => {
         // Fire-and-forget: ocrPngPages doesn't await this callback, so any thrown
         // promise here would be an UnhandledRejection and crash the Node process.

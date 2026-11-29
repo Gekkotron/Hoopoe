@@ -1,4 +1,4 @@
-import { createWorker, type Worker, type Block, type Word } from 'tesseract.js';
+import { createWorker, PSM, type Worker, type Block, type Word } from 'tesseract.js';
 
 export interface OcrWord {
   pageIndex: number; str: string;
@@ -37,6 +37,9 @@ export async function ocrPngPages(
   pngBase64Pages: string[],
   opts: {
     lang?: 'fra' | 'eng' | 'fra+eng';
+    // Known render resolution of the pages (PDF renders); unset lets
+    // Tesseract estimate it, which suits photos of unknown scale.
+    dpi?: number;
     onPageDone?: (pageIndex: number, total: number) => void;
   } = {},
 ): Promise<OcrPage[]> {
@@ -59,6 +62,16 @@ export async function ocrPngPages(
     process.env.OCR_LANG_PATH ? { langPath: process.env.OCR_LANG_PATH } : undefined,
   );
   try {
+    // Sparse-text segmentation: find every word wherever it sits, with no
+    // layout analysis. The default (PSM 3, automatic layout) breaks on a
+    // page that is nothing but a bordered table grid: a CIC statement's
+    // continuation pages came back as noise ("IEEE CC cl NE"), not one date
+    // read. Callers only use word boxes and rebuild rows from Y positions,
+    // so Tesseract's reading order is never needed.
+    await worker.setParameters({
+      tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+      ...(opts.dpi ? { user_defined_dpi: String(opts.dpi) } : {}),
+    });
     const out: OcrPage[] = [];
     for (let i = 0; i < pngBase64Pages.length; i++) {
       const b64 = pngBase64Pages[i]!;

@@ -3,10 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const h = vi.hoisted(() => ({
   recognize: vi.fn(),
   terminate: vi.fn(async () => {}),
+  setParameters: vi.fn(async () => ({})),
   createWorker: vi.fn(),
 }));
 
-vi.mock('tesseract.js', () => ({ createWorker: h.createWorker }));
+vi.mock('tesseract.js', () => ({ createWorker: h.createWorker, PSM: { SPARSE_TEXT: '11' } }));
 
 import { ocrPngPages, readPngDims } from '../index.js';
 
@@ -53,8 +54,9 @@ describe('ocrPngPages (tesseract stubbed)', () => {
   beforeEach(() => {
     h.recognize.mockReset();
     h.terminate.mockClear();
+    h.setParameters.mockClear();
     h.createWorker.mockReset();
-    h.createWorker.mockResolvedValue({ recognize: h.recognize, terminate: h.terminate });
+    h.createWorker.mockResolvedValue({ recognize: h.recognize, terminate: h.terminate, setParameters: h.setParameters });
     delete process.env.OCR_LANG_PATH;
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -130,6 +132,18 @@ describe('ocrPngPages (tesseract stubbed)', () => {
     expect(h.createWorker.mock.calls[0]![0]).toBe('fra+eng');
     await ocrPngPages([b64(1, 1)], { lang: 'eng' });
     expect(h.createWorker.mock.calls[1]![0]).toBe('eng');
+  });
+
+  it('uses sparse-text segmentation so all-grid table pages are read', async () => {
+    h.recognize.mockResolvedValue({ data: pageOf([]) });
+    await ocrPngPages([b64(1, 1)]);
+    expect(h.setParameters).toHaveBeenCalledWith({ tessedit_pageseg_mode: '11' });
+  });
+
+  it('passes a known render DPI to tesseract, and lets it estimate otherwise', async () => {
+    h.recognize.mockResolvedValue({ data: pageOf([]) });
+    await ocrPngPages([b64(1, 1)], { dpi: 150 });
+    expect(h.setParameters).toHaveBeenLastCalledWith({ tessedit_pageseg_mode: '11', user_defined_dpi: '150' });
   });
 
   it('passes OCR_LANG_PATH as langPath when set, undefined otherwise', async () => {
