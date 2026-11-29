@@ -14,7 +14,7 @@ export interface RenderedPage {
   heightPt: number;
 }
 
-const TARGET_DPI = 150;
+export const TARGET_DPI = 150;
 export const RENDER_SCALE = TARGET_DPI / 72;       // PDF user space is 72dpi
 const SCALE = RENDER_SCALE;
 
