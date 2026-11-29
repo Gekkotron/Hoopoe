@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import type { CategoryReportRow } from '../api/types';
 import { useCategories } from '../lib/useReferenceData';
 import { CategoryDonut, type CategorySegment } from './CategoryDonut';
-import { RangePicker, fromDateFor, toDateFor, type RangeKey } from './RangePicker';
+import { RangePicker, fromDateFor, toDateFor, type ChartRange, type RangeKey } from './RangePicker';
 import { ErrorState } from './StateBlocks';
 
 export type { RangeKey } from './RangePicker';
@@ -18,8 +18,8 @@ interface Props {
   /** Optional controlled range. When provided, the internal range picker
       hides — the parent supplies the range (used on the Dashboard where a
       single top-of-page picker drives multiple surfaces). */
-  range?: RangeKey;
-  onRangeChange?: (r: RangeKey) => void;
+  range?: ChartRange;
+  onRangeChange?: (r: ChartRange) => void;
   /** When set to a specific account id, the report is filtered server-side
       to that account only. 'all' or undefined aggregates across every
       account the user owns (legacy default). */
@@ -133,7 +133,7 @@ export function CategoryBreakdown({
       <div className="flex flex-wrap items-center gap-2 mb-5 justify-end">
         {/* Range picker — hidden when the parent controls the range (the
             Dashboard's page-header picker drives every surface). */}
-        {!isControlled && <RangePicker value={range} onChange={setRange} />}
+        {!isControlled && <RangePicker value={internalRange} onChange={setRange} />}
         {/* Mode toggle */}
         <div className="inline-flex rounded-lg border border-ink-800 bg-ink-900/60 p-0.5 text-xs">
           <button

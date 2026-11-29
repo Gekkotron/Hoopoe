@@ -8,7 +8,7 @@ import {
   fromDateFor,
   toDateFor,
   rangeSuffixLabel,
-  type RangeKey,
+  type ChartRange,
 } from '../../components/RangePicker';
 import { buildSankeyModel } from './sankey';
 import { Sankey } from '../../components/Sankey';
@@ -16,7 +16,7 @@ import { SectionRule } from '../../components/SectionRule';
 import { ErrorState, ChartSkeleton } from '../../components/StateBlocks';
 
 interface Props {
-  range: RangeKey;
+  range: ChartRange;
   currency: string;
   /** When set to a specific account id, the report is filtered server-side
       to that account only. 'all' or undefined aggregates across every

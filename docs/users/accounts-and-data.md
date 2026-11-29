@@ -33,6 +33,23 @@ create form. Changes to opening balance and opening date recompute
 every running balance for that account — the balance chart, the
 Dashboard trend, and any checkpoints all update.
 
+### Transactions older than the opening date
+
+Transactions dated before an account's opening date are kept, but they
+are not counted in any balance, so they don't appear on the Trend
+chart either. This usually happens when you created the account at
+today's balance and imported older statements afterwards. The Dashboard
+and the *Accounts* page then show a notice with an **Include this
+history** button. It moves the opening date back to the earliest
+transaction and lowers the opening balance by the total of those
+transactions, so today's balance doesn't change. The confirmation shows
+the old and new values first.
+
+If a period between the two dates was never imported, the older
+balances are shifted by that period's total. Add a balance checkpoint
+in the older period to see the gap. Accounts with a lock period keep
+their opening date (the lock runs from it); edit it by hand.
+
 The inline editor also holds the **Delete** button. Deletion is
 refused by the server if the account has any transactions — move or
 delete those first, or use the merge flow below.

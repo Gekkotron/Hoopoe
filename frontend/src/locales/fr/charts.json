@@ -48,14 +48,18 @@
       "m3": "3 m",
       "m6": "6 m",
       "m12": "12 m",
-      "all": "Tout"
+      "all": "Tout",
+      "custom": "Perso."
     },
     "suffix": {
       "m1": "le mois dernier",
       "m3": "sur 3 mois",
       "m6": "sur 6 mois",
       "m12": "sur 12 mois",
-      "all": "depuis l'ouverture"
-    }
+      "all": "depuis l'ouverture",
+      "custom": "du {{from}} au {{to}}"
+    },
+    "customFrom": "Date de début",
+    "customTo": "Date de fin"
   }
 }

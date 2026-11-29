@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fromDateFor, toDateFor } from '../RangePicker';
+import { fromDateFor, isCustomRange, toDateFor } from '../RangePicker';
 
 // Month-labeled ranges must cover the last N COMPLETE calendar months —
 // [1st of the month N months back, last day of the previous month] — the
@@ -55,6 +55,21 @@ describe('fromDateFor / toDateFor', () => {
   });
 
   it('all has no bounds', () => {
+    expect(fromDateFor('all')).toBeUndefined();
+    expect(toDateFor('all')).toBeUndefined();
+  });
+});
+
+describe('custom range', () => {
+  it('uses its own inclusive bounds', () => {
+    const r = { from: '2020-01-01', to: '2020-12-31' };
+    expect(fromDateFor(r)).toBe('2020-01-01');
+    expect(toDateFor(r)).toBe('2020-12-31');
+  });
+
+  it('presets are not custom', () => {
+    expect(isCustomRange('all')).toBe(false);
+    expect(isCustomRange({ from: '2020-01-01', to: '2020-01-02' })).toBe(true);
     expect(fromDateFor('all')).toBeUndefined();
     expect(toDateFor('all')).toBeUndefined();
   });

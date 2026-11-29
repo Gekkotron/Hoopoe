@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Account, BalanceCheckpoint, BalancePoint, TimeseriesConsolidatedBlock } from '../../api/types';
 import { listCheckpoints } from '../../api/checkpoints';
 import type { Settings } from '../../lib/settings';
-import { fromDateFor, type RangeKey } from '../../components/RangePicker';
+import { fromDateFor, isCustomRange, type ChartRange } from '../../components/RangePicker';
 import { withCarriedBaselines } from '../../components/BalanceChart/series';
 import { isAccountAvailable, filterToAvailableOverTime } from './helpers';
 
@@ -25,7 +25,7 @@ export function useDashboardScope(args: {
   // Page-wide period and chart scope. Both seeded from user settings on
   // mount; in-session changes are ephemeral (no writeback). To make a
   // change stick, edit Réglages.
-  const [range, setRange] = useState<RangeKey>(settings.dashboardRange);
+  const [range, setRange] = useState<ChartRange>(settings.dashboardRange);
   const [chartScope, setChartScope] = useState<'all' | 'available' | number>(settings.dashboardChartScope);
   // If settings arrive after the initial render (first paint used DEFAULTS),
   // hydrate the local state once — gated on isReady so we don't latch onto
@@ -38,6 +38,9 @@ export function useDashboardScope(args: {
     setChartScope(settings.dashboardChartScope);
   }, [isReady, settings.dashboardRange, settings.dashboardChartScope]);
   const rangeFromDate = fromDateFor(range);
+  // Preset ranges run the curve through today (only the donut and Sankey
+  // stop at the last complete month); a custom range ends where it says.
+  const rangeToDate = isCustomRange(range) ? range.to : undefined;
 
   // Resolve the 'available' scope into a concrete set of account ids for
   // the donut and Sankey (as an accountIds param). Matches the hero's
@@ -102,8 +105,9 @@ export function useDashboardScope(args: {
     } else {
       scoped = all.filter((p) => p.account_id === effectiveScope);
     }
-    return withCarriedBaselines(scoped, rangeFromDate);
-  }, [seriesData, effectiveScope, accounts, rangeFromDate]);
+    const windowed = withCarriedBaselines(scoped, rangeFromDate);
+    return rangeToDate ? windowed.filter((p) => p.bucket <= rangeToDate) : windowed;
+  }, [seriesData, effectiveScope, accounts, rangeFromDate, rangeToDate]);
 
   // The consolidated block aggregates ALL accounts server-side — only
   // valid when the chart itself is scoped to 'all'. Also suppressed when

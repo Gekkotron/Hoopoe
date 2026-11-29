@@ -4,6 +4,7 @@ import { registerReorder } from './reorder.js';
 import { registerCrud } from './crud.js';
 import { registerMerge } from './merge.js';
 import { registerValuations } from './valuations.js';
+import { registerExtendHistory } from './extend-history.js';
 
 export async function accountsRoutes(app: FastifyInstance): Promise<void> {
   // Every route in this plugin requires auth.
@@ -14,4 +15,5 @@ export async function accountsRoutes(app: FastifyInstance): Promise<void> {
   registerCrud(app);
   registerMerge(app);
   registerValuations(app);
+  registerExtendHistory(app);
 }

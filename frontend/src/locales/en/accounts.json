@@ -141,5 +141,15 @@
       "invalidValue": "Invalid value (e.g. 1234.56).",
       "invalidDate": "Invalid or future date."
     }
+  },
+  "preOpening": {
+    "notice_one": "{{count}} transaction in “{{name}}” is dated before the account’s opening date ({{date}}), so it isn’t counted in its balance or charts.",
+    "notice_other": "{{count}} transactions in “{{name}}” are dated before the account’s opening date ({{date}}), so they aren’t counted in its balance or charts.",
+    "action": "Include this history",
+    "locked": "Locked account: change its opening date in Accounts.",
+    "confirmTitle": "Include the older history of “{{name}}”?",
+    "confirmBody": "The opening date moves from {{fromDate}} to {{toDate}} and the opening balance from {{fromBalance}} to {{toBalance}}, so the {{count}} older transactions count and today’s balance stays the same.",
+    "confirmGap": "If some period between those dates was never imported, the older balances will be off by that period’s total. Balance checkpoints in that range will show the gap.",
+    "confirm": "Include history"
   }
 }
