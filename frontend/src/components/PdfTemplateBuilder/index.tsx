@@ -33,6 +33,24 @@ export function PdfTemplateBuilder({ needsTemplate, onClose, onImported, onSaved
     scrollRef.current?.scrollTo?.({ top: 0 });
   }, [s.step]);
 
+  // Tell every ZoneCanvas how tall the scroll area is, so a page is shown
+  // whole instead of overflowing below the pinned navigation bar (a drag
+  // can't reach past it, so a tall table couldn't be selected in one go).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const cs = getComputedStyle(el);
+      const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) || 0;
+      const avail = Math.max(320, el.clientHeight - padY);
+      el.style.setProperty('--zone-canvas-max-h', `${avail}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const wizardVisible = !(s.isOcrSource && !s.ocrReady);
   const refCanvasProps = {
     pngBase64: s.firstPage.pngBase64,
