@@ -155,3 +155,30 @@ describe('PdfTemplateBuilder — edit mode', () => {
     expect(z.columns[0]).toEqual({ xStart: 20, xEnd: 80, role: 'date' });
   });
 });
+
+describe('PdfTemplateBuilder page fit', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('publishes the scroll area height as --zone-canvas-max-h and tracks resizes', () => {
+    let fire: () => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { fire = cb; }
+      observe() {}
+      disconnect = disconnect;
+    });
+    const { container, unmount } = render(
+      <PdfTemplateBuilder needsTemplate={onePage} onClose={vi.fn()} onImported={vi.fn()} />,
+    );
+    const area = container.querySelector<HTMLElement>('.overflow-y-auto')!;
+    // jsdom has no layout (height 0), so the 320px floor applies.
+    expect(area.style.getPropertyValue('--zone-canvas-max-h')).toBe('320px');
+
+    Object.defineProperty(area, 'clientHeight', { configurable: true, value: 900 });
+    fire();
+    expect(area.style.getPropertyValue('--zone-canvas-max-h')).toBe('900px');
+
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+});
