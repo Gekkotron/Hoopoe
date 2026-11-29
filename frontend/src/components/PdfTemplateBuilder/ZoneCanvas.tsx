@@ -134,9 +134,14 @@ export function ZoneCanvas({
   function toPagePt(ev: React.MouseEvent): { x: number; y: number } {
     const cnv = canvasRef.current!;
     const r = cnv.getBoundingClientRect();
+    // CSS may shrink the canvas (max-width / max-height fit), so map through
+    // its on-screen size rather than the bitmap size. Falls back to the bitmap
+    // scale when layout reports no size (jsdom).
+    const sx = r.width > 0 ? widthPt / r.width : 1 / displayScale;
+    const sy = r.height > 0 ? heightPt / r.height : 1 / displayScale;
     return {
-      x: (ev.clientX - r.left) / displayScale,
-      y: (ev.clientY - r.top) / displayScale,
+      x: (ev.clientX - r.left) * sx,
+      y: (ev.clientY - r.top) * sy,
     };
   }
 
@@ -167,7 +172,12 @@ export function ZoneCanvas({
       ref={canvasRef}
       width={displayWidth}
       height={displayHeight}
-      style={{ border: '1px solid #272d3b', borderRadius: 8, cursor: 'crosshair', maxWidth: '100%', display: 'block' }}
+      // --zone-canvas-max-h is set by the wizard to its scroll area's height,
+      // so a whole page (and the whole table on it) fits without scrolling.
+      style={{
+        border: '1px solid #272d3b', borderRadius: 8, cursor: 'crosshair', display: 'block',
+        width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: 'var(--zone-canvas-max-h, none)',
+      }}
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
