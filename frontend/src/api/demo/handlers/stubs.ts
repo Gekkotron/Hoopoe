@@ -12,6 +12,9 @@ function stub(_req: unknown): never {
 }
 
 export function registerStubHandlers(): void {
+  // Account history extension rewrites opening date/balance server-side.
+  registerHandler('POST',   '/api/accounts/:id/extend-history', stub);
+
   // File imports (multipart also stubbed via apiUpload in index.ts).
   registerHandler('GET',    '/api/imports', stub);
   registerHandler('GET',    '/api/imports/:id', stub);

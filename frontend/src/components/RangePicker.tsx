@@ -1,8 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { JSX } from 'react';
+import { formatDate } from '../lib/format';
 
 export type RangeKey = '1m' | '3m' | '6m' | '12m' | 'all';
+
+/** Explicit inclusive window, picked on the Dashboard ("Custom"). Never
+    persisted: Réglages only stores a preset RangeKey. */
+export interface CustomRange { from: string; to: string }
+export type ChartRange = RangeKey | CustomRange;
+
+export function isCustomRange(range: ChartRange): range is CustomRange {
+  return typeof range === 'object';
+}
 
 // `months` → the last N COMPLETE calendar months, i.e. [1st of the month N
 // months back, last day of the previous month] — the in-progress month is
@@ -45,8 +55,9 @@ function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** ISO YYYY-MM-DD lower bound for a range key, or undefined for 'all'. */
-export function fromDateFor(range: RangeKey): string | undefined {
+/** ISO YYYY-MM-DD lower bound for a range, or undefined for 'all'. */
+export function fromDateFor(range: ChartRange): string | undefined {
+  if (isCustomRange(range)) return range.from;
   const r = RANGES.find((x) => x.key === range);
   const now = new Date();
   if (r?.months !== undefined) return isoDate(new Date(now.getFullYear(), now.getMonth() - r.months, 1));
@@ -56,8 +67,9 @@ export function fromDateFor(range: RangeKey): string | undefined {
 
 /** ISO YYYY-MM-DD upper bound — last day of the previous month for
     complete-month ranges, undefined for day-based and 'all' ranges
-    (those run through today). */
-export function toDateFor(range: RangeKey): string | undefined {
+    (those run through today). A custom range ends on its own `to`. */
+export function toDateFor(range: ChartRange): string | undefined {
+  if (isCustomRange(range)) return range.to;
   const r = RANGES.find((x) => x.key === range);
   if (r?.months === undefined) return undefined;
   const now = new Date();
@@ -66,12 +78,16 @@ export function toDateFor(range: RangeKey): string | undefined {
 
 /** Short human label for the "sur X" affordance ("sur 30 j" / "depuis l'ouverture").
     `t` must be bound to (or declare) the 'charts' namespace. */
-export function rangeSuffixLabel(range: RangeKey, t: TFunction): string {
+export function rangeSuffixLabel(range: ChartRange, t: TFunction): string {
+  if (isCustomRange(range)) {
+    return t('rangePicker.suffix.custom', { ns: 'charts', from: formatDate(range.from), to: formatDate(range.to) });
+  }
   return t(`rangePicker.suffix.${LABEL_KEY[range]}`, { ns: 'charts' });
 }
 
 interface Props {
-  value: RangeKey;
+  /** null when none of the presets is active (a custom range is). */
+  value: RangeKey | null;
   onChange: (r: RangeKey) => void;
   /** Optional aria-label for the wrapping group. */
   ariaLabel?: string;

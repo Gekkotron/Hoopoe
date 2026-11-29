@@ -141,5 +141,15 @@
       "invalidValue": "Valeur invalide (ex. 1234,56).",
       "invalidDate": "Date invalide ou dans le futur."
     }
+  },
+  "preOpening": {
+    "notice_one": "{{count}} opération de « {{name}} » est antérieure à la date d’ouverture du compte ({{date}}) : elle n’est pas comptée dans son solde ni dans les graphiques.",
+    "notice_other": "{{count}} opérations de « {{name}} » sont antérieures à la date d’ouverture du compte ({{date}}) : elles ne sont pas comptées dans son solde ni dans les graphiques.",
+    "action": "Intégrer cet historique",
+    "locked": "Compte bloqué : modifiez sa date d’ouverture dans Comptes.",
+    "confirmTitle": "Intégrer l’historique antérieur de « {{name}} » ?",
+    "confirmBody": "La date d’ouverture passe du {{fromDate}} au {{toDate}} et le solde d’ouverture de {{fromBalance}} à {{toBalance}} : les {{count}} opérations antérieures sont comptées et le solde d’aujourd’hui ne change pas.",
+    "confirmGap": "Si une période entre ces deux dates n’a jamais été importée, les soldes plus anciens seront décalés du total de cette période. Les points de contrôle de cette période le signaleront.",
+    "confirm": "Intégrer l’historique"
   }
 }

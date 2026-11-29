@@ -39,7 +39,7 @@ At the bottom, the **Cash-flow Sankey** traces the path from your income sources
 
 ## How the Range and Account pickers interact
 
-Both pickers live in the page header and apply to every card on the Dashboard at once — you never have to re-select a range per card. Changing the **Range** (last 30 days, this month, last month, this year, custom) reshapes the Trend, the donut totals, the Sankey bands, and the Insights population. Changing the **Account scope** (all accounts, one account, or a custom subset) filters the Net Balance, the Trend lines, and the transactions feeding the donut and Sankey. Combined with the donut's slice filter, that gives you three orthogonal filters — period, account, category — you can layer without opening a form.
+Both pickers live in the page header and apply to every card on the Dashboard at once — you never have to re-select a range per card. Changing the **Range** (the last 1, 3, 6 or 12 complete months, **All** since each account's opening date, or **Custom** with your own start and end dates) reshapes the Trend, the donut totals, the Sankey bands, and the Insights population. Changing the **Account scope** (all accounts, one account, or a custom subset) filters the Net Balance, the Trend lines, and the transactions feeding the donut and Sankey. Combined with the donut's slice filter, that gives you three orthogonal filters — period, account, category — you can layer without opening a form.
 
 ## Next steps
 

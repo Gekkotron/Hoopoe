@@ -20,6 +20,7 @@ import { SankeySection } from './SankeySection';
 import { SavingsGoalsSection } from './SavingsGoalsSection';
 import { PlacementsSection, isPlacementAccount } from './PlacementsSection';
 import { ChartScopeBar } from './ChartScopeBar';
+import { PreOpeningHistoryNotice } from '../../components/PreOpeningHistoryNotice';
 import { DashboardSectionNav } from './DashboardSectionNav';
 import { useDashboardScope } from './useDashboardScope';
 import { EmptyState, ErrorState, ChartSkeleton } from '../../components/StateBlocks';
@@ -141,6 +142,10 @@ export function Dashboard(): JSX.Element {
           <DashboardHero primary={primary} />
         </div>
       )}
+
+      {/* Older transactions than an account's opening date are left out of
+          every balance — surface it here, where the missing history shows. */}
+      {!rootErr && !rootEmpty && <PreOpeningHistoryNotice accounts={accounts} />}
 
       {/* Section nav — sticky on desktop so the user can jump across the
           nine stacked sections without scrolling the whole way. Each pill

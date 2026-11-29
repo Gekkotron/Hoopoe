@@ -21,6 +21,7 @@ import { useAccountEdit } from './useAccountEdit';
 import type { MergeResult } from '../../api/accounts';
 import { ErrorState, LoadingBlock } from '../../components/StateBlocks';
 import { SectionRule } from '../../components/SectionRule';
+import { PreOpeningHistoryNotice } from '../../components/PreOpeningHistoryNotice';
 
 export function Accounts() {
   const { t } = useTranslation(['accounts', 'common']);
@@ -102,6 +103,8 @@ export function Accounts() {
           />
         </div>
       )}
+
+      {accountsQ.data && <PreOpeningHistoryNotice accounts={accountsQ.data} />}
 
       <section>
         <SectionRule className="mb-4">{t('myAccounts')}</SectionRule>

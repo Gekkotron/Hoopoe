@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { Account } from '../../api/types';
 import { AccountSelect } from './AccountSelect';
-import { RangePicker, type RangeKey } from '../../components/RangePicker';
+import type { ChartRange } from '../../components/RangePicker';
+import { PeriodPicker } from '../../components/PeriodPicker';
 import type { JSX } from 'react';
 
 interface Props {
@@ -10,8 +11,8 @@ interface Props {
   accounts: Account[];
   primaryCurrency: string | undefined;
   hideAvailable: boolean;
-  range: RangeKey;
-  onRangeChange: (r: RangeKey) => void;
+  range: ChartRange;
+  onRangeChange: (r: ChartRange) => void;
 }
 
 // Single page-wide scope bar for the Dashboard's chart group (Evolution,
@@ -37,7 +38,7 @@ export function ChartScopeBar({
         primaryCurrency={primaryCurrency}
         hideAvailable={hideAvailable}
       />
-      <RangePicker value={range} onChange={onRangeChange} />
+      <PeriodPicker value={range} onChange={onRangeChange} />
     </div>
   );
 }

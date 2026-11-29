@@ -48,14 +48,18 @@
       "m3": "3mo",
       "m6": "6mo",
       "m12": "12mo",
-      "all": "All"
+      "all": "All",
+      "custom": "Custom"
     },
     "suffix": {
       "m1": "last month",
       "m3": "over 3 months",
       "m6": "over 6 months",
       "m12": "over 12 months",
-      "all": "since account opening"
-    }
+      "all": "since account opening",
+      "custom": "from {{from}} to {{to}}"
+    },
+    "customFrom": "Start date",
+    "customTo": "End date"
   }
 }
