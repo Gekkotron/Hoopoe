@@ -27,7 +27,7 @@
     "@fastify/static": "^10.1.0",
     "@napi-rs/canvas": "^1.2.1",
     "@node-rs/argon2": "^2.2.2",
-    "content-disposition": "^2.0.1",
+    "content-disposition": "^3.1.0",
     "csv-parse": "^7.0.3",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
