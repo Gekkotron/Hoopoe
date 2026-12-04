@@ -74,7 +74,7 @@ class FtpConn {
     socket.on('close', () =>
       this.fail(new BackupProviderError('ftp: connection closed unexpectedly', 'connection failed')),
     );
-    socket.on('data', (chunk) => this.onData(chunk));
+    socket.on('data', (chunk) => this.onData(asBuffer(chunk)));
   }
 
   private fail(err: Error): void {
@@ -214,10 +214,16 @@ function sendAll(data: Socket, bytes: Buffer): Promise<void> {
   });
 }
 
+// Socket 'data' is typed string | Buffer; it is only a string after
+// setEncoding(), which this client never calls.
+function asBuffer(chunk: string | Buffer): Buffer {
+  return typeof chunk === 'string' ? Buffer.from(chunk, 'latin1') : chunk;
+}
+
 function readAll(data: Socket): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    data.on('data', (c) => chunks.push(c));
+    data.on('data', (c) => chunks.push(asBuffer(c)));
     data.once('error', (e) =>
       reject(new BackupProviderError(`ftp data connection: ${e.message}`, categorizeNetworkError(e))),
     );
