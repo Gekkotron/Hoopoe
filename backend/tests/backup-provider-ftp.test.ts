@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { __setLookupForTests, __setNetGuardBypassForTests } from '../src/domain/backup/net-guard.js';
 import { DestinationNotAllowedError } from '../src/domain/backup/errors.js';
-import { createFtpProvider } from '../src/domain/backup/ftp.js';
+import { asBuffer, createFtpProvider } from '../src/domain/backup/ftp.js';
 import { BackupProviderError } from '../src/domain/backup/providers.js';
 import { startFakeFtp, type FakeFtp } from './helpers/fake-ftp.js';
 
@@ -138,5 +138,16 @@ describe('ftp provider hardening', () => {
     await dead.close();
     const p = createFtpProvider(cfg({ port }), 'p4ss');
     expect(await p.list().catch((e) => e.category)).toBe('connection refused');
+  });
+});
+
+describe('asBuffer', () => {
+  it('passes a Buffer chunk through unchanged', () => {
+    const b = Buffer.from([0x32, 0x32, 0x30]);
+    expect(asBuffer(b)).toBe(b);
+  });
+
+  it('turns a string chunk into latin1 bytes, as the control channel decodes them', () => {
+    expect(asBuffer('220 é\r\n')).toEqual(Buffer.from([0x32, 0x32, 0x30, 0x20, 0xe9, 0x0d, 0x0a]));
   });
 });
