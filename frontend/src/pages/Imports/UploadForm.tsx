@@ -190,9 +190,7 @@ export function UploadForm({
               ref={folderRef}
               type="file"
               multiple
-              // @ts-expect-error webkitdirectory is a non-standard HTMLInputElement attribute.
               webkitdirectory=""
-              directory=""
               className="hidden"
               onChange={(e) => pickFiles(e.target.files)}
               disabled={pending}
