@@ -216,7 +216,7 @@ function sendAll(data: Socket, bytes: Buffer): Promise<void> {
 
 // Socket 'data' is typed string | Buffer; it is only a string after
 // setEncoding(), which this client never calls.
-function asBuffer(chunk: string | Buffer): Buffer {
+export function asBuffer(chunk: string | Buffer): Buffer {
   return typeof chunk === 'string' ? Buffer.from(chunk, 'latin1') : chunk;
 }
 
