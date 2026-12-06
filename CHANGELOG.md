@@ -28,6 +28,16 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   ones already on the target.
 
 ### Fixed
+- **No more blank page after an upgrade or a crash.** A top-level error
+  boundary now shows a "Something went wrong" screen with a Reload button
+  instead of an empty page. A tab left open across an upgrade that asks
+  for a code chunk the new build no longer has reloads itself once to
+  pick up the new version (guarded so a missing chunk can't loop).
+- **Cache headers for the web app.** `index.html` is served `no-cache`
+  (revalidated on every load), the hashed bundles under `/assets/` are
+  `immutable` for a year, and a missing bundle is a 404 instead of the
+  SPA page. Applies to the Docker nginx image and to the desktop app's
+  built-in server.
 - **PDF imports are bounded.** A PDF over 100 pages, or with a page that
   would render past 4096 × 4096 px (or 16384 px on a side) at 150 DPI, is
   refused with a 413 (`pdf_too_many_pages` / `pdf_page_too_large`) before
