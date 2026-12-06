@@ -15,10 +15,11 @@ on:
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
+# Read-only by default: the build job runs `npm ci` (and every dependency's
+# postinstall). Only the deploy job, which runs no repo code, gets the Pages
+# and OIDC scopes.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -66,6 +67,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
