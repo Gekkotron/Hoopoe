@@ -34,6 +34,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   ones already on the target.
 
 ### Fixed
+- **A stuck bank or a failing user no longer stops the scheduled bank sync.**
+  Every Enable Banking request now gives up after 30 seconds (reported as an
+  upstream 504) instead of waiting forever and blocking all later scheduled
+  syncs. Each user now syncs on their own: an error is logged and the next
+  user still syncs. Discord and CallMeBot notifications give up after 10
+  seconds.
 - **No more blank page after an upgrade or a crash.** A top-level error
   boundary now shows a "Something went wrong" screen with a Reload button
   instead of an empty page. A tab left open across an upgrade that asks

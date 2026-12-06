@@ -105,4 +105,14 @@ describe('sendCallMeBot', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('bounds the send with an abort signal so a hung endpoint cannot stall the caller', async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(okResponse());
+    __setCallMeBotFetchForTests(fetchSpy as unknown as typeof fetch);
+
+    await sendCallMeBot({ enabled: true, phone: '+33600000000', apiKey: 'k', maxPerMinute: 0 }, 't', 'b');
+
+    const [, init] = fetchSpy.mock.calls[0]!;
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
 });

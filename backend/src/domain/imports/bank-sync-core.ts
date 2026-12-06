@@ -120,3 +120,23 @@ export function nextScheduledOccurrence(hour: number, now: Date): Date {
 export function isAutoSyncDue(hour: number, now: Date, lastAttemptMs: number | undefined): boolean {
   return (lastAttemptMs ?? 0) < lastScheduledOccurrence(hour, now).getTime();
 }
+
+// One scheduler tick over every user with stored credentials. Each user runs
+// in its own try/catch: a throw (DB hiccup, timed-out bank call, notification
+// hook) is logged and the next user still syncs. Returns the total number of
+// imported rows across the users that succeeded.
+export async function runScheduledSyncForUsers(
+  userIds: readonly number[],
+  syncOne: (userId: number) => Promise<number>,
+  log: { error: (obj: { err: unknown }, msg: string) => void },
+): Promise<number> {
+  let imported = 0;
+  for (const userId of userIds) {
+    try {
+      imported += await syncOne(userId);
+    } catch (err) {
+      log.error({ err }, `[bank-sync] user=${userId} scheduled sync failed`);
+    }
+  }
+  return imported;
+}
