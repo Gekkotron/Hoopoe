@@ -5,7 +5,7 @@ import { pdfStatementTemplates } from '../../db/schema.js';
 import { validateZones, type TemplateZones } from '../../domain/imports/pdf/zones.js';
 import { createTemplateEditDraft, saveTemplateZones } from '../../domain/imports/pdf/edit-template.js';
 import { userId } from '../plugins/auth.js';
-import { errCode, errMessage } from './imports-errors.js';
+import { errCode, errMessage, pdfLimitBody } from './imports-errors.js';
 
 export async function pdfTemplatesRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.requireAuth);
@@ -95,6 +95,9 @@ export async function pdfTemplatesRoutes(app: FastifyInstance): Promise<void> {
       const code = errCode(err);
       if (code === 'template_not_found') return reply.code(404).send({ error: 'not found' });
       if (code === 'template_no_account') return reply.code(400).send({ error: 'template has no account' });
+      if (code === 'pdf_encrypted') return reply.code(400).send({ code: 'pdf_encrypted', error: 'PDF is password-protected' });
+      const limit = pdfLimitBody(err);
+      if (limit) return reply.code(413).send(limit);
       app.log.error({ err }, 'template edit draft failed');
       return reply.code(400).send({ error: 'edit draft failed', message: errMessage(err) });
     }

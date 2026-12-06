@@ -107,4 +107,42 @@ describe.skipIf(!RUN)('POST /api/imports with .pdf', () => {
     expect(body.kind).toBe('needs_template');
     expect(typeof body.draftId).toBe('number');
   });
+
+  async function postPdf(buf: Buffer) {
+    const FormData = (await import('form-data')).default;
+    const form = new FormData();
+    form.append('file', buf, { filename: 'huge.pdf', contentType: 'application/pdf' });
+    return app.inject({
+      method: 'POST', url: `/api/imports?accountId=${accountId}`,
+      headers: { cookie, ...form.getHeaders() },
+      payload: form.getBuffer(),
+    });
+  }
+
+  function blankPdf(sizes: Array<[number, number]>): Promise<Buffer> {
+    return import('pdfkit').then(({ default: PDFDocument }) => new Promise<Buffer>((resolve) => {
+      const doc = new PDFDocument({ size: sizes[0], margin: 0 });
+      const chunks: Buffer[] = [];
+      doc.on('data', (c: Buffer) => chunks.push(c));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      for (const size of sizes.slice(1)) doc.addPage({ size, margin: 0 });
+      doc.end();
+    }));
+  }
+
+  it('answers 413 pdf_page_too_large for a scanned PDF with a huge MediaBox', async () => {
+    // No text layer → the draft path renders pages; a 14400 pt page would be
+    // a 30000 × 30000 px canvas.
+    const res = await postPdf(await blankPdf([[14400, 14400]]));
+    expect(res.statusCode).toBe(413);
+    expect(res.json().code).toBe('pdf_page_too_large');
+  });
+
+  it('answers 413 pdf_too_many_pages past the page cap', async () => {
+    const { PDF_MAX_PAGES } = await import('../../src/domain/imports/pdf/limits.js');
+    const pages = Array.from({ length: PDF_MAX_PAGES + 1 }, (): [number, number] => [595.28, 841.89]);
+    const res = await postPdf(await blankPdf(pages));
+    expect(res.statusCode).toBe(413);
+    expect(res.json().code).toBe('pdf_too_many_pages');
+  });
 });

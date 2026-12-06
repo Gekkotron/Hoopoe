@@ -13,3 +13,13 @@ export function errCode(err: unknown): string | undefined {
 export function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
+
+// A PDF past the page-count or canvas-size bounds
+// (domain/imports/pdf/limits.ts): the route answers 413 with this body.
+export function pdfLimitBody(err: unknown): { code: string; error: string } | null {
+  const code = errCode(err);
+  if (code === 'pdf_too_many_pages' || code === 'pdf_page_too_large') {
+    return { code, error: errMessage(err) };
+  }
+  return null;
+}
