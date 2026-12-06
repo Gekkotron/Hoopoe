@@ -117,6 +117,14 @@ describe('createEnableBankingClient', () => {
     expect((err as EnableBankingError).body).toEqual({ detail: 'invalid signature' });
   });
 
+  it('keeps the upstream status when a non-2xx body is not JSON', async () => {
+    const { client: c } = client([new Response('<html>502 Bad Gateway</html>', { status: 502 })]);
+    const err = await c.getApplication().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EnableBankingError);
+    expect((err as EnableBankingError).status).toBe(502);
+    expect((err as EnableBankingError).body).toBeUndefined();
+  });
+
   it('follows continuation_key across transaction pages', async () => {
     const { client: c, calls } = client([
       jsonResponse({
