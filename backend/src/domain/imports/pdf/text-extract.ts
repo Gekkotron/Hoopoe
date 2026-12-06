@@ -2,6 +2,7 @@
 // We import it lazily because the module does its own globalThis poking on first
 // require and we want server startup to remain cheap.
 import type { TextItem } from 'pdfjs-dist/types/src/display/api.d.ts';
+import { assertPageCount } from './limits.js';
 
 export interface PdfTextItem {
   pageIndex: number;
@@ -47,6 +48,9 @@ export async function extractText(buf: Buffer): Promise<PdfPageText[]> {
   }
 
   try {
+    // Every PDF path (import, template edit, reconcile, draft hydrate) starts
+    // here, so an over-long document is refused before any page is parsed.
+    assertPageCount(doc.numPages);
     const pages: PdfPageText[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);

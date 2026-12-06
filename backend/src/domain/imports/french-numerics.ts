@@ -21,14 +21,53 @@ function stripCurrency(s: string): string {
   return s.replace(CURRENCY_CODE_RE, '').replace(/[€$\s ]/g, '').trim();
 }
 
+// French-first amount parser for semicolon CSVs and PDF statements. The
+// decimal separator is decided per value, so a dot-decimal amount ("950.00")
+// is never re-scaled by treating its dot as a thousands separator.
+//
+// Rules, after stripping currency symbols/codes and spaces:
+//   - comma is the last separator → comma is the decimal point, and any dots
+//     before it are thousands groups ("1.234,56" → 1234.56; "12,5" → 12.50).
+//   - dot is the last separator and a comma precedes it → dot is the decimal
+//     point, commas are thousands groups ("1,234.56" → 1234.56).
+//   - dot only, exactly one, followed by 1 or 2 digits → decimal point
+//     ("950.00" → 950.00; "950.5" → 950.50).
+//   - dot only otherwise → thousands separator. This settles the ambiguous
+//     "1.234" the French way: 1234.00, never 1.234.
+// Thousands groups must be exactly three digits; anything else ("1.2345",
+// "12.34,5", a date like "01.02.2026") is rejected rather than guessed.
 export function parseFrenchAmount(s: string): string {
   if (!s || !s.trim()) return '';
-  let v = stripCurrency(s);
-  v = v.replace(/\./g, '').replace(',', '.');
-  if (!/^-?\d+(\.\d+)?$/.test(v)) {
-    throw new Error(`invalid amount: ${JSON.stringify(s)}`);
+  const v = stripCurrency(s);
+  const invalid = () => new Error(`invalid amount: ${JSON.stringify(s)}`);
+
+  const lastDot = v.lastIndexOf('.');
+  const lastComma = v.lastIndexOf(',');
+  let decimal: '.' | ',' | null = null;
+  if (lastComma > lastDot) {
+    decimal = ',';
+  } else if (lastDot > lastComma) {
+    if (lastComma !== -1 || /^-?\d+\.\d{1,2}$/.test(v)) decimal = '.';
   }
-  return Number(v).toFixed(2);
+
+  let int = v;
+  let frac = '';
+  if (decimal) {
+    const i = v.lastIndexOf(decimal);
+    int = v.slice(0, i);
+    frac = v.slice(i + 1);
+    if (!/^\d+$/.test(frac)) throw invalid();
+  }
+
+  const thousands = decimal === '.' ? ',' : '.';
+  if (int.includes(thousands)) {
+    const grouped = thousands === '.' ? /^-?\d{1,3}(\.\d{3})+$/ : /^-?\d{1,3}(,\d{3})+$/;
+    if (!grouped.test(int)) throw invalid();
+    int = int.split(thousands).join('');
+  }
+  if (!/^-?\d+$/.test(int)) throw invalid();
+
+  return Number(frac ? `${int}.${frac}` : int).toFixed(2);
 }
 
 export function tryParseFrenchAmount(s: string): string | null {
@@ -39,8 +78,8 @@ export function tryParseFrenchAmount(s: string): string | null {
 }
 
 // Detect the decimal separator per value, so a mixed-locale CSV file
-// doesn't corrupt period-decimal amounts (e.g. "-950.00" was previously
-// 100×-ed by parseFrenchAmount stripping the dot as a thousands separator).
+// doesn't corrupt period-decimal amounts. Unlike parseFrenchAmount, a lone
+// comma followed by three digits ("1,234") is read as thousands here.
 //
 // Rules:
 //   - both `.` and `,`: the last one is the decimal separator
