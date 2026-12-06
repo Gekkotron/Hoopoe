@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, HashRouter } from 'react-router-dom';
 import './i18n';
 import App from './App';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { reloadOnceForChunkError } from './lib/chunkReload';
+import { signalAppReady } from './lib/appReady';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -14,6 +17,16 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
   },
+});
+
+// Vite fires this when a dynamic import's preload (JS or CSS) fails, which
+// is what a tab left open across an upgrade hits on its next navigation:
+// the old hashed chunk names are gone. Reloading picks up the new
+// index.html. If a reload already happened moments ago, the error is left
+// to propagate to AppErrorBoundary, which shows its fallback instead of
+// looping.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForChunkError()) event.preventDefault();
 });
 
 const root = document.getElementById('root');
@@ -37,21 +50,22 @@ const routerProps = isDemo ? {} : { basename: import.meta.env.BASE_URL };
 // lift to expose the empty Suspense fallback for a frame.
 function AppReadySignal() {
   useEffect(() => {
-    document.documentElement.dataset.appReady = '1';
-    document.dispatchEvent(new Event('app:ready'));
+    signalAppReady();
   }, []);
   return null;
 }
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <Router {...routerProps}>
-        <Suspense fallback={<div />}>
-          <AppReadySignal />
-          <App />
-        </Suspense>
-      </Router>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <Router {...routerProps}>
+          <Suspense fallback={<div />}>
+            <AppReadySignal />
+            <App />
+          </Suspense>
+        </Router>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   </React.StrictMode>,
 );

@@ -4,7 +4,7 @@ import compress from '@fastify/compress';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
-import fastifyStatic from '@fastify/static';
+import { registerStaticSpa } from './staticSpa.js';
 import { ZodError } from 'zod';
 import { env } from './env.js';
 import { pool, dbDriver } from './db/client.js';
@@ -227,14 +227,7 @@ await app.register(totpRoutes);
     const root = env.STATIC_ROOT
       ? path.resolve(env.STATIC_ROOT)
       : path.resolve(process.cwd(), '..', 'frontend/dist');
-    await app.register(fastifyStatic, { root, wildcard: false });
-    app.setNotFoundHandler((req, reply) => {
-      if (req.raw.url && req.raw.url.startsWith('/api/')) {
-        reply.code(404).send({ error: 'not_found' });
-        return;
-      }
-      reply.sendFile('index.html');
-    });
+    await registerStaticSpa(app, root);
   }
 
   startDraftSweeper(app);

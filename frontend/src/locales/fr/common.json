@@ -16,6 +16,11 @@
     "income": "Revenu",
     "neutral": "Neutre"
   },
+  "crash": {
+    "title": "Une erreur est survenue",
+    "hint": "Hoopoe a rencontré une erreur inattendue. Recharger la page suffit en général, surtout juste après une mise à jour.",
+    "reload": "Recharger"
+  },
   "errors": {
     "demoUnavailable": "Cette fonctionnalité n'est pas disponible dans la démo. Installez Hoopoe pour l'utiliser."
   },
