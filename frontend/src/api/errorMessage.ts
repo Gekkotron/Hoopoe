@@ -69,6 +69,10 @@ export function errorMessage(err: unknown, t: TFunction): string {
       return t('errors.pdfEncrypted', { ns: 'imports' });
     case 'pdf_too_large':
       return t('errors.pdfTooLarge', { ns: 'imports' });
+    case 'pdf_too_many_pages':
+      return t('errors.pdfTooManyPages', { ns: 'imports' });
+    case 'pdf_page_too_large':
+      return t('errors.pdfPageTooLarge', { ns: 'imports' });
     case 'draft_expired':
       return t('errors.draftExpired', { ns: 'imports' });
     case 'template_yielded_no_rows':

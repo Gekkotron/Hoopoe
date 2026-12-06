@@ -6,6 +6,8 @@
     "importFailed": "Erreur lors de l'import.",
     "pdfEncrypted": "Le PDF est protégé par un mot de passe",
     "pdfTooLarge": "Le PDF dépasse la limite de 10 Mo",
+    "pdfTooManyPages": "Le PDF dépasse 100 pages",
+    "pdfPageTooLarge": "Une page du PDF est trop grande pour être traitée",
     "needsTemplate": {
       "noTextLayer": "Ce PDF n'a pas de couche de texte ; configurez un modèle via l'import de Hoopoe",
       "noTemplate": "Aucun modèle enregistré pour ce relevé + compte ; importez-le une fois via Hoopoe",

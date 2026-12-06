@@ -23,6 +23,15 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `immutable` for a year, and a missing bundle is a 404 instead of the
   SPA page. Applies to the Docker nginx image and to the desktop app's
   built-in server.
+- **PDF imports are bounded.** A PDF over 100 pages, or with a page that
+  would render past 4096 × 4096 px (or 16384 px on a side) at 150 DPI, is
+  refused with a 413 (`pdf_too_many_pages` / `pdf_page_too_large`) before
+  any canvas is allocated. A tiny file with a huge MediaBox could
+  previously ask for a multi-GB canvas.
+- **OCR jobs queue.** Scanned PDFs and photos now share a process-wide
+  OCR limit (`OCR_CONCURRENCY`, default 1) instead of starting one
+  Tesseract worker per upload, and a failing OCR job can no longer end
+  in an unhandled promise rejection.
 
 ## [1.0.0-rc.11] - 2026-11-20
 

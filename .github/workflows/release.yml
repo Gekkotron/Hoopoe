@@ -24,11 +24,13 @@ on:
       - 'v*.*.*'
       - '!v*-desktop*'
 
+# Read-only by default: verify-build and desktop run `npm ci` (and every
+# dependency's postinstall) and need nothing more. Write scopes are granted
+# per job below, only where a step needs them. A job-level block replaces
+# this default wholesale, so docker-images restates `contents: read` for
+# checkout.
 permissions:
-  contents: write
-  # Lets the docker-images job push to ghcr.io with the workflow's
-  # GITHUB_TOKEN — no PAT involved.
-  packages: write
+  contents: read
 
 jobs:
   verify-build:
@@ -66,6 +68,11 @@ jobs:
     name: Docker image — ${{ matrix.image }}
     runs-on: ubuntu-latest
     needs: verify-build
+    permissions:
+      contents: read
+      # Lets this job push to ghcr.io with the workflow's GITHUB_TOKEN — no
+      # PAT involved.
+      packages: write
 
     strategy:
       fail-fast: false
@@ -349,6 +356,9 @@ jobs:
     # Gated on every deliverable: the release page must never advertise
     # images that failed to push or installers that failed their smoke.
     needs: [verify-build, docker-images, desktop]
+    permissions:
+      # Creates the GitHub Release and uploads the installers to it.
+      contents: write
 
     steps:
       - uses: actions/checkout@v7

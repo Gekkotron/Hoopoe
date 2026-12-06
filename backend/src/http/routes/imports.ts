@@ -13,7 +13,7 @@ import { importPhoto, PhotoTooLargeError, PhotoUnsupportedMimeError } from '../.
 import { isAccountOwned } from '../../domain/ownership.js';
 import { userId } from '../plugins/auth.js';
 import { flushSnapshots } from '../../db/snapshotScheduler.js';
-import { errCode, errMessage } from './imports-errors.js';
+import { errCode, errMessage, pdfLimitBody } from './imports-errors.js';
 
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -121,6 +121,8 @@ export async function importsRoutes(app: FastifyInstance): Promise<void> {
         app.metrics.importsTotal.inc({ kind: 'pdf', outcome: 'error' });
         const code = errCode(err);
         if (code === 'pdf_encrypted') return reply.code(400).send({ code: 'pdf_encrypted', error: 'PDF is password-protected' });
+        const limit = pdfLimitBody(err);
+        if (limit) return reply.code(413).send(limit);
         if (code === 'template_yielded_no_rows') {
           return reply.code(422).send({ code: 'template_yielded_no_rows', error: 'saved template did not match this PDF; retrain via /api/pdf-templates' });
         }
