@@ -15,6 +15,13 @@ describe('errorMessage', () => {
     expect(errorMessage(err, i18n.t)).toBe('Le PDF est protégé par un mot de passe');
   });
 
+  it('translates the PDF page-cap and page-size 413s into French', () => {
+    const pages = new ApiError('PDF has 101 pages (max 100)', 413, { code: 'pdf_too_many_pages', error: 'PDF has 101 pages (max 100)' });
+    expect(errorMessage(pages, i18n.t)).toBe('Le PDF dépasse 100 pages');
+    const size = new ApiError('PDF page 1 would render at 30000 × 30000 px', 413, { code: 'pdf_page_too_large', error: 'PDF page 1 would render at 30000 × 30000 px' });
+    expect(errorMessage(size, i18n.t)).toBe('Une page du PDF est trop grande pour être traitée');
+  });
+
   it('translates needs_template + reason "template_stale" into its specific French variant', () => {
     const err = new ApiError('saved template no longer matches this PDF; re-train it via Hoopoe import', 422, {
       code: 'needs_template',

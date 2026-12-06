@@ -81,9 +81,9 @@ export function parseFrenchCsv(buf: Buffer): ParsedTransaction[] {
 
   if (!rows.length) return [];
 
-  // Semicolon path assumes French-style amounts (',' decimal). Comma path
-  // auto-detects per value so "-950.00" isn't mangled to "-95000.00" while
-  // still tolerating French rows in the same file.
+  // Semicolon path is French-first (a lone ',' is always the decimal point,
+  // "950.00" still reads as 950.00). Comma path auto-detects per value and
+  // reads "1,234" as thousands, as a US-style export would mean it.
   const parseAmount = delimiter === ',' ? parseAmountAuto : parseFrenchAmount;
 
   const headers = Object.keys(rows[0]!);
