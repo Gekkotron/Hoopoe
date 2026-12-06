@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatAmount } from '../lib/format';
+import { themeColor, themeFont } from '../theme/color';
 
 export interface CategorySegment {
   id: number | null;
@@ -97,7 +98,7 @@ export function CategoryDonut({ data, currency = 'EUR', centerLabel }: Props) {
             cy={CENTER}
             r={RADIUS}
             fill="none"
-            stroke="#161a21"
+            stroke={themeColor('ink', '850')}
             strokeWidth={STROKE}
           />
           {/* segments — rotate -90deg so the cut starts at 12 o'clock */}
@@ -131,9 +132,9 @@ export function CategoryDonut({ data, currency = 'EUR', centerLabel }: Props) {
               x={CENTER}
               y={CENTER - 6}
               textAnchor="middle"
-              fill="#5b6478"
+              fill={themeColor('ink', '500')}
               fontSize="9"
-              fontFamily="Hanken Grotesk Variable, sans-serif"
+              fontFamily={themeFont.sans}
               letterSpacing="1.5"
               style={{ textTransform: 'uppercase' }}
             >
@@ -143,9 +144,9 @@ export function CategoryDonut({ data, currency = 'EUR', centerLabel }: Props) {
               x={CENTER}
               y={CENTER + 14}
               textAnchor="middle"
-              fill={hovered !== null ? segments[hovered]!.color : '#e6e8ed'}
+              fill={hovered !== null ? segments[hovered]!.color : themeColor('ink', '100')}
               fontSize="22"
-              fontFamily="Fraunces Variable, Georgia, serif"
+              fontFamily={themeFont.display}
               fontStyle="italic"
               style={{ transition: 'fill 200ms' }}
               className={hovered === null ? 'private' : undefined}
@@ -159,9 +160,9 @@ export function CategoryDonut({ data, currency = 'EUR', centerLabel }: Props) {
                 x={CENTER}
                 y={CENTER + 30}
                 textAnchor="middle"
-                fill="#7c8493"
+                fill={themeColor('ink', '400')}
                 fontSize="10"
-                fontFamily="JetBrains Mono Variable, monospace"
+                fontFamily={themeFont.mono}
                 className="private"
               >
                 {formatAmount(segments[hovered]!.amount, currency)}

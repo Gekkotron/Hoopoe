@@ -40,7 +40,7 @@ export function NavTree({
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon className={isActive || isActiveHub ? 'text-sage-300' : 'text-ink-500'} />
+                        <Icon className={isActive || isActiveHub ? 'text-accent' : 'text-ink-500'} />
                         <span>{t(item.labelKey)}</span>
                         {rootBadge > 0 && (
                           <span

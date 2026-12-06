@@ -160,6 +160,8 @@ Une fois connecté :
 
 5. **Fixez un budget** (optionnel). *Budgets → choisissez une catégorie → montant mensuel*. Le tableau de bord affiche prévu vs réalisé.
 
+6. **Choisissez un thème** (optionnel). *Réglages → Général → Apparence*. Nocturne (sombre, par défaut), Ivoire calme (ivoire chaud) ou Soft (lavande et violet). Le choix est enregistré sur chaque appareil : un téléphone peut rester clair et un ordinateur sombre.
+
 ## Où aller ensuite
 
 - **[Importer](importing.md)** — la fonctionnalité phare, en particulier l'assistant de modèle PDF.

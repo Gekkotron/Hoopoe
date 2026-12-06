@@ -17,6 +17,7 @@ import {
   useBalanceChartInteractions,
   type ZoomState,
 } from './useBalanceChartInteractions';
+import { themeColor, themeFont } from '../../theme/color';
 
 interface Props {
   points: BalancePoint[];
@@ -182,8 +183,8 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
       >
         <defs>
           <linearGradient id="g-balance" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7dd3c0" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#7dd3c0" stopOpacity="0" />
+            <stop offset="0%" stopColor={themeColor('sage', '300')} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={themeColor('sage', '300')} stopOpacity="0" />
           </linearGradient>
           <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="2" result="blur" />
@@ -200,8 +201,8 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
         {/* horizontal grid */}
         {tickValues.map((t, i) => (
           <g key={i}>
-            <line x1={pad.left} y1={yScale(t)} x2={w - pad.right} y2={yScale(t)} stroke={t === 0 ? '#3a4252' : '#1d2230'} strokeDasharray={t === 0 ? undefined : '2 6'} />
-            <text x={pad.left - 10} y={yScale(t) + 4} fill="#5b6478" fontSize="11" textAnchor="end" fontFamily="JetBrains Mono Variable, monospace" className="private">
+            <line x1={pad.left} y1={yScale(t)} x2={w - pad.right} y2={yScale(t)} stroke={t === 0 ? themeColor('ink', '600') : themeColor('ink', '800')} strokeDasharray={t === 0 ? undefined : '2 6'} />
+            <text x={pad.left - 10} y={yScale(t) + 4} fill={themeColor('ink', '500')} fontSize="11" textAnchor="end" fontFamily={themeFont.mono} className="private">
               {formatAmountCompact(t, effectiveCurrency)}
             </text>
           </g>
@@ -209,7 +210,7 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
 
         {/* x-axis labels — evenly spaced by calendar time on the active window. */}
         {xTicks.map((date, i) => (
-          <text key={i} x={xScale(date)} y={h - 10} fill="#5b6478" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono Variable, monospace">
+          <text key={i} x={xScale(date)} y={h - 10} fill={themeColor('ink', '500')} fontSize="10" textAnchor="middle" fontFamily={themeFont.mono}>
             {formatDateShort(date)}
           </text>
         ))}
@@ -219,14 +220,14 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
         <g clipPath="url(#chart-clip)">
           <path d={areaPath} fill="url(#g-balance)" />
           {segments.map((s, i) => (
-            <path key={i} d={s.d} fill="none" stroke="#7dd3c0" strokeWidth="1.75" strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap={s.dashed ? 'round' : undefined} filter={s.dashed ? undefined : 'url(#glow)'} />
+            <path key={i} d={s.d} fill="none" stroke={themeColor('sage', '300')} strokeWidth="1.75" strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap={s.dashed ? 'round' : undefined} filter={s.dashed ? undefined : 'url(#glow)'} />
           ))}
 
           {/* Balance checkpoints — diamond markers + optional drift guide */}
           {marks.map((m) => {
             const cyExpected = yScale(m.expectedAmount);
             const cyActual = yScale(m.actual);
-            const color = m.drift ? '#f6c177' : '#7dd3c0'; // amber vs. sage
+            const color = m.drift ? themeColor('amber', '300') : themeColor('sage', '300'); // amber vs. sage
             const fill = m.drift ? color : 'none';
             return (
               <g key={`cp-${m.date}`} pointerEvents="none">
@@ -248,8 +249,8 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
             const endPoint = data[endIdx]!;
             return (
               <>
-                <circle cx={xScaleAt(endIdx)} cy={yScale(endPoint.value)} r="3.5" fill="#7dd3c0" />
-                <circle cx={xScaleAt(endIdx)} cy={yScale(endPoint.value)} r="7" fill="#7dd3c0" opacity="0.18" />
+                <circle cx={xScaleAt(endIdx)} cy={yScale(endPoint.value)} r="3.5" fill={themeColor('sage', '300')} />
+                <circle cx={xScaleAt(endIdx)} cy={yScale(endPoint.value)} r="7" fill={themeColor('sage', '300')} opacity="0.18" />
               </>
             );
           })()}
@@ -257,19 +258,19 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
           {/* hover guide + highlighted dot */}
           {hover !== null && drag === null && (
             <g pointerEvents="none">
-              <line x1={xScaleAt(hover.idx)} y1={pad.top} x2={xScaleAt(hover.idx)} y2={pad.top + innerH} stroke="#5b6478" strokeDasharray="3 4" strokeWidth="1" />
-              <circle cx={xScaleAt(hover.idx)} cy={yScale(data[hover.idx]!.value)} r="5" fill="#0b0d11" stroke="#7dd3c0" strokeWidth="2" />
+              <line x1={xScaleAt(hover.idx)} y1={pad.top} x2={xScaleAt(hover.idx)} y2={pad.top + innerH} stroke={themeColor('ink', '500')} strokeDasharray="3 4" strokeWidth="1" />
+              <circle cx={xScaleAt(hover.idx)} cy={yScale(data[hover.idx]!.value)} r="5" fill={themeColor('ink', '950')} stroke={themeColor('sage', '300')} strokeWidth="2" />
             </g>
           )}
 
           {/* Live brush selection */}
           {dragRect && (
-            <rect x={dragRect.x} y={pad.top} width={dragRect.width} height={innerH} fill="#7dd3c0" opacity="0.14" pointerEvents="none" />
+            <rect x={dragRect.x} y={pad.top} width={dragRect.width} height={innerH} fill={themeColor('sage', '300')} opacity="0.14" pointerEvents="none" />
           )}
         </g>
 
         {minY < 0 && maxY > 0 && (
-          <text x={w - pad.right + 4} y={zeroY + 4} fill="#3a4252" fontSize="10" fontFamily="Fraunces Variable, serif" fontStyle="italic">
+          <text x={w - pad.right + 4} y={zeroY + 4} fill={themeColor('ink', '600')} fontSize="10" fontFamily={themeFont.display} fontStyle="italic">
             0
           </text>
         )}

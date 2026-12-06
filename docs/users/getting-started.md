@@ -227,6 +227,11 @@ Once you're logged in:
 5. **Set a budget** (optional). *Budgets → pick a category → set a
    monthly amount*. The Dashboard shows planned vs actual.
 
+6. **Pick a theme** (optional). *Settings → General → Appearance*.
+   Nocturne (dark, the default), Ivoire calme (warm ivory) or Soft
+   (lavender and violet). The choice is saved on each device, so a
+   phone can stay light while a desktop stays dark.
+
 ## Where to go next
 
 - **[Importing](importing.md)** — the flagship feature, especially the

@@ -155,7 +155,9 @@ resets server settings and the theme is a device preference.
 `Sankey`, `BalanceChart`, `CategoryDonut` and `PlacementsChart` draw SVG
 with literal hex values (`#7dd3c0`, `#5b6478`, `#0b0d11`…). They switch to
 `rgb(var(--sage-300))`-style values through a tiny `themeColor('sage', 300)`
-helper, so they follow the theme. The categorical palettes used to colour
+helper, so they follow the theme. One visible change in Nocturne: the
+BalanceChart drift marker moves from a one-off `#f6c177` to `amber-300`
+(`#fcd34d`), so it can follow the light themes. The categorical palettes used to colour
 categories that have no colour of their own stay fixed: they are mid-tone
 hues that read on both dark and light backgrounds.
 

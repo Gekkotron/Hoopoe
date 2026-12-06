@@ -12,6 +12,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 
 ## [Unreleased]
 
+### Added
+- **Themes.** Settings → General → Appearance offers two light themes
+  next to Nocturne (still the default): **Ivoire calme**, warm ivory
+  with sage and an amber glow, and **Soft**, lavender with a violet
+  accent and Plus Jakarta Sans. The choice is saved per device and
+  applies before first paint. Text on both light themes meets WCAG AA,
+  and a unit test enforces it.
+
 ## [1.0.0-rc.11] - 2026-11-20
 
 Security and correctness release: the fixes from the 2026-11-19 audit,

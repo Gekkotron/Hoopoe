@@ -166,6 +166,25 @@
         "missingPair": "{{from}} détecté sur un compte — aucun taux vers {{to}}."
       }
     },
+    "appearance": {
+      "sectionLabel": "Apparence",
+      "groupLabel": "Thème",
+      "hint": "Enregistré sur cet appareil.",
+      "themes": {
+        "nocturne": {
+          "name": "Nocturne",
+          "description": "Charbon, sauge et terracotta. Le thème par défaut."
+        },
+        "ivoire": {
+          "name": "Ivoire calme",
+          "description": "Papier ivoire chaud et lueur ambrée."
+        },
+        "soft": {
+          "name": "Soft",
+          "description": "Lavande, accent violet, angles arrondis."
+        }
+      }
+    },
     "reset": {
       "button": "Réinitialiser aux valeurs par défaut",
       "dialogTitle": "Réinitialiser les réglages ?",
