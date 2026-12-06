@@ -128,4 +128,14 @@ describe('sendDiscord', () => {
     expect(content).toHaveLength(2000);
     expect(content.endsWith('…')).toBe(true);
   });
+
+  it('bounds the send with an abort signal so a hung endpoint cannot stall the caller', async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(okResponse());
+    __setDiscordFetchForTests(fetchSpy as unknown as typeof fetch);
+
+    await sendDiscord(prefs(), 't', 'b');
+
+    const [, init] = fetchSpy.mock.calls[0]!;
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
 });

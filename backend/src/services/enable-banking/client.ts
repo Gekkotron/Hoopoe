@@ -13,6 +13,9 @@ import { createSign } from 'node:crypto';
 
 const BASE_URL = 'https://api.enablebanking.com';
 const JWT_TTL_SECONDS = 3600;
+// Per-request ceiling, body read included. Without it a request that never
+// settles would hold the bank-sync scheduler's overlap guard forever.
+export const EB_REQUEST_TIMEOUT_MS = 30_000;
 
 export class EnableBankingError extends Error {
   constructor(
@@ -143,6 +146,8 @@ export type EnableBankingClientOptions = {
   baseUrl?: string;
   // Injectable clock (Unix seconds) so JWT tests are deterministic.
   now?: () => number;
+  // Overrides EB_REQUEST_TIMEOUT_MS (tests use a few ms).
+  timeoutMs?: number;
 };
 
 // Safety cap on continuation_key paging — 200 pages of history is far beyond
@@ -152,28 +157,40 @@ const MAX_TRANSACTION_PAGES = 200;
 export function createEnableBankingClient(opts: EnableBankingClientOptions) {
   const fetchImpl = opts.fetchImpl ?? ebFetch();
   const baseUrl = opts.baseUrl ?? BASE_URL;
+  const timeoutMs = opts.timeoutMs ?? EB_REQUEST_TIMEOUT_MS;
 
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const jwt = buildJwt(opts.applicationId, opts.privateKey, opts.now?.());
-    const res = await fetchImpl(`${baseUrl}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-        Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
-    if (!res.ok) {
-      let parsed: unknown;
-      try {
-        parsed = await res.json();
-      } catch {
-        parsed = undefined;
+    const signal = AbortSignal.timeout(timeoutMs);
+    try {
+      const res = await fetchImpl(`${baseUrl}${path}`, {
+        method,
+        signal,
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          Accept: 'application/json',
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      if (!res.ok) {
+        let parsed: unknown;
+        try {
+          parsed = await res.json();
+        } catch {
+          parsed = undefined;
+        }
+        throw new EnableBankingError(res.status, `enable banking request failed (${res.status})`, parsed);
       }
-      throw new EnableBankingError(res.status, `enable banking request failed (${res.status})`, parsed);
+      return (await res.json()) as T;
+    } catch (err) {
+      // A timeout surfaces as an upstream 504, so routes answer 502 with
+      // upstreamStatus 504 and the sync loop marks the connection `error`.
+      if (signal.aborted && !(err instanceof EnableBankingError)) {
+        throw new EnableBankingError(504, `enable banking request timed out after ${timeoutMs} ms`);
+      }
+      throw err;
     }
-    return (await res.json()) as T;
   }
 
   return {

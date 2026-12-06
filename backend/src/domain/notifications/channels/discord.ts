@@ -17,6 +17,9 @@ export type DiscordPrefs = {
 };
 
 const WINDOW_MS = 60_000;
+// A hung endpoint must not stall the notification fan-out; the catch below
+// logs the abort like any other send error.
+const SEND_TIMEOUT_MS = 10_000;
 const MAX_CONTENT = 2000;
 
 type FetchLike = typeof globalThis.fetch;
@@ -67,6 +70,7 @@ export async function sendDiscord(
   try {
     const res = await fetchImpl(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       // Empty allowed_mentions.parse: merchant names containing @everyone
       // must not ping the channel.

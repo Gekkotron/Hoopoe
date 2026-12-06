@@ -22,6 +22,7 @@ import {
   firstSyncStart,
   isAutoSyncDue,
   normalizeEbTransaction,
+  runScheduledSyncForUsers,
   syncWindowStart,
 } from './bank-sync-core.js';
 import { mergeSettings } from '../settings/schema.js';
@@ -274,28 +275,34 @@ export function startBankSyncScheduler(app: FastifyInstance): void {
       const credRows = await db
         .select({ userId: bankSyncCredentials.userId })
         .from(bankSyncCredentials);
-      let imported = 0;
       const now = new Date();
-      for (const { userId } of credRows) {
-        const hour = await syncHourFor(userId);
-        if (!seededFromDb.has(userId)) {
-          const seed = await latestAttemptMsFor(userId);
-          if (seed !== undefined) lastAttempt.set(userId, seed);
-          seededFromDb.add(userId);
-        }
-        if (!isAutoSyncDue(hour, now, lastAttempt.get(userId))) continue;
-        lastAttempt.set(userId, now.getTime());
-        const creds = await getCredentials(userId);
-        if (!creds) continue;
-        const results = await syncUserConnections(userId, createEnableBankingClient(creds));
-        for (const r of results) {
-          for (const a of r.accounts) imported += a.imported;
-          app.log.info(
-            `[bank-sync] user=${userId} connection=${r.connectionId} (${r.aspspName}) ` +
-              `status=${r.status} imported=${r.accounts.reduce((s, a) => s + a.imported, 0)}`,
-          );
-        }
-      }
+      const imported = await runScheduledSyncForUsers(
+        credRows.map((r) => r.userId),
+        async (userId) => {
+          const hour = await syncHourFor(userId);
+          if (!seededFromDb.has(userId)) {
+            const seed = await latestAttemptMsFor(userId);
+            if (seed !== undefined) lastAttempt.set(userId, seed);
+            seededFromDb.add(userId);
+          }
+          if (!isAutoSyncDue(hour, now, lastAttempt.get(userId))) return 0;
+          lastAttempt.set(userId, now.getTime());
+          const creds = await getCredentials(userId);
+          if (!creds) return 0;
+          const results = await syncUserConnections(userId, createEnableBankingClient(creds));
+          let userImported = 0;
+          for (const r of results) {
+            const connImported = r.accounts.reduce((s, a) => s + a.imported, 0);
+            userImported += connImported;
+            app.log.info(
+              `[bank-sync] user=${userId} connection=${r.connectionId} (${r.aspspName}) ` +
+                `status=${r.status} imported=${connImported}`,
+            );
+          }
+          return userImported;
+        },
+        app.log,
+      );
       // Scheduler writes bypass the HTTP onResponse hook that normally marks
       // the encrypted-snapshot scheduler dirty — do it here (no-op when
       // snapshots aren't active).

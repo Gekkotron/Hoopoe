@@ -18,6 +18,9 @@ export type CallMeBotPrefs = {
 
 const ENDPOINT = 'https://api.callmebot.com/whatsapp.php';
 const WINDOW_MS = 60_000;
+// A hung endpoint must not stall the notification fan-out; the catch below
+// logs the abort like any other send error.
+const SEND_TIMEOUT_MS = 10_000;
 
 type FetchLike = typeof globalThis.fetch;
 let fetchImpl: FetchLike = (...args) => globalThis.fetch(...args);
@@ -68,7 +71,10 @@ export async function sendCallMeBot(
   const text = [title, body].filter(Boolean).join('\n');
   const url = `${ENDPOINT}?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(prefs.apiKey.trim())}`;
   try {
-    const res = await fetchImpl(url, { method: 'GET' });
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
     if (!res.ok) {
       log?.warn({ status: res.status }, 'callmebot_send_failed');
       return;

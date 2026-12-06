@@ -136,4 +136,27 @@ describe('createEnableBankingClient', () => {
     expect(calls[0]!.url).toContain('/accounts/acc-uid/transactions?date_from=2026-01-01');
     expect(calls[1]!.url).toContain('continuation_key=page-2');
   });
+
+  it('passes an abort signal on every request', async () => {
+    const { client: c, calls } = client([jsonResponse({ name: 'app' })]);
+    await c.getApplication();
+    expect(calls[0]!.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('turns a request that never settles into a 504 EnableBankingError', async () => {
+    // Honors the abort signal like real fetch does, and otherwise hangs.
+    const hanging = ((_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+      })) as typeof fetch;
+    const c = createEnableBankingClient({
+      applicationId: APP_ID,
+      privateKey: privateKeyPem,
+      fetchImpl: hanging,
+      timeoutMs: 20,
+    });
+    const err = await c.getApplication().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EnableBankingError);
+    expect((err as EnableBankingError).status).toBe(504);
+  });
 });
