@@ -3,26 +3,28 @@
 @import '@fontsource-variable/fraunces/index.css';
 @import '@fontsource-variable/fraunces/wght-italic.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
+/* Soft theme. @font-face is lazy: the files only download once a rule uses it. */
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
+  /* Theme variables (colours as RGB channels, fonts, radii, shadows, halos,
+     color-scheme) come from the plugin in tailwind.config.js, generated from
+     src/theme/themes.ts and switched by <html data-theme>. */
   html {
     -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-ink-950 text-ink-100 antialiased;
-    font-family: 'Hanken Grotesk Variable', system-ui, sans-serif;
+    font-family: var(--font-sans);
     font-feature-settings: 'ss01', 'ss02', 'ss03', 'cv11';
     /* very subtle noise + radial wash for atmosphere */
     background-image:
-      radial-gradient(1200px 800px at 15% -10%, rgba(125, 211, 192, 0.06), transparent 60%),
-      radial-gradient(900px 600px at 115% 110%, rgba(220, 120, 97, 0.04), transparent 60%);
+      radial-gradient(1200px 800px at 15% -10%, var(--halo-1), transparent 60%),
+      radial-gradient(900px 600px at 115% 110%, var(--halo-2), transparent 60%);
     background-attachment: fixed;
   }
   body::before {
@@ -31,7 +33,7 @@
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.5;
+    opacity: var(--noise-opacity);
     background-image: theme('backgroundImage.noise');
     mix-blend-mode: overlay;
   }
@@ -45,16 +47,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Distinctive focus: subtle sage ring, no offset because we use bg surfaces. */
+  /* Distinctive focus: subtle accent ring, no offset because we use bg
+     surfaces. Light themes raise the alpha so the ring keeps 3:1. */
   *:focus-visible {
-    @apply outline-none ring-2 ring-sage-300/40;
+    @apply outline-none ring-2;
+    --tw-ring-color: rgb(var(--accent) / var(--focus-ring-alpha));
   }
 
   /* Chromium doesn't paint box-shadow on inner SVG elements, so the ring-2
      above is invisible on focusable SVG groups (Sankey nodes). Fall back to
      outline, which Chromium does paint on SVG since M120. */
   svg g[role="button"]:focus-visible {
-    @apply outline outline-2 outline-sage-300/60 outline-offset-2;
+    @apply outline outline-2 outline-accent/60 outline-offset-2;
   }
 
   /* Native selects pick up our theme. */
@@ -95,7 +99,7 @@ html.privacy-on .private {
 
 @layer components {
   .surface {
-    @apply rounded-2xl border border-ink-800/70 bg-ink-900/60 backdrop-blur-sm shadow-card;
+    @apply rounded-surface border border-ink-800/70 bg-ink-900/60 backdrop-blur-sm shadow-card;
   }
   .surface-soft {
     @apply rounded-xl border border-ink-800/50 bg-ink-900/40;
@@ -116,7 +120,7 @@ html.privacy-on .private {
            min-h-[40px];
   }
   .btn-primary {
-    @apply btn bg-sage-300 text-ink-950 hover:bg-sage-200 shadow-soft;
+    @apply btn bg-accent text-accent-contrast hover:bg-accent-strong shadow-soft;
   }
   .btn-secondary {
     @apply btn border border-ink-800 bg-ink-900/70 text-ink-100 hover:border-ink-700 hover:bg-ink-850;
@@ -151,13 +155,22 @@ html.privacy-on .private {
   }
 
   .display {
-    font-family: 'Fraunces Variable', Georgia, serif;
+    font-family: var(--font-display);
     font-variation-settings: 'opsz' 144, 'SOFT' 50, 'WONK' 0;
   }
   .display-italic {
-    font-family: 'Fraunces Variable', Georgia, serif;
+    font-family: var(--font-display);
     font-style: italic;
     font-variation-settings: 'opsz' 144, 'SOFT' 60, 'WONK' 1;
+  }
+
+  /* Soft has no serif: its display figures and titles are a heavy
+     Plus Jakarta Sans, upright, like the brainstorm mockup. */
+  :root[data-theme='soft'] .display,
+  :root[data-theme='soft'] .display-italic {
+    font-weight: 700;
+    font-style: normal;
+    letter-spacing: -0.03em;
   }
 
   /* Generic responsive table wrapper: forces horizontal scroll on small screens

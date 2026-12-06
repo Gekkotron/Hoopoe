@@ -43,7 +43,7 @@ export function UserCard({ user, onLogout }: { user: User; onLogout: () => void 
           to="/profile"
           className={({ isActive }) =>
             `block text-sm truncate font-medium underline-offset-2 hover:underline flex-1 min-w-0 ${
-              isActive ? 'text-sage-300' : 'text-ink-100 hover:text-ink-50'
+              isActive ? 'text-accent' : 'text-ink-100 hover:text-ink-50'
             }`
           }
           title={t('user.editProfile')}
@@ -56,7 +56,7 @@ export function UserCard({ user, onLogout }: { user: User; onLogout: () => void 
           aria-label={t('user.settings')}
           className={({ isActive }) =>
             `btn-ghost !min-h-0 !py-1 !px-1.5 shrink-0 ${
-              isActive ? 'text-sage-300' : 'text-ink-400 hover:text-ink-100'
+              isActive ? 'text-accent' : 'text-ink-400 hover:text-ink-100'
             }`
           }
         >

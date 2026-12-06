@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useTips } from '../../contexts/TipsContext';
 import { SectionRule } from '../../components/SectionRule';
 import { SettingsSkeleton } from './_shared';
+import { ThemePicker } from './ThemePicker';
 
 export function SettingsGeneral(): JSX.Element {
   const { t } = useTranslation('settings');
@@ -22,6 +23,12 @@ export function SettingsGeneral(): JSX.Element {
       </p>
 
       <div className="surface p-6 flex flex-col gap-6">
+        <section className="flex flex-col gap-3">
+          <SectionRule>{t('settings.appearance.sectionLabel')}</SectionRule>
+          <ThemePicker />
+          <p className="text-xs text-ink-500">{t('settings.appearance.hint')}</p>
+        </section>
+
         <section>
           <button className="btn-ghost" onClick={() => setConfirmReset(true)}>
             {t('settings.reset.button')}

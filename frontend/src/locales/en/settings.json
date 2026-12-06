@@ -166,6 +166,25 @@
         "missingPair": "{{from}} detected on an account — no rate to {{to}} yet."
       }
     },
+    "appearance": {
+      "sectionLabel": "Appearance",
+      "groupLabel": "Theme",
+      "hint": "Saved on this device.",
+      "themes": {
+        "nocturne": {
+          "name": "Nocturne",
+          "description": "Charcoal, sage and terracotta. The default."
+        },
+        "ivoire": {
+          "name": "Ivoire calme",
+          "description": "Warm ivory paper with an amber glow."
+        },
+        "soft": {
+          "name": "Soft",
+          "description": "Lavender, a violet accent, rounded corners."
+        }
+      }
+    },
     "reset": {
       "button": "Reset to defaults",
       "dialogTitle": "Reset settings?",

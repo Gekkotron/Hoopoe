@@ -13,6 +13,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Themes.** Settings → General → Appearance offers two light themes
+  next to Nocturne (still the default): **Ivoire calme**, warm ivory
+  with sage and an amber glow, and **Soft**, lavender with a violet
+  accent and Plus Jakarta Sans. The choice is saved per device and
+  applies before first paint. Text on both light themes meets WCAG AA,
+  and a unit test enforces it.
 - **Backup format v5: a restore no longer loses envelopes, recurring series,
   PDF layouts, FX rates or settings.** The portable dump now also carries
   envelope assignments, targets and month holds, recurring series with

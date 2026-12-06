@@ -9,6 +9,7 @@ import {
 import { buildGainAreas, buildStepPath, buildValueSegments, computePlacementRange } from './geometry';
 import { PlacementsTooltip } from './PlacementsTooltip';
 import type { WindowPoint } from './series';
+import { themeColor, themeFont } from '../../../theme/color';
 
 interface Props {
   points: WindowPoint[];
@@ -87,37 +88,37 @@ export function PlacementsChart({ points, currency, granularity, period, zoom, s
 
         {tickValues.map((tv, i) => (
           <g key={i}>
-            <line x1={PAD.left} y1={yScale(tv)} x2={W - PAD.right} y2={yScale(tv)} stroke="#1d2230" strokeDasharray="2 6" />
-            <text x={PAD.left - 10} y={yScale(tv) + 4} fill="#5b6478" fontSize="11" textAnchor="end" fontFamily="JetBrains Mono Variable, monospace" className="private">
+            <line x1={PAD.left} y1={yScale(tv)} x2={W - PAD.right} y2={yScale(tv)} stroke={themeColor('ink', '800')} strokeDasharray="2 6" />
+            <text x={PAD.left - 10} y={yScale(tv) + 4} fill={themeColor('ink', '500')} fontSize="11" textAnchor="end" fontFamily={themeFont.mono} className="private">
               {formatAmountCompact(tv, currency)}
             </text>
           </g>
         ))}
         {xTicks.map((date, i) => (
-          <text key={i} x={xScale(date)} y={height - 10} fill="#5b6478" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono Variable, monospace">
+          <text key={i} x={xScale(date)} y={height - 10} fill={themeColor('ink', '500')} fontSize="10" textAnchor="middle" fontFamily={themeFont.mono}>
             {formatDateShort(date)}
           </text>
         ))}
 
         <g clipPath="url(#placements-clip)">
-          {areas.positive && <path data-testid="gain-area-positive" d={areas.positive} fill="#7dd3c0" fillOpacity="0.22" />}
-          {areas.negative && <path data-testid="gain-area-negative" d={areas.negative} fill="#dc7861" fillOpacity="0.25" />}
-          <path d={stepPath} fill="none" stroke="#9aa3b5" strokeWidth="1.5" />
+          {areas.positive && <path data-testid="gain-area-positive" d={areas.positive} fill={themeColor('sage', '300')} fillOpacity="0.22" />}
+          {areas.negative && <path data-testid="gain-area-negative" d={areas.negative} fill={themeColor('clay', '400')} fillOpacity="0.25" />}
+          <path d={stepPath} fill="none" stroke={themeColor('ink', '300')} strokeWidth="1.5" />
           {segments.map((s, i) => (
-            <path key={i} d={s.d} fill="none" stroke="#7dd3c0" strokeWidth="1.75" strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap={s.dashed ? 'round' : undefined} />
+            <path key={i} d={s.d} fill="none" stroke={themeColor('sage', '300')} strokeWidth="1.75" strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap={s.dashed ? 'round' : undefined} />
           ))}
           {points.length <= MAX_DOTS &&
             points.map((p, i) =>
-              p.estimated ? null : <circle key={i} data-testid="valuation-dot" cx={xScaleAt(i)} cy={yScale(p.value)} r="3" fill="#7dd3c0" />,
+              p.estimated ? null : <circle key={i} data-testid="valuation-dot" cx={xScaleAt(i)} cy={yScale(p.value)} r="3" fill={themeColor('sage', '300')} />,
             )}
 
           {hover !== null && drag === null && (
             <g pointerEvents="none">
-              <line x1={xScaleAt(hover.idx)} y1={PAD.top} x2={xScaleAt(hover.idx)} y2={PAD.top + innerH} stroke="#5b6478" strokeDasharray="3 4" strokeWidth="1" />
-              <circle cx={xScaleAt(hover.idx)} cy={yScale(points[hover.idx]!.value)} r="5" fill="#0b0d11" stroke="#7dd3c0" strokeWidth="2" />
+              <line x1={xScaleAt(hover.idx)} y1={PAD.top} x2={xScaleAt(hover.idx)} y2={PAD.top + innerH} stroke={themeColor('ink', '500')} strokeDasharray="3 4" strokeWidth="1" />
+              <circle cx={xScaleAt(hover.idx)} cy={yScale(points[hover.idx]!.value)} r="5" fill={themeColor('ink', '950')} stroke={themeColor('sage', '300')} strokeWidth="2" />
             </g>
           )}
-          {dragRect && <rect x={dragRect.x} y={PAD.top} width={dragRect.width} height={innerH} fill="#7dd3c0" opacity="0.14" pointerEvents="none" />}
+          {dragRect && <rect x={dragRect.x} y={PAD.top} width={dragRect.width} height={innerH} fill={themeColor('sage', '300')} opacity="0.14" pointerEvents="none" />}
         </g>
       </svg>
 

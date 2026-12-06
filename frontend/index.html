@@ -7,6 +7,24 @@
     <link rel="icon" type="image/png" href="/hoopoe-logo.png" />
     <link rel="apple-touch-icon" href="/hoopoe-logo.png" />
     <title>Hoopoe</title>
+    <script>
+      // Apply the saved theme before anything paints, so a light theme never
+      // flashes dark (splash included). Keep the ids and colours in sync with
+      // src/theme/themes.ts (THEME_IDS, metaColor): themes.test.ts checks it.
+      (function () {
+        var META = { nocturne: '#0b0d11', ivoire: '#faf6ee', soft: '#f5f2ff' };
+        var id = 'nocturne';
+        try {
+          var stored = localStorage.getItem('hoopoe.theme');
+          if (stored && Object.prototype.hasOwnProperty.call(META, stored)) id = stored;
+        } catch (e) {
+          // storage blocked (private mode): keep the default
+        }
+        document.documentElement.setAttribute('data-theme', id);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', META[id]);
+      })();
+    </script>
     <style>
       html, body { background: #0b0d11; margin: 0; }
       #splash {
@@ -176,6 +194,37 @@
       }
       .splash__dots i:nth-child(2) { animation-delay: 0.15s; }
       .splash__dots i:nth-child(3) { animation-delay: 0.30s; }
+
+      /* Light themes (data-theme set by the script above). The plate stays a
+         deep tone, like an app icon, so the mint hoopoe keeps its contrast. */
+      html[data-theme='ivoire'], html[data-theme='ivoire'] body { background: #faf6ee; }
+      html[data-theme='ivoire'] #splash { background: #faf6ee; color: #2b2823; }
+      html[data-theme='ivoire'] #splash::before {
+        background:
+          radial-gradient(620px 420px at 50% 42%, rgba(240, 170, 70, 0.20), transparent 60%),
+          radial-gradient(900px 600px at 115% 115%, rgba(111, 154, 130, 0.12), transparent 60%);
+      }
+      html[data-theme='ivoire'] .splash__plate { background: linear-gradient(180deg, #476e5b 0%, #355e4b 100%); }
+      html[data-theme='ivoire'] .splash__word { color: #2b2823; }
+      html[data-theme='ivoire'] .splash__word .accent { color: #476e5b; }
+      html[data-theme='ivoire'] .splash__sub { color: #625a4b; }
+      html[data-theme='ivoire'] .splash__sub .bar { background: #dad0bc; }
+      html[data-theme='ivoire'] .splash__dots i { background: #476e5b; }
+      html[data-theme='soft'], html[data-theme='soft'] body { background: #f5f2ff; }
+      html[data-theme='soft'] #splash { background: #f5f2ff; color: #1e1a2e; }
+      html[data-theme='soft'] #splash::before {
+        background:
+          radial-gradient(620px 420px at 50% 42%, rgba(109, 76, 246, 0.16), transparent 60%),
+          radial-gradient(900px 600px at 115% 115%, rgba(15, 159, 117, 0.08), transparent 60%);
+      }
+      html[data-theme='soft'] .splash__plate { background: linear-gradient(180deg, #6d4cf6 0%, #5a38e0 100%); }
+      html[data-theme='soft'] .splash__word { color: #1e1a2e; font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif; font-weight: 800; }
+      html[data-theme='soft'] .splash__word .accent { color: #6d4cf6; font-style: normal; font-weight: 800; }
+      html[data-theme='soft'] .splash__sub { color: #5b5473; }
+      html[data-theme='soft'] .splash__sub .bar { background: #dcd4f2; }
+      html[data-theme='soft'] .splash__dots i { background: #6d4cf6; }
+      html[data-theme='ivoire'] #splash::after,
+      html[data-theme='soft'] #splash::after { opacity: 0.2; }
 
       @keyframes splash-breathe {
         0%, 100% { opacity: 0.55; transform: scale(1); }
