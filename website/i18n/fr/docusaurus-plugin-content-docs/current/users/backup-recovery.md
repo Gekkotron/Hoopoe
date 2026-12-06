@@ -150,13 +150,37 @@ Préférez les sauvegardes distantes intégrées ci-dessus. Pour garder la main 
    de l'utilisateur courant. Faites un export du présent avant.
 2. Ouvrez **Réglages → Données → Sauvegarde**, section *Restaurer*.
 3. Sélectionnez votre fichier `.json`. Hoopoe :
-   - vérifie que la version du format est connue (v1 à v4 aujourd'hui) ;
+   - vérifie que la version du format est connue (v1 à v5 aujourd'hui) ;
    - supprime les lignes de l'utilisateur courant (dans une
      transaction) ;
    - réinjecte comptes, catégories, règles, budgets, checkpoints,
-     imports et transactions.
+     imports et transactions ;
+   - depuis un fichier v5, aussi les enveloppes (affectations,
+     objectifs et mises de côté mensuelles), les séries récurrentes
+     (avec leurs transactions), les modèles de relevés PDF, les taux
+     de change et vos réglages, préférences de notification comprises.
 4. La page redirige vers le tableau de bord. Vérifiez que les
    soldes, budgets et règles correspondent à ce que vous attendiez.
+
+**Restaurer un fichier plus ancien.** Les fichiers exportés avant le
+format v5 ne contiennent ni enveloppes, ni séries récurrentes, ni
+modèles PDF, ni taux de change, ni réglages, et une restauration
+n'efface jamais ce que le fichier ne contient pas. Vos réglages, taux
+de change et mises de côté mensuelles restent tels quels. Les
+enveloppes, séries récurrentes, modèles PDF et imports PDF en cours
+dépendent des comptes et catégories que la restauration remplace :
+Hoopoe les conserve et les rattache par nom de compte et de
+catégorie. Ceux dont le compte ou la catégorie n'est pas dans le
+fichier sont abandonnés, et le résumé de la restauration les compte.
+
+**Les secrets de notification ne sont jamais exportés.** L'URL du
+webhook Discord et la clé API CallMeBot restent sur la machine où
+elles ont été saisies : une restauration garde celles déjà
+configurées et ne les écrit jamais depuis le fichier. Sur une
+nouvelle machine, saisissez-les de nouveau dans Réglages →
+Notifications. Il en va de même pour la 2FA, les jetons MCP, les
+identifiants de synchronisation bancaire et les mots de passe des
+destinations de sauvegarde.
 
 Le fichier étant portable, la même procédure fonctionne pour
 migrer d'un serveur Docker vers l'application bureau (ou l'inverse).
