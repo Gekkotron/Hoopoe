@@ -63,7 +63,9 @@ describe.skipIf(!RUN)('importPdf', () => {
     expect(r.kind).toBe('imported');
     if (r.kind !== 'imported') return;
     expect(r.result.insertedCount).toBe(2);
-    const tpls = await db.select().from(pdfStatementTemplates);
+    const { eq } = await import('drizzle-orm');
+    // Scoped to this user: on CI every test file shares one database.
+    const tpls = await db.select().from(pdfStatementTemplates).where(eq(pdfStatementTemplates.userId, userId));
     expect(tpls).toHaveLength(1);
     expect(tpls[0]!.source).toBe('heuristic');
   });
