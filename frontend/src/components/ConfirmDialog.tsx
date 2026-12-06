@@ -15,8 +15,10 @@ interface ConfirmDialogProps {
 }
 
 // A styled replacement for window.confirm — backdrop blur, surface card,
-// Esc cancels, Enter confirms. The destructive variant uses the clay danger
-// style for the confirm button.
+// Esc cancels. Enter is left to the browser so it activates whichever button
+// has focus (the confirm button is auto-focused); a window-level Enter handler
+// would confirm even when the user tabbed to Cancel. The destructive variant
+// uses the clay danger style for the confirm button.
 export function ConfirmDialog({
   open,
   title,
@@ -38,14 +40,11 @@ export function ConfirmDialog({
       if (e.key === 'Escape') {
         e.preventDefault();
         onCancel();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (!busy) onConfirm();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, busy, onConfirm, onCancel]);
+  }, [open, onCancel]);
 
   if (!open) return null;
 
