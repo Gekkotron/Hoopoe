@@ -27,6 +27,17 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   sync, backup destinations) are never exported, and a restore keeps the
   ones already on the target.
 
+### Fixed
+- **PDF imports are bounded.** A PDF over 100 pages, or with a page that
+  would render past 4096 × 4096 px (or 16384 px on a side) at 150 DPI, is
+  refused with a 413 (`pdf_too_many_pages` / `pdf_page_too_large`) before
+  any canvas is allocated. A tiny file with a huge MediaBox could
+  previously ask for a multi-GB canvas.
+- **OCR jobs queue.** Scanned PDFs and photos now share a process-wide
+  OCR limit (`OCR_CONCURRENCY`, default 1) instead of starting one
+  Tesseract worker per upload, and a failing OCR job can no longer end
+  in an unhandled promise rejection.
+
 ## [1.0.0-rc.11] - 2026-11-20
 
 Security and correctness release: the fixes from the 2026-11-19 audit,

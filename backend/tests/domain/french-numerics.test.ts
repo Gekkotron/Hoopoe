@@ -56,6 +56,16 @@ describe('parseFrenchAmount', () => {
     expect(parseFrenchAmount('12.345.678,90')).toBe('12345678.90');
   });
 
+  it('reads a lone dot followed by 1-2 digits as the decimal point', () => {
+    expect(parseFrenchAmount('950.00')).toBe('950.00');
+    expect(parseFrenchAmount('-950.00')).toBe('-950.00');
+    expect(parseFrenchAmount('950.5')).toBe('950.50');
+  });
+
+  it('reads the ambiguous "1.234" as thousands (French convention)', () => {
+    expect(parseFrenchAmount('1.234')).toBe('1234.00');
+  });
+
   it('preserves the sign', () => {
     expect(parseFrenchAmount('-12,34')).toBe('-12.34');
     expect(parseFrenchAmount('12,34')).toBe('12.34');

@@ -21,6 +21,12 @@ coverage/
 .claude/settings.local.json
 .claude/*.lock
 
+# Brainstorm / plan scratch written by the superpowers skills
+.superpowers/
+
+# Plaintext pg_dump files written by update-release.sh — never commit them
+/backups/
+
 # Athena-Orchestrator scratch: PLAN.md is the orchestrator's dispatch
 # queue (see CLAUDE.md "PLAN.md format contract"), TODO/STATUS are
 # operator-facing notes. All three carry internal task metadata and are
