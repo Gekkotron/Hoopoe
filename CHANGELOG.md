@@ -12,6 +12,21 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 
 ## [Unreleased]
 
+### Added
+- **Backup format v5: a restore no longer loses envelopes, recurring series,
+  PDF layouts, FX rates or settings.** The portable dump now also carries
+  envelope assignments, targets and month holds, recurring series with
+  their transaction links, learned PDF statement layouts, FX rates and the
+  settings (notification preferences included), all by natural keys. It is
+  backward compatible: v1 to v4 files still restore, and a restore never
+  clears an area the file does not carry. Settings, FX rates and month
+  holds are left as they are; envelopes, recurring series, PDF layouts and
+  PDF imports in progress hang off the replaced accounts and categories, so
+  they are kept and re-attached by account and category name. The Discord
+  webhook URL, the CallMeBot API key and the other secrets (2FA, MCP, bank
+  sync, backup destinations) are never exported, and a restore keeps the
+  ones already on the target.
+
 ### Fixed
 - **PDF imports are bounded.** A PDF over 100 pages, or with a page that
   would render past 4096 × 4096 px (or 16384 px on a side) at 150 DPI, is
