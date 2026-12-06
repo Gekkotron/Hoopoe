@@ -16,6 +16,11 @@
     "income": "Income",
     "neutral": "Neutral"
   },
+  "crash": {
+    "title": "Something went wrong",
+    "hint": "Hoopoe hit an unexpected error. Reloading the page usually fixes it, especially right after an update.",
+    "reload": "Reload"
+  },
   "errors": {
     "demoUnavailable": "This feature is not available in the demo. Install Hoopoe to use it."
   },
