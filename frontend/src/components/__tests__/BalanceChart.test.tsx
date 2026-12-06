@@ -95,7 +95,7 @@ describe('BalanceChart render paths', () => {
     const { container } = render(<BalanceChart points={points} currency="EUR" />);
     // The SVG line path is present when data.length >= 2.
     const linePath = Array.from(container.querySelectorAll('path')).find(
-      (p) => p.getAttribute('stroke') === '#7dd3c0' && p.getAttribute('fill') === 'none',
+      (p) => p.getAttribute('stroke') === 'rgb(var(--sage-300))' && p.getAttribute('fill') === 'none',
     );
     expect(linePath).toBeTruthy();
   });
@@ -211,7 +211,7 @@ describe('BalanceChart render paths', () => {
     ];
     const { container } = render(<BalanceChart points={points} currency="EUR" />);
     const strokePaths = Array.from(container.querySelectorAll('path')).filter(
-      (p) => p.getAttribute('stroke') === '#7dd3c0' && p.getAttribute('fill') === 'none',
+      (p) => p.getAttribute('stroke') === 'rgb(var(--sage-300))' && p.getAttribute('fill') === 'none',
     );
     // Exactly one of the stroke paths carries a strokeDasharray — the run
     // covering the 30-day gap. Runs before and after stay solid (no dash).
@@ -310,7 +310,7 @@ describe('BalanceChart render paths', () => {
     const { container } = render(<BalanceChart points={points} currency="EUR" />);
     const dashed = Array.from(container.querySelectorAll('path')).filter(
       (p) =>
-        p.getAttribute('stroke') === '#7dd3c0' &&
+        p.getAttribute('stroke') === 'rgb(var(--sage-300))' &&
         p.getAttribute('fill') === 'none' &&
         p.getAttribute('stroke-dasharray'),
     );

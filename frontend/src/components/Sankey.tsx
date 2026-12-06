@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { layoutSankey, type SankeyModel, type LaidOutNode } from '../pages/Dashboard/sankey';
 import { formatAmount } from '../lib/format';
 import { SankeyBreakdownTooltip } from './SankeyBreakdownTooltip';
+import { themeColor } from '../theme/color';
 
 const VIEW_W = 720;
 const VIEW_H = 360;
@@ -10,9 +11,9 @@ const VIEW_H = 360;
 // Special-tone accents (see tailwind.config.js): sage-300 for positive
 // (Épargne), clay-400 for negative (Épargne puisée). Uncoloured category
 // nodes fall through to the shared categorical palette below.
-const SAGE = '#7dd3c0';
-const CLAY = '#dc7861';
-const INK_NEUTRAL = '#5b6478';
+const SAGE = themeColor('sage', '300');
+const CLAY = themeColor('clay', '400');
+const INK_NEUTRAL = themeColor('ink', '500');
 
 // Same categorical palette CategoryDonut uses — reused so that a category
 // keeps the same hue across donut and Sankey views on the same page.
@@ -121,7 +122,7 @@ export function Sankey({ model }: { model: SankeyModel }): JSX.Element {
     : 0;
   const centerCaption = hoveredNode ? hoveredNode.label : t('sankey.income');
   const centerAmount = hoveredNode ? hoveredNode.amount : model.totalIncome;
-  const centerColor = hoveredNode ? (colorByKey.get(hoveredNode.key) ?? '#e6e8ed') : '#e6e8ed';
+  const centerColor = hoveredNode ? (colorByKey.get(hoveredNode.key) ?? themeColor('ink', '100')) : themeColor('ink', '100');
 
   return (
     <div ref={wrapperRef} className="overflow-x-auto relative">
@@ -162,7 +163,7 @@ export function Sankey({ model }: { model: SankeyModel }): JSX.Element {
             width={pool.w}
             height={flowSpan.height}
             rx={4}
-            fill="#272d3b"
+            fill={themeColor('ink', '700')}
           />
         )}
 
