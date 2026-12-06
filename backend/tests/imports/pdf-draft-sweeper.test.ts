@@ -44,7 +44,9 @@ describe.skipIf(!RUN)('sweepExpiredDrafts', () => {
     ]);
     const n = await sweepExpiredDrafts();
     expect(n).toBe(1);
-    const remaining = await db.select().from(pdfImportDrafts);
+    const { eq } = await import('drizzle-orm');
+    // Scoped to this user: on CI every test file shares one database.
+    const remaining = await db.select().from(pdfImportDrafts).where(eq(pdfImportDrafts.userId, userId));
     expect(remaining).toHaveLength(1);
     expect(remaining[0]!.fingerprint).toBe('fp2');
   });

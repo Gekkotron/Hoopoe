@@ -74,7 +74,9 @@ describe.skipIf(!RUN)('/api/pdf-templates CRUD', () => {
 
     const del = await app.inject({ method: 'DELETE', url: `/api/pdf-templates/${tpl!.id}`, headers: { cookie } });
     expect(del.statusCode).toBe(204);
-    const final = await db.select().from(pdfStatementTemplates);
+    // Scoped to this user: on CI every test file shares one database, so
+    // other files' templates (e.g. the backup round-trip ones) are present.
+    const final = await db.select().from(pdfStatementTemplates).where(eq(pdfStatementTemplates.userId, user!.id));
     expect(final).toHaveLength(0);
   });
 
