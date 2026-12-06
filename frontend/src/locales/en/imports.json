@@ -6,6 +6,8 @@
     "importFailed": "Error during import.",
     "pdfEncrypted": "PDF is password-protected",
     "pdfTooLarge": "PDF exceeds 10MB limit",
+    "pdfTooManyPages": "PDF exceeds 100 pages",
+    "pdfPageTooLarge": "A PDF page is too large to process",
     "needsTemplate": {
       "noTextLayer": "PDF has no text layer; set up a template via Hoopoe import first",
       "noTemplate": "No saved template for this statement + account; import it once in Hoopoe first",

@@ -1,4 +1,5 @@
 import { createCanvas, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas';
+import { assertCanvasSize, assertPageCount } from './limits.js';
 
 // pdfjs-dist v4 auto-polyfills these globals via CJS require(), but that can
 // fail silently in some ESM environments (e.g. vitest). Ensure they are set
@@ -35,9 +36,18 @@ export async function renderPagesToPng(buf: Buffer): Promise<RenderedPage[]> {
   const doc = await loadingTask.promise;
 
   try {
-    const out: RenderedPage[] = [];
+    // Check every page's size before rendering any of them, so an oversized
+    // page late in the file fails fast instead of after the earlier renders.
+    assertPageCount(doc.numPages);
+    const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
+      const viewport = page.getViewport({ scale: SCALE });
+      assertCanvasSize(i - 1, viewport.width, viewport.height);
+      pages.push(page);
+    }
+    const out: RenderedPage[] = [];
+    for (const [pageIndex, page] of pages.entries()) {
       const viewportBase = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: SCALE });
       const canvas = createCanvas(viewport.width, viewport.height);
@@ -45,7 +55,7 @@ export async function renderPagesToPng(buf: Buffer): Promise<RenderedPage[]> {
       await page.render({ canvas: canvas as any, canvasContext: ctx as any, viewport }).promise;
       const pngBuf = await canvas.encode('png');
       out.push({
-        pageIndex: i - 1,
+        pageIndex,
         pngBase64: pngBuf.toString('base64'),
         widthPt: viewportBase.width,
         heightPt: viewportBase.height,

@@ -4,6 +4,7 @@ import { and, between, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { accounts, transactions, pdfStatementTemplates } from '../../db/schema.js';
 import { userId } from '../plugins/auth.js';
+import { pdfLimitBody } from './imports-errors.js';
 import { extractText } from '../../domain/imports/pdf/text-extract.js';
 import { fingerprintHeader } from '../../domain/imports/pdf/fingerprint.js';
 import { parseStatementRows } from '../../domain/imports/pdf/parse-rows.js';
@@ -51,6 +52,8 @@ export async function reconcileRoutes(app: FastifyInstance): Promise<void> {
       pages = await extractText(buffer);
     } catch (err: any) {
       if (err?.code === 'pdf_encrypted') return reply.code(400).send({ code: 'pdf_encrypted', error: 'PDF is password-protected' });
+      const limit = pdfLimitBody(err);
+      if (limit) return reply.code(413).send(limit);
       return reply.code(400).send({ error: 'could not read PDF', message: err instanceof Error ? err.message : String(err) });
     }
     if (pages.every((p) => p.items.length === 0)) {
