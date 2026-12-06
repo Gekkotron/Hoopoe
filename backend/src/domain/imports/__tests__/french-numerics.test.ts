@@ -62,11 +62,36 @@ describe('parseFrenchAmount', () => {
     expect(parseFrenchAmount('   ')).toBe('');
   });
 
-  it('treats a dot as a thousands separator (French convention)', () => {
-    expect(parseFrenchAmount('950.00')).toBe('95000.00');
+  // A single dot followed by one or two digits is a decimal point, so a
+  // dot-decimal amount in a semicolon CSV or a PDF keeps its value.
+  it.each([
+    ['950.00', '950.00'],
+    ['-950.00', '-950.00'],
+    ['950.5', '950.50'],
+    ['0.05', '0.05'],
+    ['-950.00 EUR', '-950.00'],
+    ['1 234.56', '1234.56'],
+    ['1,234.56', '1234.56'],
+    ['-12,345,678.90', '-12345678.90'],
+  ])('reads a dot-decimal amount %j', (input, expected) => {
+    expect(parseFrenchAmount(input)).toBe(expected);
   });
 
-  it.each(['abc', '1,2,3', '--5', '12,5x', 'EUR', '12,5 EURO'])('rejects %j', (input) => {
+  // Ambiguous rule: a dot followed by exactly three digits is a thousands
+  // separator (French convention), never a three-decimal amount.
+  it.each([
+    ['1.234', '1234.00'],
+    ['-1.234', '-1234.00'],
+    ['12.345.678', '12345678.00'],
+  ])('reads the ambiguous %j as thousands', (input, expected) => {
+    expect(parseFrenchAmount(input)).toBe(expected);
+  });
+
+  it.each([
+    'abc', '1,2,3', '--5', '12,5x', 'EUR', '12,5 EURO',
+    // Malformed thousands grouping is refused, not silently re-scaled.
+    '1.2345', '1.23.4', '12.34,5', '1.2345,67', '01.02.2026', '1,23.45', '1.234,5.6',
+  ])('rejects %j', (input) => {
     expect(() => parseFrenchAmount(input)).toThrow(/invalid amount/);
   });
 
@@ -74,6 +99,8 @@ describe('parseFrenchAmount', () => {
     expect(tryParseFrenchAmount('')).toBeNull();
     expect(tryParseFrenchAmount('abc')).toBeNull();
     expect(tryParseFrenchAmount('3,5')).toBe('3.50');
+    expect(tryParseFrenchAmount('950.00')).toBe('950.00');
+    expect(tryParseFrenchAmount('01.02.2026')).toBeNull();
   });
 });
 
