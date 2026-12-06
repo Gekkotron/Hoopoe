@@ -9,8 +9,9 @@
 #      STABLE release when one exists, otherwise the newest prerelease —
 #      relevant while only RCs are published).
 #   3. Exit early if .env already pins that version and the stack is up.
-#   4. pg_dump a safety backup into ./backups/ (skipped only with
-#      --no-backup, or when the db container is not running).
+#   4. pg_dump a safety backup into ./backups/ (owner-only, git-ignored;
+#      skipped only with --no-backup, or when the db container is not
+#      running).
 #   5. Pin HOOPOE_VERSION in .env, pull the images, `up -d`.
 #   6. Poll /health until the backend answers.
 #
@@ -75,7 +76,12 @@ if [ "$NO_BACKUP" = 1 ]; then
 elif [ -z "$DB_RUNNING" ]; then
   echo "$(date): db container not running — skipping backup (nothing to dump)."
 else
+  # The dump is the whole database in plaintext: keep it owner-only. umask
+  # covers the new dir and file; chmod fixes a backups/ dir that an older
+  # run created world-readable.
+  umask 077
   mkdir -p backups
+  chmod 700 backups
   BACKUP="backups/hoopoe-$(date +%F-%H%M)-pre-${VERSION}.sql"
   # Single quotes on purpose: POSTGRES_* are set inside the container, not
   # in this shell.
