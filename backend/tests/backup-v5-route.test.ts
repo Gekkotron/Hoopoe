@@ -1,7 +1,7 @@
 // requires a database — locally: DB_DRIVER=pglite RUN_DB_TESTS=1
 // Backup format v5: envelopes, recurring series, PDF templates, FX rates and
 // settings round-trip through the portable dump.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 
 const RUN = !!process.env.RUN_DB_TESTS;
@@ -77,6 +77,16 @@ describe.skipIf(!RUN)('backup format v5', () => {
     const c = res.cookies[0]!;
     cookie = `${c.name}=${c.value}`;
     uid = (await call('GET', '/api/auth/me')).json().user.id;
+  });
+
+  // CI shares one database across test files: leave no PDF templates or
+  // drafts behind for files that count those tables.
+  afterAll(async () => {
+    const { db } = await import('../src/db/client.js');
+    const s = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    await db.delete(s.pdfImportDrafts).where(eq(s.pdfImportDrafts.userId, uid));
+    await db.delete(s.pdfStatementTemplates).where(eq(s.pdfStatementTemplates.userId, uid));
   });
 
   async function seed() {
