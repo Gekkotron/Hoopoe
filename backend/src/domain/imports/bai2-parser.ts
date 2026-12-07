@@ -12,6 +12,10 @@
 //   - Dates: `16` records carry no date. The date is the as-of-date (YYMMDD) in
 //     field 5 of the enclosing `02` group header and applies to every `16`
 //     until the next `02`. YY >= 80 is read as 19YY, else 20YY (same as MT940).
+//   - Funds type (field 3 of `16`) decides how many availability fields sit
+//     before the bank reference: 0/1/2/Z/blank none, V two (value date and
+//     time), S three (immediate, one-day, two-or-more-day amounts), D a count
+//     n followed by n (days, amount) pairs.
 //   - fitid preference: bank reference (field 4) > customer reference
 //     (field 5) > null. Empty, `0` and `NONREF` count as absent, so dedup falls
 //     back to the (account, date, amount, label) hash.
@@ -27,8 +31,8 @@ import type { ParsedTransaction } from './ofx-parser.js';
 
 const RECORD_START = /^(01|02|03|16|49|88|98|99),/;
 const YYMMDD = /^(\d{2})(\d{2})(\d{2})$/;
-// `16`, type, amount, funds type, bank ref, customer ref: six commas precede the text.
-const LEADING_COMMAS = 6;
+// A D distribution count past this is garbage, not a real availability list.
+const MAX_DISTRIBUTIONS = 99;
 
 interface PendingEntry {
   date: string;
@@ -78,27 +82,54 @@ function groupDate(line: string): string | null {
   return `${Number(yy) >= 80 ? '19' : '20'}${yy}-${mm}-${dd}`;
 }
 
+// Number of availability fields the funds type adds before the bank
+// reference, or null when the record is malformed. `take` reads the D count.
+function availabilityFieldCount(fundsType: string, take: () => string | null): number | null {
+  switch (fundsType.trim().toUpperCase()) {
+    case 'V': return 2;
+    case 'S': return 3;
+    case 'D': {
+      const n = take()?.trim() ?? '';
+      if (!/^\d+$/.test(n) || Number(n) > MAX_DISTRIBUTIONS) return null;
+      return Number(n) * 2;
+    }
+    default: return 0;
+  }
+}
+
 function parseDetail(line: string, date: string | null): PendingEntry | null {
   if (!date) return null;
-  const body = stripTerminator(line);
-  const fields: string[] = [];
-  let rest = body;
-  for (let i = 0; i < LEADING_COMMAS; i++) {
+  // Comma-delimited up to the customer reference; whatever follows it is
+  // free text and keeps its commas.
+  let rest = stripTerminator(line);
+  const take = (): string | null => {
     const idx = rest.indexOf(',');
     if (idx < 0) return null;
-    fields.push(rest.slice(0, idx));
+    const field = rest.slice(0, idx);
     rest = rest.slice(idx + 1);
-  }
-  const typeRaw = fields[1]!.trim();
-  const cents = fields[2]!.trim();
+    return field;
+  };
+  if (take() === null) return null; // record code `16`
+  const typeRaw = take()?.trim();
+  const cents = take()?.trim();
+  const fundsType = take();
+  if (typeRaw === undefined || cents === undefined || fundsType === null) return null;
   if (!/^\d{3}$/.test(typeRaw) || !/^\d+$/.test(cents)) return null;
+  const extra = availabilityFieldCount(fundsType, take);
+  if (extra === null) return null;
+  for (let i = 0; i < extra; i++) {
+    if (take() === null) return null;
+  }
+  const bankRef = take();
+  const customerRef = take();
+  if (bankRef === null || customerRef === null) return null;
   return {
     date,
     typeCode: Number(typeRaw),
     typeRaw,
     cents,
-    bankRef: fields[4]!.trim(),
-    customerRef: fields[5]!.trim(),
+    bankRef: bankRef.trim(),
+    customerRef: customerRef.trim(),
     text: rest.trim(),
   };
 }

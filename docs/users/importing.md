@@ -133,6 +133,12 @@ and accent-insensitive, and nothing is ever guessed: files at the root
 or in a folder matching no account (or more than one) are left
 untouched with a warning in the backend log.
 
+Folders only match the accounts of one user. On a single-user install
+that's you; with several users, set `WATCH_IMPORTS_USER` to the username
+whose accounts the folders map to. Until it is set, a multi-user install
+imports nothing from the watch folder, so a statement never lands in
+someone else's account because their account has the same name.
+
 Every file runs through the exact same pipeline as an upload —
 deduplication, rules, transfer and recurring detection — and shows up
 in the Imports list normally. The outcome is recorded by renaming the
@@ -141,6 +147,9 @@ file in place, so you can audit results from any file manager:
 no-op thanks to dedup), `.failed` plus a sibling `.error.txt` with the
 reason, or `.needs-template` for a PDF whose layout has no trained
 template yet — train one once via the wizard, then re-drop the file.
+A failure that isn't the file's fault (the database restarting, the
+share briefly unreachable) renames nothing: the file stays as is and is
+retried on the next poll.
 
 Typical setup: export the folder from your NAS or share it over SMB,
 mount it into the backend container, and save each month's statements

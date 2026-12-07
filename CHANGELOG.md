@@ -59,6 +59,28 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   OCR limit (`OCR_CONCURRENCY`, default 1) instead of starting one
   Tesseract worker per upload, and a failing OCR job can no longer end
   in an unhandled promise rejection.
+- **The watch folder only routes into one user's accounts.** Subfolders
+  used to match account names across every user, so a statement could land
+  in someone else's account with the same name. They now match only the
+  accounts of the single user, or of `WATCH_IMPORTS_USER` when there are
+  several. **Upgrading:** a multi-user install that uses the watch folder
+  imports nothing until `WATCH_IMPORTS_USER` is set (a log warning says so).
+- **Watch-folder retries.** A failure that isn't the file's fault (database
+  restarting, share briefly unreachable) leaves the file in place for the
+  next poll instead of renaming it `.failed`.
+- **Impossible dates fail cleanly.** A date like `31/02/2026` (or
+  `2026-02-31` in any format) now fails the preview and the import with a
+  message naming the row, instead of a database error at insert.
+- **Row cap.** One file holds at most 50,000 rows; past that the preview
+  and import refuse it with a message instead of breaking the preview.
+- **Photo imports are downscaled** to 3000 px on the long edge before the
+  page image is stored in the draft, so a phone photo no longer becomes a
+  tens-of-MB draft row.
+- **CAMT reversals and BAI2 funds types.** A CAMT statement whose balances
+  only reconcile with its reversal entries (`RvslInd`) flipped, as with the
+  German "Storno" convention, now imports them with the right sign. BAI2
+  `16` records with funds type `S`, `V` or `D` no longer shift the bank
+  reference and label by the availability fields.
 
 ## [1.0.0-rc.11] - 2026-11-20
 

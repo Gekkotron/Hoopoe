@@ -28,6 +28,17 @@ describe('parseFrenchDate', () => {
     },
   );
 
+  it.each(['31/02/2026', '29/02/2025', '31/04/2026', '30/02/24'])(
+    'rejects the impossible calendar date %j',
+    (input) => {
+      expect(() => parseFrenchDate(input)).toThrow(/invalid French date/);
+    },
+  );
+
+  it('accepts 29 February in a leap year', () => {
+    expect(parseFrenchDate('29/02/2024')).toBe('2024-02-29');
+  });
+
   it('tryParseFrenchDate returns null on failure', () => {
     expect(tryParseFrenchDate('nope')).toBeNull();
     expect(tryParseFrenchDate('01/02/2026')).toBe('2026-02-01');

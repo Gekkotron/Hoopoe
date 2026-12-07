@@ -12,6 +12,9 @@ import { normalizeLabel } from './normalize.js';
 import { computeDedupKeys } from './dedup.js';
 import { findFuzzyMatches, type FuzzyCandidate } from '../dedup/fuzzy-match.js';
 import { assertOwnedAccount } from '../ownership.js';
+import { assertParsedRows } from './parsed-rows-guard.js';
+
+const DEDUP_LOOKUP_CHUNK = 5_000;
 
 export type PreviewFormat = 'ofx' | 'csv' | 'camt' | 'qif' | 'mt940' | 'xlsx' | 'bai2';
 
@@ -69,6 +72,7 @@ export async function previewImport(opts: {
   // the caller which rows another user's account already holds.
   await assertOwnedAccount(opts.userId, opts.accountId);
   const parsed = await parseAsync(opts.buffer, opts.format);
+  assertParsedRows(parsed);
   if (parsed.length === 0) {
     return {
       filename: opts.filename,
@@ -100,14 +104,20 @@ export async function previewImport(opts: {
     dedupKey: keys[i]!,
   }));
 
-  const existing = await db
-    .select({ id: transactions.id, dedupKey: transactions.dedupKey })
-    .from(transactions)
-    .where(and(
-      eq(transactions.accountId, opts.accountId),
-      eq(transactions.userId, opts.userId),
-      inArray(transactions.dedupKey, withKeys.map((w) => w.dedupKey)),
-    ));
+  // One bind parameter per key: chunk the lookup so it stays far below
+  // Postgres's 65,535-parameter ceiling whatever the file size.
+  const allKeys = withKeys.map((w) => w.dedupKey);
+  const existing: Array<{ id: number; dedupKey: string }> = [];
+  for (let start = 0; start < allKeys.length; start += DEDUP_LOOKUP_CHUNK) {
+    existing.push(...await db
+      .select({ id: transactions.id, dedupKey: transactions.dedupKey })
+      .from(transactions)
+      .where(and(
+        eq(transactions.accountId, opts.accountId),
+        eq(transactions.userId, opts.userId),
+        inArray(transactions.dedupKey, allKeys.slice(start, start + DEDUP_LOOKUP_CHUNK)),
+      )));
+  }
   const seen = new Set(existing.map((r) => r.dedupKey));
   const exactMatchedIds = new Set(existing.map((r) => r.id));
 

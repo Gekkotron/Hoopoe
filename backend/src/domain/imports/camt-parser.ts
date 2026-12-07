@@ -7,6 +7,12 @@ import type { ParsedTransaction } from './ofx-parser.js';
 // Sign convention matches bank-sync-core.ts: the indicator carries the
 // direction, applied to the magnitude so a pre-signed DBIT never flips
 // positive.
+//
+// Reversals (<RvslInd>true</RvslInd>): ISO 20022 makes CdtDbtInd the
+// direction of the reversal itself, and that is the default reading. Some
+// banks (the German DK "Storno" convention) keep the original entry's
+// direction instead. When a statement's opening and closing booked balances
+// reconcile only with its reversals flipped, they are flipped.
 
 const CAMT_NS_RE = /urn:iso:std:iso:20022:tech:xsd:camt\.05[23]\./;
 
@@ -20,16 +26,69 @@ export function parseCamt(buf: Buffer): ParsedTransaction[] {
   // names are touched; xmlns=/xmlns: attributes and text content are untouched.
   const xml = raw.replace(/<(\/?)[\w.-]+:/g, '<$1');
 
+  const statements = [...xml.matchAll(/<(Stmt|Rpt)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/g)].map((m) => m[2] ?? '');
   const out: ParsedTransaction[] = [];
-  const blocks = xml.matchAll(/<Ntry>([\s\S]*?)<\/Ntry>/g);
-  for (const m of blocks) {
-    const row = parseEntry(m[1] ?? '');
-    if (row) out.push(row);
+  for (const stmt of statements.length > 0 ? statements : [xml]) {
+    out.push(...parseStatement(stmt));
   }
   return out;
 }
 
-function parseEntry(block: string): ParsedTransaction | null {
+interface ParsedEntry {
+  tx: ParsedTransaction;
+  reversal: boolean;
+}
+
+function parseStatement(xml: string): ParsedTransaction[] {
+  const entries: ParsedEntry[] = [];
+  for (const m of xml.matchAll(/<Ntry>([\s\S]*?)<\/Ntry>/g)) {
+    const entry = parseEntry(m[1] ?? '');
+    if (entry) entries.push(entry);
+  }
+  if (entries.some((e) => e.reversal) && reversalsKeepOriginalDirection(xml, entries)) {
+    for (const e of entries) {
+      if (e.reversal) e.tx = { ...e.tx, amount: (-Number(e.tx.amount)).toFixed(2) };
+    }
+  }
+  return entries.map((e) => e.tx);
+}
+
+function toCents(amount: string): number {
+  return Math.round(Number(amount) * 100);
+}
+
+// Signed balance in cents for the first <Bal> whose type code is in `codes`.
+function balanceCents(xml: string, codes: readonly string[]): number | null {
+  for (const m of xml.matchAll(/<Bal(?:\s[^>]*)?>([\s\S]*?)<\/Bal>/g)) {
+    const block = m[1] ?? '';
+    const code = extractTagInParent(block, 'CdOrPrtry', 'Cd');
+    if (!code || !codes.includes(code)) continue;
+    const amt = Number(extractTag(block, 'Amt'));
+    if (!Number.isFinite(amt)) return null;
+    const cents = Math.round(Math.abs(amt) * 100);
+    return extractTag(block, 'CdtDbtInd') === 'DBIT' ? -cents : cents;
+  }
+  return null;
+}
+
+// True only when the balances disagree with the ISO reading and agree with
+// the flipped one; without both balances the ISO reading stands.
+function reversalsKeepOriginalDirection(xml: string, entries: readonly ParsedEntry[]): boolean {
+  const opening = balanceCents(xml, ['OPBD', 'PRCD']);
+  const closing = balanceCents(xml, ['CLBD']);
+  if (opening === null || closing === null) return false;
+  const delta = closing - opening;
+  let iso = 0;
+  let flipped = 0;
+  for (const e of entries) {
+    const c = toCents(e.tx.amount);
+    iso += c;
+    flipped += e.reversal ? -c : c;
+  }
+  return iso !== delta && flipped === delta;
+}
+
+function parseEntry(block: string): ParsedEntry | null {
   // Only booked entries land in the ledger; PDNG rows change amount, date,
   // or vanish entirely before booking. Missing <Sts> is treated as BOOK
   // because some banks omit the tag on statements that are booked by nature.
@@ -78,11 +137,14 @@ function parseEntry(block: string): ParsedTransaction | null {
     extractTag(block, 'NtryRef');
 
   return {
-    date,
-    amount: signed.toFixed(2),
-    rawLabel,
-    memo,
-    fitid,
+    tx: {
+      date,
+      amount: signed.toFixed(2),
+      rawLabel,
+      memo,
+      fitid,
+    },
+    reversal: extractTag(block, 'RvslInd')?.toLowerCase() === 'true',
   };
 }
 

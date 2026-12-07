@@ -161,3 +161,42 @@ describe('parseBai2', () => {
     expect(out[0]!.rawLabel).toBe('X Y');
   });
 });
+
+// Field 3 of a `16` record is the funds type. 0/1/2/Z (or blank) add no
+// fields; V adds a value date and time; S adds immediate, one-day and
+// two-or-more-day amounts; D adds a count n then n (days, amount) pairs.
+// Without honoring them the bank/customer refs and text shift by that many
+// fields, so the fitid and label come out as availability amounts.
+describe('parseBai2 funds types', () => {
+  it('skips the value date and time of funds type V', () => {
+    expect(one('16,195,250000,V,260614,1200,BANKREF1,CUSTREF1,WIRE IN/')).toEqual([
+      { date: '2026-06-15', amount: '2500.00', rawLabel: 'WIRE IN', memo: null, fitid: 'BANKREF1' },
+    ]);
+  });
+
+  it('skips the three availability amounts of funds type S', () => {
+    expect(one('16,301,10000,S,5000,3000,2000,BANKREF2,CUSTREF2,DEPOSIT/')).toEqual([
+      { date: '2026-06-15', amount: '100.00', rawLabel: 'DEPOSIT', memo: null, fitid: 'BANKREF2' },
+    ]);
+  });
+
+  it('skips the distribution count and pairs of funds type D', () => {
+    expect(one('16,475,2530,D,2,0,1530,1,1000,BANKREF3,CUSTREF3,CHECK 1001/')).toEqual([
+      { date: '2026-06-15', amount: '-25.30', rawLabel: 'CHECK 1001', memo: null, fitid: 'BANKREF3' },
+    ]);
+  });
+
+  it('handles funds type D with zero distributions', () => {
+    expect(one('16,301,100,D,0,BANKREF4,,REFUND/')).toEqual([
+      { date: '2026-06-15', amount: '1.00', rawLabel: 'REFUND', memo: null, fitid: 'BANKREF4' },
+    ]);
+  });
+
+  it('accepts lower-case funds type codes', () => {
+    expect(one('16,301,10000,s,5000,3000,2000,BANKREF5,,DEPOSIT/')[0]?.fitid).toBe('BANKREF5');
+  });
+
+  it('drops a D record whose distribution count is not a number', () => {
+    expect(one('16,301,100,D,x,BANKREF6,,REFUND/')).toEqual([]);
+  });
+});
