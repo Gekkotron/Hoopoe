@@ -74,9 +74,11 @@ const writeScopes = (scopes: Scopes | null) =>
 
 // The only jobs allowed to hold a write scope, and exactly which ones.
 const allowedWrites: Record<string, Record<string, Scopes>> = {
+  // id-token + attestations sign the build provenance (Sigstore OIDC). They
+  // sit on the jobs that publish, never on `desktop`, which runs `npm ci`.
   'release.yml': {
-    'docker-images': { packages: 'write' },
-    release: { contents: 'write' },
+    'docker-images': { packages: 'write', 'id-token': 'write', attestations: 'write' },
+    release: { contents: 'write', 'id-token': 'write', attestations: 'write' },
   },
   'docs.yml': {
     deploy: { pages: 'write', 'id-token': 'write' },

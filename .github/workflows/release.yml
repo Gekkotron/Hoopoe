@@ -1,8 +1,11 @@
 name: Release
 
 # ONE tag → ONE release carrying everything: Docker images on GHCR, the
-# three desktop installers (.dmg / .AppImage / .exe) as attached assets,
-# and release notes extracted from CHANGELOG.md.
+# three desktop installers (.dmg / .deb / .exe) as attached assets with a
+# SHA256SUMS file, and release notes extracted from CHANGELOG.md. Every
+# installer and image also gets a signed build provenance attestation
+# (`gh attestation verify`). backend/tests/release-workflow.test.ts guards
+# both, since this workflow only runs on a tag.
 #
 # Trigger with:
 #   git tag v1.2.3 && git push origin v1.2.3
@@ -71,8 +74,13 @@ jobs:
     permissions:
       contents: read
       # Lets this job push to ghcr.io with the workflow's GITHUB_TOKEN — no
-      # PAT involved.
+      # PAT involved. Also pushes the provenance attestation next to the image.
       packages: write
+      # Sigstore signing certificate (OIDC) + the repo's attestation store.
+      # npm ci runs inside the BuildKit container, which never sees the
+      # runner's OIDC request token.
+      id-token: write
+      attestations: write
 
     strategy:
       fail-fast: false
@@ -117,6 +125,7 @@ jobs:
             type=semver,pattern={{version}}
 
       - name: Build and push
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
@@ -127,6 +136,28 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      # The owner is "Gekkotron" but an OCI reference must be lowercase.
+      # metadata-action lowercases on its own; the attest step does not.
+      - name: Lowercase image name
+        id: image
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/${IMAGE}" >> "$GITHUB_OUTPUT"
+
+      # Signs the multi-arch index digest, so the attestation covers both
+      # platforms and every tag pointing at it.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          # Artifact storage records need an extra `artifact-metadata` scope
+          # and add nothing to `gh attestation verify`.
+          create-storage-record: false
 
   desktop:
     name: Desktop — ${{ matrix.label }}
@@ -359,6 +390,11 @@ jobs:
     permissions:
       # Creates the GitHub Release and uploads the installers to it.
       contents: write
+      # Signs the installers' build provenance (Sigstore OIDC) and stores the
+      # attestation. Granted here rather than on `desktop`, which runs every
+      # dependency's postinstall; this job installs nothing.
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/checkout@v7
@@ -400,6 +436,22 @@ jobs:
           path: desktop-assets
           merge-multiple: true
 
+      # Bare file names, so `sha256sum -c SHA256SUMS` works from the folder
+      # the user downloaded the assets into.
+      - name: Write SHA256SUMS
+        run: |
+          set -euo pipefail
+          (cd desktop-assets && sha256sum -- *) > SHA256SUMS
+          cat SHA256SUMS
+
+      # One attestation whose subjects are exactly the installers listed in
+      # SHA256SUMS. Runs before the release exists, so a signing failure
+      # publishes nothing.
+      - name: Attest installer build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: SHA256SUMS
+
       - name: Append install pointers to the release notes
         run: |
           version="${{ steps.version.outputs.version }}"
@@ -407,7 +459,14 @@ jobs:
             echo ""
             echo "## Desktop app"
             echo ""
-            echo "Installers attached below: \`.dmg\` (macOS arm64), \`.AppImage\` (Linux x64), \`.exe\` (Windows x64)."
+            echo "Installers attached below: \`.dmg\` (macOS arm64), \`.deb\` (Linux x64), \`.exe\` (Windows x64)."
+            echo ""
+            echo "**Verify your download**: \`SHA256SUMS\` lists every installer's checksum, and each installer carries a signed build provenance attestation:"
+            echo ""
+            echo '```sh'
+            echo "sha256sum -c SHA256SUMS --ignore-missing   # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing"
+            echo "gh attestation verify <installer> --repo Gekkotron/Hoopoe"
+            echo '```'
             echo ""
             echo "**macOS**: not code-signed yet — first launch triggers Gatekeeper's \"unidentified developer\" dialog. Right-click the app in Finder and choose *Open* to bypass (see \`docs/standalone-app-distribution.md\`)."
             echo ""
@@ -419,6 +478,8 @@ jobs:
             echo "docker pull ghcr.io/gekkotron/hoopoe-backend:${version}"
             echo "docker pull ghcr.io/gekkotron/hoopoe-frontend:${version}"
             echo '```'
+            echo ""
+            echo "Both images carry a signed build provenance attestation: \`gh attestation verify oci://ghcr.io/gekkotron/hoopoe-backend:${version} --repo Gekkotron/Hoopoe\`."
             echo ""
             echo "Run them with [\`docker-compose.release.yml\`](https://github.com/Gekkotron/Hoopoe/blob/v${version}/docker-compose.release.yml) — no local build needed. See the README quickstart."
           } >> release-notes.md
@@ -435,5 +496,7 @@ jobs:
           # runs, and the maintainer wants the newest release to carry the
           # repo's "Latest" badge so visitors land on something installable.
           prerelease: false
-          files: desktop-assets/*
+          files: |
+            desktop-assets/*
+            SHA256SUMS
           fail_on_unmatched_files: true

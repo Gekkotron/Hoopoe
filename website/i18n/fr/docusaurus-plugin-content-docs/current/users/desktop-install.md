@@ -21,7 +21,24 @@ Choisissez le fichier correspondant à votre OS dans la dernière release :
 | Windows 10 / 11 (x64) | `Hoopoe_<version>_x64-setup.exe` |
 | Linux (x64) | `Hoopoe_<version>_amd64.AppImage` |
 
-Chaque artefact est construit par le workflow GitHub Actions `desktop-release` directement depuis un commit tagué sur `main`. Les sommes de contrôle sont publiées à côté des artefacts, sur la même page de release.
+Chaque artefact est construit par le workflow GitHub Actions `Release` directement depuis un commit tagué sur `main` — la même release `vX.Y.Z` porte aussi les images Docker pour le serveur familial.
+
+### Vérifier le téléchargement
+
+Chaque release joint un fichier `SHA256SUMS` à côté des installateurs. Téléchargez-le dans le même dossier que l'installateur, puis vérifiez :
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing          # Linux
+shasum -a 256 -c SHA256SUMS --ignore-missing      # macOS
+```
+
+Sous Windows, comparez `Get-FileHash .\Hoopoe_<version>_x64-setup.exe` (PowerShell) avec la ligne correspondante de `SHA256SUMS`.
+
+Chaque installateur porte aussi une attestation de provenance de build signée, qui prouve qu'il a été construit par le workflow `Release` de ce dépôt à partir du commit tagué. Avec la [CLI GitHub](https://cli.github.com/) :
+
+```sh
+gh attestation verify Hoopoe_<version>_x64-setup.exe --repo Gekkotron/Hoopoe
+```
 
 ## Premier lancement
 

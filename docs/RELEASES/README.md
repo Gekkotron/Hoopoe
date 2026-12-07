@@ -6,7 +6,10 @@ sidebar_position: 99
 # Releases
 
 The full tag-by-tag release history — every `vX.Y.Z` with its bundled
-artifacts, checksums, and auto-generated changelog — lives on GitHub:
+artifacts, a `SHA256SUMS` file, and auto-generated changelog — lives on
+GitHub. Every installer and Docker image also carries a signed build
+provenance attestation; the desktop install guide's *Verify your
+download* section shows how to check both.
 
 <p>
   <a
