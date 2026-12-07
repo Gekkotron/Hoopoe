@@ -37,6 +37,16 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   sync, backup destinations) are never exported, and a restore keeps the
   ones already on the target.
 
+### Changed
+- **Docker: health-gated startup and reproducible images.** Both images
+  now declare a `HEALTHCHECK` (the backend's checks `/health`, which also
+  reaches Postgres), and the compose files start the frontend only once
+  the backend is healthy, so nginx no longer comes up in front of a
+  backend that is still migrating. The images install with `npm ci` from
+  the lockfiles and pin their Node and nginx base images by digest
+  (Dependabot bumps them weekly). `/health` probes no longer fill the
+  backend logs.
+
 ### Fixed
 - **A stuck bank or a failing user no longer stops the scheduled bank sync.**
   Every Enable Banking request now gives up after 30 seconds (reported as an
