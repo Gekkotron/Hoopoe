@@ -13,6 +13,7 @@ import type { ImportFormat, ImportResult } from './import-service-types.js';
 import { runImportTransaction } from './run-import-transaction.js';
 import { runPostCommitFanOut } from './post-commit-fan-out.js';
 import { trace } from './import-trace.js';
+import { assertParsedRows } from './parsed-rows-guard.js';
 
 export type { ImportFormat, ImportResult } from './import-service-types.js';
 
@@ -78,6 +79,7 @@ export async function runImport(opts: {
   await assertOwnedAccount(opts.userId, opts.accountId);
   const tStart = Date.now();
   const parsed = opts.prepared ?? await parseFileAsync(opts.buffer!, opts.format);
+  assertParsedRows(parsed);
   const tParsed = Date.now();
   trace(`start file=${opts.filename} parsed=${parsed.length} parse=${tParsed - tStart}ms`);
 

@@ -63,7 +63,7 @@ describe.skipIf(!RUN)('watch-folder imports', () => {
     await mkdir(sub, { recursive: true });
     await writeFile(join(sub, 'mai.ofx'), ofxFixture('watch-a'));
 
-    const result = await scanWatchFolderOnce(watchDir, log);
+    const result = await scanWatchFolderOnce(watchDir, log, { user: 'watch-user' });
     expect(result.imported).toBe(1);
     expect(result.failed).toBe(0);
 
@@ -81,7 +81,7 @@ describe.skipIf(!RUN)('watch-folder imports', () => {
 
   it('is idempotent — a second scan finds nothing to do', async () => {
     const { scanWatchFolderOnce } = await import('../src/domain/imports/watch-folder.js');
-    const result = await scanWatchFolderOnce(watchDir, log);
+    const result = await scanWatchFolderOnce(watchDir, log, { user: 'watch-user' });
     expect(result.imported).toBe(0);
     expect(result.failed).toBe(0);
   });
@@ -93,7 +93,7 @@ describe.skipIf(!RUN)('watch-folder imports', () => {
     await writeFile(join(sub, 'bad.pdf'), 'this is not a pdf');
     await writeFile(join(sub, 'juin.ofx'), ofxFixture('watch-b'));
 
-    const result = await scanWatchFolderOnce(watchDir, log);
+    const result = await scanWatchFolderOnce(watchDir, log, { user: 'watch-user' });
     expect(result.failed).toBe(1);
     expect(result.imported).toBe(1);
 
@@ -111,7 +111,7 @@ describe.skipIf(!RUN)('watch-folder imports', () => {
     await writeFile(join(watchDir, 'root.ofx'), ofxFixture('watch-d'));
 
     log.warn.mockClear();
-    const result = await scanWatchFolderOnce(watchDir, log);
+    const result = await scanWatchFolderOnce(watchDir, log, { user: 'watch-user' });
     expect(result.imported).toBe(0);
     expect(log.warn).toHaveBeenCalled();
 

@@ -277,3 +277,56 @@ describe('parseCamt (rejection)', () => {
     expect(() => parseCamt(buf)).toThrow(/CAMT/i);
   });
 });
+
+// <RvslInd>true</RvslInd> marks a reversal entry. ISO 20022 says
+// CdtDbtInd is the direction of the reversal itself (a reversed debit comes
+// back as CRDT), and that is the default. Some banks (the German DK
+// "Storno" convention) keep the original direction instead, so a reversed
+// debit is DBIT + RvslInd. The statement's own opening and closing booked
+// balances settle which one a file uses.
+describe('parseCamt (reversals)', () => {
+  function bal(code: 'OPBD' | 'PRCD' | 'CLBD', amount: string, cdtDbt: 'CRDT' | 'DBIT' = 'CRDT'): string {
+    return `<Bal><Tp><CdOrPrtry><Cd>${code}</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">${amount}</Amt>`
+      + `<CdtDbtInd>${cdtDbt}</CdtDbtInd><Dt><Dt>2026-06-15</Dt></Dt></Bal>`;
+  }
+  function entry(amount: string, cdtDbt: 'CRDT' | 'DBIT', reversal = false): string {
+    return `<Ntry><Amt Ccy="EUR">${amount}</Amt><CdtDbtInd>${cdtDbt}</CdtDbtInd>`
+      + (reversal ? '<RvslInd>true</RvslInd>' : '')
+      + '<Sts>BOOK</Sts><BookgDt><Dt>2026-06-15</Dt></BookgDt></Ntry>';
+  }
+  const amounts = (buf: Buffer) => parseCamt(buf).map((r) => r.amount);
+
+  it('keeps ISO semantics when the balances agree with them', () => {
+    const xml = camt053(bal('OPBD', '100.00') + entry('30.00', 'DBIT') + entry('20.00', 'CRDT', true) + bal('CLBD', '90.00'));
+    expect(amounts(xml)).toEqual(['-30.00', '20.00']);
+  });
+
+  it('flips reversal entries when only that reading reconciles the balances', () => {
+    const xml = camt053(bal('OPBD', '100.00') + entry('30.00', 'DBIT') + entry('20.00', 'DBIT', true) + bal('CLBD', '90.00'));
+    expect(amounts(xml)).toEqual(['-30.00', '20.00']);
+  });
+
+  it('reads debit (negative) balances and PRCD as the opening balance', () => {
+    const xml = camt053(bal('PRCD', '10.00', 'DBIT') + entry('5.00', 'CRDT', true) + bal('CLBD', '15.00', 'DBIT'));
+    expect(amounts(xml)).toEqual(['-5.00']);
+  });
+
+  it('keeps ISO semantics when the statement carries no balances', () => {
+    expect(amounts(camt053(entry('20.00', 'DBIT', true)))).toEqual(['-20.00']);
+  });
+
+  it('keeps ISO semantics when neither reading reconciles', () => {
+    const xml = camt053(bal('OPBD', '100.00') + entry('20.00', 'DBIT', true) + bal('CLBD', '500.00'));
+    expect(amounts(xml)).toEqual(['-20.00']);
+  });
+
+  it('reconciles each statement of a multi-statement file on its own', () => {
+    const stmtA = bal('OPBD', '100.00') + entry('20.00', 'DBIT', true) + bal('CLBD', '120.00');
+    const stmtB = bal('OPBD', '120.00') + entry('20.00', 'DBIT', true) + bal('CLBD', '100.00');
+    const xml = Buffer.from(camt053(stmtA).toString('utf-8').replace(
+      '</BkToCstmrStmt>',
+      `<Stmt><Id>stmt-2</Id>${stmtB}</Stmt></BkToCstmrStmt>`,
+    ));
+    expect(amounts(xml)).toEqual(['20.00', '-20.00']);
+  });
+});

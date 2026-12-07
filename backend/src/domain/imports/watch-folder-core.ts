@@ -68,6 +68,57 @@ export function matchAccountFolder(
   return { kind: 'ok', accountId: hits[0]!.id, userId: hits[0]!.userId };
 }
 
+export type WatchOwner =
+  | { kind: 'ok'; userId: number }
+  | { kind: 'unknown-user' }
+  | { kind: 'ambiguous' }
+  | { kind: 'no-user' };
+
+// Whose accounts the watch folder may route into. A folder name alone must
+// not pick between accounts of different people: with several users, the
+// admin names one in WATCH_IMPORTS_USER; a single-user install needs nothing.
+export function resolveWatchOwner(
+  users: ReadonlyArray<{ id: number; username: string }>,
+  configured: string | undefined,
+): WatchOwner {
+  const wanted = configured?.trim();
+  if (wanted) {
+    const hit = users.find((u) => u.username === wanted);
+    return hit ? { kind: 'ok', userId: hit.id } : { kind: 'unknown-user' };
+  }
+  if (users.length === 0) return { kind: 'no-user' };
+  if (users.length > 1) return { kind: 'ambiguous' };
+  return { kind: 'ok', userId: users[0]!.id };
+}
+
+// Errors worth another try on the next poll: the database or the share was
+// briefly unreachable, not the file being wrong. Everything else (parse
+// errors, constraint violations, size limits) is permanent and gets .failed.
+const TRANSIENT_CODES = new Set([
+  // Node network and file-share errors
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN',
+  'EHOSTUNREACH', 'ENETUNREACH', 'EBUSY', 'EAGAIN',
+  // postgres.js connection errors
+  'CONNECTION_CLOSED', 'CONNECTION_ENDED', 'CONNECTION_DESTROYED', 'CONNECT_TIMEOUT',
+  // SQLSTATE: admin/crash shutdown, cannot connect now, serialization, deadlock
+  '57P01', '57P02', '57P03', '40001', '40P01',
+]);
+
+export function isTransientWatchError(err: unknown): boolean {
+  let cur: unknown = err;
+  // Drizzle wraps the driver error in `cause`; bound the walk.
+  for (let depth = 0; depth < 5 && typeof cur === 'object' && cur !== null; depth++) {
+    const code = (cur as { code?: unknown }).code;
+    if (typeof code === 'string') {
+      if (TRANSIENT_CODES.has(code)) return true;
+      // SQLSTATE class 08 (connection exception), 53 (insufficient resources)
+      if (/^(08|53)[0-9A-Z]{3}$/.test(code)) return true;
+    }
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 export function outcomePath(filePath: string, outcome: WatchOutcome): string {
   return `${filePath}.${outcome}`;
 }

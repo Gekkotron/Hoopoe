@@ -160,4 +160,26 @@ describe.skipIf(!RUN)('previewImport', () => {
     expect(result.fuzzyDuplicateRows).toHaveLength(1);
     expect(result.fuzzyDuplicateRows[0]!.matches.length).toBeLessThanOrEqual(3);
   });
+
+  // CAMT carries ISO dates and only shape-checks them, so 2026-02-31 used to
+  // reach the INSERT and abort the file with a Postgres error.
+  it('rejects an impossible date at parse time, in preview and import alike', async () => {
+    const { previewImport } = await import('../preview-service.js');
+    const { runImport } = await import('../import-service.js');
+    const { db } = await import('../../../db/client.js');
+    const { fileImports } = await import('../../../db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt>
+<Ntry><Amt Ccy="EUR">5.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-02-28</Dt></BookgDt></Ntry>
+<Ntry><Amt Ccy="EUR">7.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-02-31</Dt></BookgDt></Ntry>
+</Stmt></BkToCstmrStmt></Document>`;
+    const buffer = Buffer.from(xml, 'utf-8');
+    await expect(previewImport({ filename: 'bad.xml', accountId, userId, format: 'camt', buffer }))
+      .rejects.toThrow(/row 2: invalid date "2026-02-31"/);
+    await expect(runImport({ filename: 'bad.xml', accountId, userId, format: 'camt', buffer }))
+      .rejects.toThrow(/row 2: invalid date "2026-02-31"/);
+    const imports = await db.select().from(fileImports).where(eq(fileImports.userId, userId));
+    expect(imports).toHaveLength(0);
+  });
 });

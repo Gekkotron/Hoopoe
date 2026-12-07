@@ -24,6 +24,7 @@ vi.mock('../../../ownership.js', () => ({ assertOwnedAccount: async () => undefi
 import {
   detectImageMime,
   importPhoto,
+  MAX_PHOTO_EDGE_PX,
   PhotoTooLargeError,
   PhotoUnsupportedMimeError,
   transcodeHeicToJpeg,
@@ -136,6 +137,20 @@ describe('importPhoto', () => {
     });
     const page = (result as unknown as { pages: Array<Record<string, unknown>> }).pages[0]!;
     expect(page).toMatchObject({ pageIndex: 0, widthPt: 8, heightPt: 6, pngBase64: row.pdfBytes });
+  });
+
+  // A 12-megapixel phone photo re-encoded as lossless PNG is tens of MB,
+  // and it sits base64 in the draft row. Downscaled to MAX_PHOTO_EDGE_PX
+  // the draft stays a few MB while keeping ~300 DPI on an A4 page for OCR.
+  it('downscales a large photo before storing it, keeping the aspect ratio', async () => {
+    expect(MAX_PHOTO_EDGE_PX).toBe(3000);
+    const result = await importPhoto({ filename: 'a.jpg', accountId: 1, userId: 1, buffer: await jpeg(4000, 1000) });
+    const stored = Buffer.from((h.inserted as { pdfBytes: string }).pdfBytes, 'base64');
+    const meta = await sharp(stored).metadata();
+    expect(meta.format).toBe('png');
+    expect([meta.width, meta.height]).toEqual([3000, 750]);
+    const page = (result as unknown as { pages: Array<Record<string, unknown>> }).pages[0]!;
+    expect(page).toMatchObject({ widthPt: 3000, heightPt: 750 });
   });
 
   it('starts the OCR job with the stored PNG', async () => {

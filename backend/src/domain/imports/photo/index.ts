@@ -6,6 +6,10 @@ import type { ImportPdfResult } from '../pdf/index.js';
 import { assertOwnedAccount } from '../../ownership.js';
 
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
+// Long-edge ceiling for the stored page image. The draft row keeps it as a
+// base64 PNG, and a full-size phone photo re-encoded losslessly is tens of
+// MB; 3000 px still gives ~300 DPI across an A4 page, plenty for OCR.
+export const MAX_PHOTO_EDGE_PX = 3000;
 
 export function detectImageMime(buf: Buffer): string | null {
   if (buf.length < 12) return null;
@@ -63,7 +67,10 @@ export async function importPhoto(opts: {
   let pngBuf: Buffer;
   let meta: Metadata;
   try {
-    pngBuf = await sharp(jpegBuf).png().toBuffer();
+    pngBuf = await sharp(jpegBuf)
+      .resize({ width: MAX_PHOTO_EDGE_PX, height: MAX_PHOTO_EDGE_PX, fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer();
     meta = await sharp(pngBuf).metadata();
   } catch {
     throw new PhotoUnsupportedMimeError('image illisible ou corrompue');

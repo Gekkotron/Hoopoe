@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   isCandidateFile,
+  isTransientWatchError,
   matchAccountFolder,
   outcomePath,
+  resolveWatchOwner,
 } from '../src/domain/imports/watch-folder-core.js';
 
 describe('isCandidateFile', () => {
@@ -55,5 +57,67 @@ describe('outcomePath', () => {
     expect(outcomePath('/watch/Compte courant/mai.ofx', 'imported')).toBe('/watch/Compte courant/mai.ofx.imported');
     expect(outcomePath('/watch/a/b.pdf', 'failed')).toBe('/watch/a/b.pdf.failed');
     expect(outcomePath('/watch/a/b.pdf', 'needs-template')).toBe('/watch/a/b.pdf.needs-template');
+  });
+});
+
+describe('resolveWatchOwner', () => {
+  const users = [
+    { id: 1, username: 'alice' },
+    { id: 2, username: 'bob' },
+  ];
+
+  it('uses the configured username', () => {
+    expect(resolveWatchOwner(users, 'bob')).toEqual({ kind: 'ok', userId: 2 });
+  });
+
+  it('reports a configured username that does not exist', () => {
+    expect(resolveWatchOwner(users, 'carol')).toEqual({ kind: 'unknown-user' });
+  });
+
+  it('falls back to the only user of a single-user install', () => {
+    expect(resolveWatchOwner([users[0]!], undefined)).toEqual({ kind: 'ok', userId: 1 });
+    expect(resolveWatchOwner([users[0]!], '')).toEqual({ kind: 'ok', userId: 1 });
+  });
+
+  // Folder names alone must never route money data across accounts of
+  // different people: with several users and no WATCH_IMPORTS_USER,
+  // nothing is imported.
+  it('refuses to guess on a multi-user install without a configured user', () => {
+    expect(resolveWatchOwner(users, undefined)).toEqual({ kind: 'ambiguous' });
+  });
+
+  it('reports an install with no user yet', () => {
+    expect(resolveWatchOwner([], undefined)).toEqual({ kind: 'no-user' });
+  });
+});
+
+describe('isTransientWatchError', () => {
+  function withCode(code: string, message = 'boom'): Error {
+    return Object.assign(new Error(message), { code });
+  }
+
+  it.each([
+    'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'EHOSTUNREACH',
+    'EBUSY', 'EAGAIN', 'CONNECTION_CLOSED', 'CONNECT_TIMEOUT',
+    '08006', '08001', '53300', '57P01', '57P03', '40001', '40P01',
+  ])('treats %s as transient (retry on the next poll)', (code) => {
+    expect(isTransientWatchError(withCode(code))).toBe(true);
+  });
+
+  it('follows the cause chain (drizzle wraps driver errors)', () => {
+    const wrapped = new Error('Failed query: insert into ...', { cause: withCode('57P01') });
+    expect(isTransientWatchError(wrapped)).toBe(true);
+  });
+
+  it.each([
+    new Error('invalid French date: "31/02/2026"'),
+    new Error('file too large (21000000 bytes, max 20971520)'),
+    withCode('23505'),
+    withCode('22007'),
+    withCode('ENOENT'),
+    'a string',
+    null,
+  ])('treats %j as permanent', (err) => {
+    expect(isTransientWatchError(err)).toBe(false);
   });
 });

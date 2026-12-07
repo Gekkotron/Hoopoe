@@ -2,7 +2,7 @@ import { readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { db } from '../../db/client.js';
-import { accounts } from '../../db/schema.js';
+import { accounts, users } from '../../db/schema.js';
 import { markDirty } from '../../db/snapshotScheduler.js';
 import { runImport } from './import-service.js';
 import { importPdf } from './pdf/index.js';
@@ -10,9 +10,11 @@ import {
   candidateFormat,
   isCandidateFile,
   isSettled,
+  isTransientWatchError,
   matchAccountFolder,
   maxBytesFor,
   outcomePath,
+  resolveWatchOwner,
 } from './watch-folder-core.js';
 
 // Opt-in watch-folder importer: when WATCH_IMPORTS_DIR is set, statements
@@ -20,6 +22,9 @@ import {
 // import pipeline (dedup, rules, transfer + recurring detection) and the
 // file is renamed in place to record the outcome (.imported / .failed +
 // .error.txt / .needs-template), which also makes re-polls idempotent.
+// Only one user's accounts are candidates: WATCH_IMPORTS_USER, or the sole
+// user of a single-user install. A transient failure (database or share
+// briefly unreachable) leaves the file in place for the next poll.
 //
 // Polling, not fs.watch — inotify-style events are unreliable on the SMB/
 // NFS shares this feature exists for.
@@ -35,10 +40,21 @@ export interface WatchScanResult {
   imported: number;
   failed: number;
   needsTemplate: number;
+  // Left in place after a transient error, retried on the next poll.
+  deferred: number;
 }
 
-export async function scanWatchFolderOnce(dir: string, log: WatchLog): Promise<WatchScanResult> {
-  const result: WatchScanResult = { imported: 0, failed: 0, needsTemplate: 0 };
+export interface WatchScanOptions {
+  // Username whose accounts the folders map to (WATCH_IMPORTS_USER).
+  user?: string;
+}
+
+export async function scanWatchFolderOnce(
+  dir: string,
+  log: WatchLog,
+  opts: WatchScanOptions = {},
+): Promise<WatchScanResult> {
+  const result: WatchScanResult = { imported: 0, failed: 0, needsTemplate: 0, deferred: 0 };
 
   let entries;
   try {
@@ -59,13 +75,35 @@ export async function scanWatchFolderOnce(dir: string, log: WatchLog): Promise<W
   const subdirs = entries.filter((e) => e.isDirectory());
   if (subdirs.length === 0) return result;
 
-  // userId is nullable in the schema for legacy pre-multi-user rows; an
-  // ownerless account can't receive watched imports, so drop those.
-  const accountRows = (
-    await db
-      .select({ id: accounts.id, userId: accounts.userId, name: accounts.name })
-      .from(accounts)
-  ).filter((a): a is { id: number; userId: number; name: string } => a.userId !== null);
+  // Resolved once, on the first folder that holds a candidate file, so an
+  // idle watch folder costs no query and logs nothing.
+  let accountRows: Array<{ id: number; userId: number; name: string }> | null = null;
+  const ownerAccounts = async (): Promise<typeof accountRows> => {
+    const owner = resolveWatchOwner(
+      await db.select({ id: users.id, username: users.username }).from(users),
+      opts.user,
+    );
+    if (owner.kind !== 'ok') {
+      log.warn(
+        '[watch-imports] ' +
+        (owner.kind === 'unknown-user'
+          ? `WATCH_IMPORTS_USER "${opts.user}" matches no user`
+          : owner.kind === 'ambiguous'
+            ? 'several users exist: set WATCH_IMPORTS_USER to the username whose accounts the folders map to'
+            : 'no user exists yet') +
+        ' — files left untouched',
+      );
+      return null;
+    }
+    // Only the owner's accounts, so a folder name never routes a statement
+    // into another person's account. Legacy ownerless rows (null userId)
+    // fall out of the same filter.
+    return (
+      await db
+        .select({ id: accounts.id, userId: accounts.userId, name: accounts.name })
+        .from(accounts)
+    ).filter((a): a is { id: number; userId: number; name: string } => a.userId === owner.userId);
+  };
 
   for (const sub of subdirs) {
     const subPath = join(dir, sub.name);
@@ -82,6 +120,8 @@ export async function scanWatchFolderOnce(dir: string, log: WatchLog): Promise<W
     const candidates = names.filter(isCandidateFile).sort();
     if (candidates.length === 0) continue;
 
+    accountRows ??= await ownerAccounts();
+    if (accountRows === null) return result;
     const match = matchAccountFolder(sub.name, accountRows);
     if (match.kind !== 'ok') {
       // Never guess where money data lands — leave the files in place so
@@ -130,8 +170,15 @@ export async function scanWatchFolderOnce(dir: string, log: WatchLog): Promise<W
         await rename(filePath, outcomePath(filePath, 'imported'));
         result.imported++;
       } catch (err) {
-        result.failed++;
         const msg = err instanceof Error ? err.message : String(err);
+        if (isTransientWatchError(err)) {
+          // The file isn't at fault (database restarting, share hiccup):
+          // leave it as is so the next poll tries again.
+          result.deferred++;
+          log.warn(`[watch-imports] ${name}: ${msg} — will retry on the next poll`);
+          continue;
+        }
+        result.failed++;
         log.error(`[watch-imports] ${name} failed: ${msg}`);
         try {
           await writeFile(`${filePath}.error.txt`, `${msg}\n`);
@@ -154,7 +201,7 @@ export function startWatchFolder(app: FastifyInstance): void {
   const tick = (): void => {
     if (running) return; // a slow NAS scan must never overlap the next tick
     running = true;
-    void scanWatchFolderOnce(dir, app.log)
+    void scanWatchFolderOnce(dir, app.log, { user: process.env.WATCH_IMPORTS_USER })
       .then((result) => {
         // Watch-folder imports write straight through `db` (see
         // scanWatchFolderOnce above), bypassing the onResponse hook that
