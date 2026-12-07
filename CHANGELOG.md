@@ -80,6 +80,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `POST /api/reconcile` and `POST /api/mcp/rpc` still had the server's 1 MiB
   default body limit. Both routes now size their limit from the 10 MB PDF
   cap, so a larger PDF gets the "PDF exceeds 10MB limit" error.
+- **A release tag can no longer ship a red tree.** The release workflow now
+  runs the full CI suites (backend with Postgres, frontend, both e2e) on the
+  tagged commit, and no Docker image or GitHub release is published unless
+  they pass.
 - **A stuck bank or a failing user no longer stops the scheduled bank sync.**
   Every Enable Banking request now gives up after 30 seconds (reported as an
   upstream 504) instead of waiting forever and blocking all later scheduled
