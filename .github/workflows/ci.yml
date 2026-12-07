@@ -258,3 +258,110 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
+
+  # The jobs below cover what the backend/frontend jobs don't. Every action
+  # they use is pinned to a commit SHA; the comment names the ref it came from.
+
+  mcp-tests:
+    name: MCP server tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - name: Install mcp dependencies
+        working-directory: mcp
+        run: npm ci
+
+      - name: Type-check
+        working-directory: mcp
+        run: npx tsc -p tsconfig.json --noEmit
+
+      - name: Run tests
+        working-directory: mcp
+        run: npx vitest run
+
+  desktop-rust-tests:
+    name: Desktop shell Rust tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.1
+
+      - name: Cache cargo registry + target
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: ${{ runner.os }}-ci-cargo-test-${{ hashFiles('desktop/src-tauri/Cargo.lock', 'desktop/src-tauri/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-ci-cargo-test-
+
+      # Tauri links webkit2gtk and GTK on Linux, even for a test build. Same
+      # list as the release workflow's desktop job.
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libglib2.0-dev \
+            libgtk-3-dev \
+            libjavascriptcoregtk-4.1-dev
+
+      # tauri-build fails when a `bundle.resources` folder is missing. The
+      # sidecar and the frontend build only matter to the bundle, not to
+      # these unit tests, so empty folders are enough.
+      - name: Create bundle resource folders
+        run: mkdir -p desktop/sidecar frontend/dist
+
+      - name: Run tests
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
+  docker-build:
+    name: Docker build (no push) — ${{ matrix.image }}
+    runs-on: ubuntu-latest
+
+    # Builds the release images on PRs so a broken Dockerfile shows up
+    # before a tag. No registry login and no write scope: the images are
+    # built and thrown away. amd64 only; the release builds arm64 too.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: hoopoe-backend
+            context: ./backend
+            dockerfile: backend/Dockerfile
+          - image: hoopoe-frontend
+            # Repo-root context, same as release.yml: the frontend build
+            # reads ../shared and the backend loan engine.
+            context: .
+            dockerfile: frontend/Dockerfile
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: false
