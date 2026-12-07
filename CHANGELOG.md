@@ -48,6 +48,13 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   backend logs.
 
 ### Fixed
+- **Statement reconciliation accepts PDFs up to 10 MB again.** The MCP
+  `reconcile_statement` tool refused any PDF over about 580 KB with
+  "Payload Too Large": the PDF travels base64-encoded inside JSON (and, from
+  the MCP bridge, inside an encrypted envelope), and both
+  `POST /api/reconcile` and `POST /api/mcp/rpc` still had the server's 1 MiB
+  default body limit. Both routes now size their limit from the 10 MB PDF
+  cap, so a larger PDF gets the "PDF exceeds 10MB limit" error.
 - **A stuck bank or a failing user no longer stops the scheduled bank sync.**
   Every Enable Banking request now gives up after 30 seconds (reported as an
   upstream 504) instead of waiting forever and blocking all later scheduled
