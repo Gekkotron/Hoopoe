@@ -41,9 +41,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -97,15 +97,15 @@ jobs:
             dockerfile: frontend/Dockerfile
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Build stages are pinned to $BUILDPLATFORM in both Dockerfiles, so
       # QEMU only executes the thin per-arch runtime layers — the heavy
       # npm/tsc/vite work runs once, natively.
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -113,7 +113,7 @@ jobs:
 
       - name: Compute image tags
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           # The owner segment is lowercased automatically →
           # ghcr.io/gekkotron/<image>.
@@ -126,7 +126,7 @@ jobs:
 
       - name: Build and push
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
@@ -150,7 +150,7 @@ jobs:
       # Signs the multi-arch index digest, so the attestation covers both
       # platforms and every tag pointing at it.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -196,18 +196,22 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Exact Rust release, not `stable`, so a tag rebuilt later compiles with
+      # the same toolchain. Dependabot bumps the action's SHA, not this input:
+      # bump it by hand.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
+          toolchain: 1.100.1
           targets: ${{ matrix.tauri_target }}
 
       - name: Cache cargo registry + target
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -264,6 +268,9 @@ jobs:
             exit 1
           fi
 
+      - name: Test the sidecar's Node checksum helpers
+        run: node --test desktop/scripts/node-checksum.test.mjs
+
       - name: Build sidecar for host platform
         shell: bash
         run: node desktop/scripts/build-sidecar.mjs
@@ -277,9 +284,11 @@ jobs:
         shell: bash
         run: SIDECAR_DIR="$PWD/desktop/sidecar" bash desktop/scripts/smoke-encryption.sh
 
-      # Tauri CLI v2. Pinned to the same major the shell was authored against.
+      # Tauri CLI at an exact version, so a rebuilt tag bundles the same way.
+      # Keep it on the same 2.x line as the tauri crate in Cargo.lock; bump it
+      # by hand (Dependabot does not see global installs).
       - name: Install Tauri CLI
-        run: npm install -g @tauri-apps/cli@^2.0.0
+        run: npm install -g @tauri-apps/cli@2.13.0
 
       # The cargo cache above restores `desktop/src-tauri/target/`, which
       # includes any bundle output from prior runs. When the version bumps,
@@ -332,7 +341,7 @@ jobs:
       # the installer downloadable for debugging — but the job (and thus the
       # release) stays failed.
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.tauri_target }}
           path: ${{ steps.artifact.outputs.path }}
@@ -374,7 +383,7 @@ jobs:
 
       - name: Upload installed-smoke Playwright report
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installed-smoke-report-${{ matrix.tauri_target }}
           path: frontend/playwright-report/
@@ -397,7 +406,7 @@ jobs:
       attestations: write
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Extract version from tag
         id: version
@@ -430,7 +439,7 @@ jobs:
           echo "-----------------------"
 
       - name: Download desktop installers
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: desktop-*
           path: desktop-assets
@@ -448,7 +457,7 @@ jobs:
       # SHA256SUMS. Runs before the release exists, so a signing failure
       # publishes nothing.
       - name: Attest installer build provenance
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: SHA256SUMS
 
@@ -485,7 +494,7 @@ jobs:
           } >> release-notes.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: v${{ steps.version.outputs.version }}
           body_path: release-notes.md

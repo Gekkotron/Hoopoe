@@ -23,7 +23,7 @@ OS/arch is the packaging workflow's job — this script defaults to the host.
 Overrides (used by CI, not typically needed locally):
 
 ```bash
-NODE_TARGET=v22.11.0 \
+NODE_TARGET=v22.23.5 \
 TARGET_OS=darwin TARGET_ARCH=arm64 \
   node desktop/scripts/build-sidecar.mjs
 ```
@@ -34,7 +34,12 @@ Exotic arches (e.g. `linux-armv6l` on Raspberry Pi) require swapping the
 download base URL for `unofficial-builds.nodejs.org/download/release` — not
 needed for the initial macOS/Windows/Linux release.
 
-Downloads are cached under `desktop/.node-cache/` (git-ignored).
+Downloads are cached under `desktop/.node-cache/` (git-ignored). Every
+archive, cached or fresh, is checked against the release's `SHASUMS256.txt`,
+and that file is checked against the hash pinned in
+`scripts/node-checksum.mjs` (`SHASUMS_PINS`). A `NODE_TARGET` with no pin
+logs a warning and trusts the `SHASUMS256.txt` that nodejs.org serves; add
+a pin when bumping the default version.
 
 ## Sidecar layout
 

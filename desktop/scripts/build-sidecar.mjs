@@ -20,7 +20,7 @@
 //
 // Usage:
 //   node desktop/scripts/build-sidecar.mjs
-//   NODE_TARGET=v22.11.0 TARGET_OS=darwin TARGET_ARCH=arm64 node desktop/scripts/build-sidecar.mjs
+//   NODE_TARGET=v22.23.5 TARGET_OS=darwin TARGET_ARCH=arm64 node desktop/scripts/build-sidecar.mjs
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -36,13 +36,16 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkShasumsPin, expectedSha256, verifyFileSha256 } from './node-checksum.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const BACKEND = path.join(REPO, 'backend');
 const SIDECAR = path.join(REPO, 'desktop', 'sidecar');
 const CACHE = path.join(REPO, 'desktop', '.node-cache');
 
-const NODE_VERSION = process.env.NODE_TARGET ?? 'v22.11.0';
+// Bump with a matching SHASUMS_PINS entry in node-checksum.mjs.
+const NODE_VERSION = process.env.NODE_TARGET ?? 'v22.23.5';
 const TARGET_OS = process.env.TARGET_OS ?? process.platform; // darwin | linux | win32
 const TARGET_ARCH = process.env.TARGET_ARCH ?? process.arch; // arm64 | x64
 
@@ -77,22 +80,58 @@ function nodeArchiveName() {
   return `node-${NODE_VERSION}-${os}-${TARGET_ARCH}.tar.xz`;
 }
 
-function nodeDownloadUrl(archive) {
+function nodeDownloadUrl(file) {
   // Official distribution covers common desktop arches. If a future exotic
   // target isn't there, swap the base URL for https://unofficial-builds.nodejs.org/download/release
-  return `https://nodejs.org/dist/${NODE_VERSION}/${archive}`;
+  return `https://nodejs.org/dist/${NODE_VERSION}/${file}`;
 }
 
-function downloadNode() {
-  const archive = nodeArchiveName();
-  const cached = path.join(CACHE, archive);
+// SHASUMS256.txt for NODE_VERSION, checked against the pin in node-checksum.mjs.
+// A version without a pin (a NODE_TARGET override) is only checked against
+// what nodejs.org serves, with a warning.
+function fetchShasums() {
+  const cached = path.join(CACHE, `SHASUMS256-${NODE_VERSION}.txt`);
   if (!existsSync(cached)) {
-    const url = nodeDownloadUrl(archive);
+    const url = nodeDownloadUrl('SHASUMS256.txt');
     log(`downloading ${url}`);
     run('curl', ['-fsSL', '-o', cached, url]);
-  } else {
-    log(`node archive cached: ${cached}`);
   }
+  const text = readFileSync(cached, 'utf8');
+  try {
+    if (!checkShasumsPin(text, NODE_VERSION)) {
+      log(`WARNING: no pinned SHASUMS256.txt hash for ${NODE_VERSION}; trusting nodejs.org's copy`);
+    }
+  } catch (err) {
+    rmSync(cached, { force: true });
+    throw err;
+  }
+  return text;
+}
+
+async function downloadNode() {
+  const archive = nodeArchiveName();
+  const expected = expectedSha256(fetchShasums(), archive);
+  const cached = path.join(CACHE, archive);
+  if (existsSync(cached)) {
+    try {
+      await verifyFileSha256(cached, expected);
+      log(`node archive cached and verified: ${cached}`);
+      return cached;
+    } catch (err) {
+      log(`discarding cached archive: ${err.message}`);
+      rmSync(cached, { force: true });
+    }
+  }
+  const url = nodeDownloadUrl(archive);
+  log(`downloading ${url}`);
+  run('curl', ['-fsSL', '-o', cached, url]);
+  try {
+    await verifyFileSha256(cached, expected);
+  } catch (err) {
+    rmSync(cached, { force: true });
+    throw err;
+  }
+  log(`node archive verified (sha256 ${expected})`);
   return cached;
 }
 
@@ -123,7 +162,7 @@ function extractNode(archivePath) {
   log(`node binary → ${path.relative(REPO, dst)}`);
 }
 
-extractNode(downloadNode());
+extractNode(await downloadNode());
 
 // --- 3. Install runtime deps into desktop/sidecar/node_modules ----------
 // Install from BACKEND's committed package.json + package-lock.json via

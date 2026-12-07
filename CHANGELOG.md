@@ -86,6 +86,13 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `16` records with funds type `S`, `V` or `D` no longer shift the bank
   reference and label by the availability fields.
 
+### Security
+- **Pinned build supply chain.** Every GitHub Action in CI and the release
+  workflow is pinned to a commit SHA (Dependabot keeps them current), the
+  desktop build uses an exact Rust toolchain and Tauri CLI, and the Node
+  runtime bundled into the desktop app (now 22.23.5) is checked against
+  nodejs.org's `SHASUMS256.txt`, whose own hash is pinned in the repo.
+
 ## [1.0.0-rc.11] - 2026-11-20
 
 Security and correctness release: the fixes from the 2026-11-19 audit,
