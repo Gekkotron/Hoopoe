@@ -13,6 +13,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Verifiable releases.** Every GitHub release now attaches a `SHA256SUMS`
+  file for its installers, and every installer and GHCR image carries a
+  signed build provenance attestation (`gh attestation verify`). The
+  release notes and the desktop install guide explain how to check both.
 - **Themes.** Settings → General → Appearance offers two light themes
   next to Nocturne (still the default): **Ivoire calme**, warm ivory
   with sage and an amber glow, and **Soft**, lavender with a violet

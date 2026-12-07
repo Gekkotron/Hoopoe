@@ -28,8 +28,28 @@ Pick the file for your OS from the latest release:
 
 Each artifact is built by the `Release` GitHub Actions workflow straight
 from a tagged commit on `main` — the same `vX.Y.Z` release also carries
-the Docker images for the family-server path. Checksums are published next to
-the artifacts on the same release page.
+the Docker images for the family-server path.
+
+### Verify your download
+
+Every release attaches a `SHA256SUMS` file next to the installers. Download
+it into the same folder as the installer, then check it:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing          # Linux
+shasum -a 256 -c SHA256SUMS --ignore-missing      # macOS
+```
+
+On Windows, compare `Get-FileHash .\Hoopoe_<version>_x64-setup.exe` (PowerShell)
+with the matching line of `SHA256SUMS`.
+
+Each installer also carries a signed build provenance attestation, which
+proves it was built by this repository's `Release` workflow from the tagged
+commit. With the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify Hoopoe_<version>_x64-setup.exe --repo Gekkotron/Hoopoe
+```
 
 ## First run
 
