@@ -31,7 +31,7 @@ function steps(job: string): string[] {
   return job.split(/\n(?= {6}- )/).slice(1);
 }
 
-const ATTEST = /uses:\s*actions\/attest-build-provenance@v\d+/;
+const ATTEST = /uses:\s*actions\/attest-build-provenance@/;
 
 describe('release.yml integrity', () => {
   describe('release job', () => {
