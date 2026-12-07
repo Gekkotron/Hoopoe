@@ -63,6 +63,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Same probe as the image's HEALTHCHECK (backend/Dockerfile), restated so
+    # `service_healthy` below also works with images that predate it. /health
+    # runs `SELECT 1`: healthy = serving AND connected to Postgres.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     ports:
       # Loopback only: LAN clients go through nginx on FRONTEND_PORT, which
       # proxies /api/* (MCP included). Publishing this on every interface
@@ -72,8 +81,11 @@ services:
   frontend:
     image: ghcr.io/gekkotron/hoopoe-frontend:${HOOPOE_VERSION:-latest}
     restart: unless-stopped
+    # Wait for a healthy backend so nginx never comes up proxying /api/ to a
+    # server that is still migrating or can't reach the database.
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       # Listens on all host interfaces so other devices on your LAN can reach
       # the app via http://<host-ip>:${FRONTEND_PORT}. Restrict with a host

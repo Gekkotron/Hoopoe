@@ -1,5 +1,5 @@
 import path from 'node:path';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyLoggerOptions } from 'fastify';
 import compress from '@fastify/compress';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
@@ -54,10 +54,13 @@ import { loansRoutes } from './http/routes/loans/index.js';
 import { fxRatesRoutes } from './http/routes/fx-rates.js';
 import { metricsPlugin } from './http/plugins/metrics.js';
 
-export async function build(opts?: { logger?: boolean }): Promise<FastifyInstance> {
-  const logger = opts?.logger === false
-    ? false
-    : (env.NODE_ENV === 'development' ? { transport: { target: 'pino-pretty' } } : true);
+// `logger` also takes Fastify logger options (tests pass a capture stream).
+export async function build(opts?: { logger?: boolean | FastifyLoggerOptions }): Promise<FastifyInstance> {
+  const logger = typeof opts?.logger === 'object'
+    ? opts.logger
+    : opts?.logger === false
+      ? false
+      : (env.NODE_ENV === 'development' ? { transport: { target: 'pino-pretty' } } : true);
   // trustProxy decides what `req.ip` is, and so which bucket each rate limit
   // uses. Behind the Docker nginx it must trust that hop, or every browser
   // shares the nginx container's address (see env.ts TRUST_PROXY).
@@ -83,7 +86,9 @@ export async function build(opts?: { logger?: boolean }): Promise<FastifyInstanc
     reply.send(err);
   });
 
-  app.get('/health', async () => {
+  // Docker's HEALTHCHECK probes this every 10 s: keep its per-request
+  // access logs out of `docker compose logs` (errors still log at warn+).
+  app.get('/health', { logLevel: 'warn' }, async () => {
     await pool.query('SELECT 1');
     return {
       ok: true,
