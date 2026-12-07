@@ -14,6 +14,12 @@ import { computeDedupKeys } from '../../domain/imports/dedup.js';
 import { reconcile, renderReconcileSummary, type StatementLine, type ExistingTx } from '../../domain/reconcile/reconcile.js';
 
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
+
+// The PDF arrives base64 in JSON, so the body is ~4/3 of the file. Without a
+// route limit Fastify's 1 MiB default answers 413 for any PDF past ~750 KB,
+// long before the 10 MB check below. The slack covers the other fields.
+export const base64Length = (bytes: number): number => 4 * Math.ceil(bytes / 3);
+export const RECONCILE_BODY_LIMIT = base64Length(PDF_MAX_BYTES) + 64 * 1024;
 const DATE_TOLERANCE_DAYS = 3;
 
 // Shift a YYYY-MM-DD date by n days (UTC), used to widen the existing-transactions
@@ -34,7 +40,7 @@ const Body = z.object({
 export async function reconcileRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.requireAuth);
 
-  app.post('/api/reconcile', async (req, reply) => {
+  app.post('/api/reconcile', { bodyLimit: RECONCILE_BODY_LIMIT }, async (req, reply) => {
     const uid = userId(req);
     const parsed = Body.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid input', issues: parsed.error.issues });

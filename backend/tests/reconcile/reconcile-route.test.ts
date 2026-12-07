@@ -1,12 +1,20 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import PDFDocument from 'pdfkit';
+import { randomBytes } from 'node:crypto';
 const RUN = !!process.env.RUN_DB_TESTS;
 
-// Build a minimal text-table PDF and return its base64.
-function makeStatementPdf(rows: Array<[string, string, string]>): Promise<string> {
+// Build a minimal text-table PDF and return its base64. `padBytes` adds an
+// unreferenced stream of random (incompressible) bytes, to reach a real-world
+// statement size without changing what the text layer reads.
+function makeStatementPdf(rows: Array<[string, string, string]>, padBytes = 0): Promise<string> {
   return new Promise((resolve) => {
     const doc = new PDFDocument({ margin: 40 });
+    if (padBytes > 0) {
+      const pad = doc.ref({});
+      pad.write(randomBytes(padBytes));
+      pad.end();
+    }
     const chunks: Buffer[] = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks).toString('base64')));
@@ -104,6 +112,30 @@ describe.skipIf(!RUN)('POST /api/reconcile', () => {
     expect(body.summary.missing).toBe(1);
     expect(typeof body.summaryText).toBe('string');
     expect(body.summaryText).toContain('missing');
+  });
+
+  it('a 5 MB PDF gets past the body limit and is read (T-199)', async () => {
+    const pdfBase64 = await makeStatementPdf([['15/01/2025', 'CB CARREFOUR', '-42,30']], 5 * 1024 * 1024);
+    expect(Buffer.from(pdfBase64, 'base64').byteLength).toBeGreaterThan(5 * 1024 * 1024);
+    const res = await app.inject({ method: 'POST', url: '/api/reconcile', headers: { cookie }, payload: { pdfBase64, accountId } });
+    // No template is saved, so reaching needs_template proves the body was
+    // accepted and the PDF's text layer was extracted.
+    expect(res.statusCode).toBe(422);
+    expect(res.json().code).toBe('needs_template');
+  });
+
+  it('a PDF over 10 MB gets the route\'s own 413, not the framework body-limit error', async () => {
+    const pdfBase64 = Buffer.alloc(10 * 1024 * 1024 + 1024).toString('base64');
+    const res = await app.inject({ method: 'POST', url: '/api/reconcile', headers: { cookie }, payload: { pdfBase64, accountId } });
+    expect(res.statusCode).toBe(413);
+    expect(res.json().error).toBe('PDF exceeds 10MB limit');
+  });
+
+  it('a body far past the PDF cap is still refused before parsing', async () => {
+    const pdfBase64 = 'A'.repeat(20 * 1024 * 1024);
+    const res = await app.inject({ method: 'POST', url: '/api/reconcile', headers: { cookie }, payload: { pdfBase64, accountId } });
+    expect(res.statusCode).toBe(413);
+    expect(res.json().error).not.toBe('PDF exceeds 10MB limit');
   });
 
   it('rejects an account the user does not own', async () => {

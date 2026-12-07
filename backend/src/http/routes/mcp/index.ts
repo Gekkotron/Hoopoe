@@ -6,6 +6,7 @@ import {
 } from '../../../domain/mcp/crypto.js';
 import { getMcpByUsername } from '../../../domain/mcp/store.js';
 import { buildOp, UnknownOpError } from './ops.js';
+import { base64Length, RECONCILE_BODY_LIMIT } from '../reconcile.js';
 
 const Envelope = z.object({
   user: z.string().min(1),
@@ -19,6 +20,12 @@ const Inner = z.object({
   ts: z.number(),
 });
 const SKEW_MS = 120_000;
+
+// reconcile_statement sends a PDF of up to 10 MB inside the encrypted
+// envelope: its args (base64 PDF) are encrypted, then base64'd again into
+// `ct`. Size the route for that, plus slack for the envelope's own fields.
+// The rate limit runs on onRequest, before the body is read.
+export const MCP_RPC_BODY_LIMIT = base64Length(RECONCILE_BODY_LIMIT + 16) + 64 * 1024;
 
 // Every authentication failure gets the same body: telling "unknown user /
 // MCP off" apart from "bad key" or "stale" let anyone list which usernames
@@ -48,7 +55,10 @@ export async function mcpRpcRoutes(app: FastifyInstance): Promise<void> {
   const firstUse = createReplayGuard(2 * SKEW_MS);
 
   // Public route — it performs its own crypto auth. Dedicated rate limit.
-  app.post('/api/mcp/rpc', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/api/mcp/rpc', {
+    bodyLimit: MCP_RPC_BODY_LIMIT,
+    config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+  }, async (req, reply) => {
     const env0 = Envelope.safeParse(req.body);
     if (!env0.success) return reply.code(400).send({ error: 'invalid envelope' });
     const { user, nonce, ct } = env0.data;

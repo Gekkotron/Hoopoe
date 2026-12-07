@@ -87,6 +87,36 @@ describe.skipIf(!RUN)('POST /api/mcp/rpc', () => {
     expect(decode(await call('list_categories', {})).status).toBe(200);
   });
 
+  it('reconcile_statement carries a 5 MB PDF through the envelope (T-199)', async () => {
+    const PDFDocument = (await import('pdfkit')).default;
+    const { randomBytes } = await import('node:crypto');
+    const pdfBase64 = await new Promise<string>((resolve) => {
+      const doc = new PDFDocument({ margin: 40 });
+      const pad = doc.ref({});
+      pad.write(randomBytes(5 * 1024 * 1024));
+      pad.end();
+      const chunks: Buffer[] = [];
+      doc.on('data', (c) => chunks.push(c));
+      doc.on('end', () => resolve(Buffer.concat(chunks).toString('base64')));
+      doc.fontSize(10).text('Date', 40, 200); doc.text('Libellé', 160, 200); doc.text('Montant', 460, 200);
+      doc.text('15/01/2025', 40, 220); doc.text('CB CARREFOUR', 160, 220); doc.text('-42,30', 460, 220);
+      doc.end();
+    });
+    const acc = await app.inject({
+      method: 'POST', url: '/api/accounts', headers: { cookie },
+      payload: { name: 'RPC-recon', type: 'courant', openingDate: '2025-01-01' },
+    });
+    const accountId = acc.json().account.id;
+
+    const res = await call('reconcile_statement', { pdfBase64, accountId });
+    expect(res.statusCode).toBe(200);
+    const out = decode(res);
+    // No template saved: needs_template means the PDF reached the reconcile
+    // route intact and its text layer was read.
+    expect(out.status).toBe(422);
+    expect(out.body.code).toBe('needs_template');
+  });
+
   it('unknown op → encrypted 400', async () => {
     expect(decode(await call('drop_tables', {})).status).toBe(400);
   });
