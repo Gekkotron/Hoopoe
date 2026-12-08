@@ -10,6 +10,7 @@ import { resolveCategoryColor } from '../../lib/categories';
 import { useAutoStartTour } from '../../hooks/useAutoStartTour';
 import { useTourAnchor } from '../../hooks/useTourAnchor';
 import { TourReplayIcon } from '../../components/TourReplayIcon';
+import { useToday } from '../../lib/useToday';
 
 // UTC-safe ISO day math — matches the backend and the demo handler.
 function addDaysIso(iso: string, days: number): string {
@@ -24,12 +25,6 @@ function daysBetween(a: string, b: string): number {
   const [ya, ma, da] = a.split('-').map(Number) as [number, number, number];
   const [yb, mb, dbn] = b.split('-').map(Number) as [number, number, number];
   return Math.round((Date.UTC(yb, mb - 1, dbn) - Date.UTC(ya, ma - 1, da)) / 86_400_000);
-}
-
-function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 // Localised French day header. Today/tomorrow get named labels; everything
@@ -67,7 +62,10 @@ export function UpcomingTab(): JSX.Element {
     return m;
   }, [catQ.data]);
 
-  const today = todayIso();
+  // The user's local day, reactive across midnight. A UTC day lags it
+  // just after local midnight in Europe/Paris, labelling today's series
+  // "Demain".
+  const today = useToday();
 
   const { lateRows, futureByDay } = useMemo(() => {
     const rows = (seriesQ.data?.recurring ?? []).filter((r) => r.status !== 'dismissed');

@@ -48,6 +48,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   backend logs.
 
 ### Fixed
+- **"Today" is your local day everywhere, not the UTC one.** Just after
+  local midnight (until 01:00 or 02:00 in Europe/Paris) several screens
+  still used yesterday's date: the budget report's default month and its
+  elapsed days, goal overdue counts, upcoming recurring payments ("Demain"
+  instead of "Aujourd'hui"), the Dashboard's complete-month windows and
+  insights, the envelope-exceeded notification's month, and the bank-sync
+  check that treats an expired consent as lapsed. They all key off the
+  local calendar day now.
 - **Deleting transactions now deletes their receipts from disk.** Deleting a
   transaction (one at a time or in bulk), undoing an import or restoring a
   JSON backup removed the attachment rows but left the files under

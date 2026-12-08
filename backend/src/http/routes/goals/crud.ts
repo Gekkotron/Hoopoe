@@ -4,6 +4,7 @@ import { db } from '../../../db/client.js';
 import { accounts, savingsGoals } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
 import { parseId, pgError } from '../../../lib/http.js';
+import { todayLocalIso } from '../../../lib/dates.js';
 import { CreateGoalBody, UpdateGoalBody } from './schemas.js';
 import { computeProjection } from './list.js';
 
@@ -45,8 +46,7 @@ async function hydrateGoal(uid: number, id: number) {
   `);
   const r = rows.rows[0];
   if (!r) return null;
-  const now = new Date();
-  const today = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+  const today = todayLocalIso();
   const proj = computeProjection({
     target: Number(r.target_amount),
     saved: Number(r.saved_amount),

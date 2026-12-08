@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
 import { userId } from '../../plugins/auth.js';
 import { ListQuery } from './schemas.js';
+import { todayLocalIso } from '../../../lib/dates.js';
 
 export interface GoalListRow {
   id: number;
@@ -61,10 +62,6 @@ export function computeProjection(opts: {
   return { rawPct, progressPct, perMonthNeeded: perMonth.toFixed(2), overdueDays: null };
 }
 
-function todayIso(): string {
-  const now = new Date();
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
-}
 
 export function registerList(app: FastifyInstance): void {
   app.get('/api/goals', async (req, reply) => {
@@ -113,7 +110,7 @@ export function registerList(app: FastifyInstance): void {
       ORDER BY g.closed_at NULLS FIRST, g.created_at ASC
     `);
 
-    const today = todayIso();
+    const today = todayLocalIso();
     const goals: GoalListRow[] = rows.rows.map((r) => {
       const target = Number(r.target_amount);
       const saved = Number(r.saved_amount);

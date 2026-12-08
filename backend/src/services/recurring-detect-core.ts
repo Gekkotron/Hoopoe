@@ -8,6 +8,7 @@
 // live driver).
 import { tokenize } from '../lib/label-similarity.js';
 import { addDays } from '../domain/transfers/matching.js';
+import { toLocalIso } from '../lib/dates.js';
 
 // Detection knobs. Kept module-scoped so callers can't drift them
 // silently — tune here, not at the callsite.
@@ -37,8 +38,9 @@ export interface DetectedSeries {
   memberIds: number[];
 }
 
+// The LOCAL calendar day of `now` (transactions.date is a local day).
 export function todayIso(now: Date): string {
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+  return toLocalIso(now);
 }
 
 function isoDaysBetween(a: string, b: string): number {
