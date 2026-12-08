@@ -39,4 +39,22 @@ describe('aggregateTimeseriesByBucket', () => {
     expect(out[0]!.total).toBe('100.00');
     expect(out[0]!.unmapped).toEqual(['GBP']);
   });
+
+  it('sums each bucket exactly before rounding (no float drift)', () => {
+    const points = [
+      { currency: 'USD', bucket: '2026-01-01', cumulative: '20.45' },
+      { currency: 'USD', bucket: '2026-01-01', cumulative: '0.10' },
+      { currency: 'EUR', bucket: '2026-02-01', cumulative: '0.1' },
+      { currency: 'EUR', bucket: '2026-02-01', cumulative: '0.2' },
+    ];
+    const rates = [{ fromCcy: 'USD', toCcy: 'EUR', effectiveFrom: '2026-01-01', rate: '0.1' }];
+    const out = aggregateTimeseriesByBucket(points, 'EUR', rates);
+    expect(out.map((p) => p.total)).toEqual(['2.06', '0.30']);
+  });
+
+  it('rounds negative halves away from zero', () => {
+    const points = [{ currency: 'USD', bucket: '2026-01-01', cumulative: '-2.23' }];
+    const rates = [{ fromCcy: 'USD', toCcy: 'EUR', effectiveFrom: '2026-01-01', rate: '0.5' }];
+    expect(aggregateTimeseriesByBucket(points, 'EUR', rates)[0]!.total).toBe('-1.12');
+  });
 });
