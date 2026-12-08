@@ -1,11 +1,10 @@
-import { resolveRate } from './resolve-rate.js';
+import { convertedUnits, resolveRateText, toCentsTotal } from './resolve-rate.js';
+import { formatCents } from '../../lib/decimal-cents.js';
 import type { FxRate, ConsolidatedTotals } from './types.js';
 
-// Half-up rounding to 2 decimals via a scaled integer round.
-function quantize2(n: number): string {
-  return (Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2);
-}
-
+// Integer maths end to end: each amount is read as integer cents and
+// multiplied by the exact fixed-point rate, the sums stay exact, and each
+// total is rounded once (half away from zero) to cents at the end.
 export function consolidate<K extends string>(
   rows: Array<{ currency: string } & Record<K, string>>,
   display: string,
@@ -13,22 +12,22 @@ export function consolidate<K extends string>(
   at: string,
   keys: readonly K[],
 ): ConsolidatedTotals<K> {
-  const running = Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+  const running = Object.fromEntries(keys.map((k) => [k, 0n])) as Record<K, bigint>;
   const unmapped: Array<{ currency: string } & Record<K, string>> = [];
 
   for (const row of rows) {
-    const rate = resolveRate(rates, row.currency, display, at);
+    const rate = resolveRateText(rates, row.currency, display, at);
     if (rate === null) {
       unmapped.push(row);
       continue;
     }
     for (const k of keys) {
-      running[k] += Number(row[k]) * rate;
+      running[k] += convertedUnits(row[k], rate);
     }
   }
 
   const totals = Object.fromEntries(
-    keys.map((k) => [k, quantize2(running[k])]),
+    keys.map((k) => [k, formatCents(toCentsTotal(running[k]))]),
   ) as Record<K, string>;
 
   return { display, totals, unmapped };
