@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { SplitEditor, type DraftSplit } from '../SplitEditor';
 import type { Category } from '../../../api/types';
 import { pinLocale } from '../../../test/i18n';
+import i18n from '../../../i18n';
 
 // SplitEditor renders French strings by default (the app's current UI
 // language). Preload the 'transactions' namespace for both locales so
@@ -96,5 +97,18 @@ describe('SplitEditor', () => {
     renderEditor({ disabled: true });
     expect(screen.getByText(/virement interne/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ventiler cette transaction/ })).not.toBeInTheDocument();
+  });
+
+  it('renders the remainder in English with no French', async () => {
+    await i18n.changeLanguage('en');
+    const { container } = renderEditor({
+      initial: [
+        { id: 1, transactionId: 1, categoryId: 10, amount: '-40.00', memo: null },
+        { id: 2, transactionId: 1, categoryId: 11, amount: '-60.00', memo: null },
+      ],
+    });
+    expect(screen.getByText(/Remaining to split/)).toBeInTheDocument();
+    expect(container.textContent).toContain('€0.00');
+    expect(container.textContent).not.toMatch(/Reste à ventiler|Ventiler|,00/);
   });
 });

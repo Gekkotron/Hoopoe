@@ -1,4 +1,5 @@
 import { useMemo, type JSX } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type {
@@ -23,6 +24,7 @@ interface UpdatePatch {
 }
 
 export function DetectedTab(): JSX.Element {
+  const { t } = useTranslation('recurring');
   const qc = useQueryClient();
 
   const seriesQ = useQuery({
@@ -93,8 +95,8 @@ export function DetectedTab(): JSX.Element {
   if (rows.length === 0) {
     return (
       <EmptyState
-        title="Aucune série récurrente détectée pour l'instant."
-        hint="Hoopoe repère automatiquement les prélèvements réguliers après chaque import. Lancez une détection manuelle si vous avez déjà des transactions."
+        title={t('detected.emptyTitle')}
+        hint={t('detected.emptyHint')}
         action={
           <button
             type="button"
@@ -102,7 +104,7 @@ export function DetectedTab(): JSX.Element {
             onClick={() => regenerate.mutate()}
             disabled={regenerate.isPending}
           >
-            {regenerate.isPending ? 'Détection…' : 'Régénérer la détection'}
+            {regenerate.isPending ? t('detected.detecting') : t('detected.regenerateDetection')}
           </button>
         }
       />
@@ -118,7 +120,7 @@ export function DetectedTab(): JSX.Element {
       </div>
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-400 max-w-2xl">
-          Séries récurrentes détectées dans vos transactions des 12 derniers mois. Confirmez celles qui correspondent à un vrai abonnement, ignorez le reste.
+          {t('detected.intro')}
         </p>
         <button
           type="button"
@@ -126,7 +128,7 @@ export function DetectedTab(): JSX.Element {
           onClick={() => regenerate.mutate()}
           disabled={regenerate.isPending}
         >
-          {regenerate.isPending ? 'Détection…' : 'Régénérer'}
+          {regenerate.isPending ? t('detected.detecting') : t('detected.regenerate')}
         </button>
       </div>
 
@@ -147,10 +149,10 @@ export function DetectedTab(): JSX.Element {
                 <span className="h-2.5 w-2.5 rounded-full border border-ink-700 bg-ink-800 shrink-0" aria-hidden />
               )}
               <span className="display text-base text-ink-100">
-                {cat ? cat.name : 'Sans catégorie'}
+                {cat ? cat.name : t('detected.uncategorized')}
               </span>
               <span className="text-xs text-ink-500 ml-auto">
-                Équivalent mensuel :{' '}
+                {t('detected.monthlyEquivalent')}{' '}
                 <span className={amountSignClass(total)}>{formatAmount(total)}</span>
               </span>
             </header>
@@ -167,19 +169,19 @@ export function DetectedTab(): JSX.Element {
         <section className="surface-soft p-4">
           <details>
             <summary className="cursor-pointer text-sm text-ink-400">
-              {dismissed.length} série{dismissed.length > 1 ? 's' : ''} ignorée{dismissed.length > 1 ? 's' : ''}
+              {t('detected.dismissedCount', { count: dismissed.length })}
             </summary>
             <ul className="flex flex-col gap-1 mt-3">
               {dismissed.map((row) => (
                 <li key={row.id} className="flex items-center gap-3 text-sm text-ink-500">
                   <span className="truncate flex-1">{row.label}</span>
-                  <span className="text-xs text-ink-600">{cadenceLabel(row.cadenceDays)}</span>
+                  <span className="text-xs text-ink-600">{cadenceLabel(row.cadenceDays, t)}</span>
                   <button
                     type="button"
                     className="text-xs text-sage-300 hover:text-sage-200 underline-offset-2 hover:underline"
                     onClick={() => update.mutate({ id: row.id, patch: { status: 'detected' } })}
                   >
-                    Annuler
+                    {t('detected.undo')}
                   </button>
                 </li>
               ))}

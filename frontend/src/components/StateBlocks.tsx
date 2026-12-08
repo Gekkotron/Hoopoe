@@ -100,19 +100,19 @@ export function DemoUnavailableState({
   hint,
   variant = 'card',
 }: DemoUnavailableStateProps): JSX.Element {
+  const { t } = useTranslation('common');
   const wrap =
     variant === 'card'
       ? 'surface-soft flex flex-col items-center justify-center gap-3 px-6 py-10 text-center'
       : 'flex flex-col items-center justify-center gap-2 px-4 py-6 text-center';
   return (
     <div className={wrap}>
-      <div className="text-xs uppercase tracking-[0.2em] text-sage-300/80">Démo</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-sage-300/80">{t('demo.badge')}</div>
       <div className="display text-lg text-ink-100">
-        {title ?? 'Non disponible dans la démo'}
+        {title ?? t('demo.unavailableTitle')}
       </div>
       <div className="text-sm text-ink-400 max-w-md">
-        {hint ??
-          "Cette section a besoin du back-end Hoopoe pour fonctionner. Installez Hoopoe localement pour l'utiliser."}
+        {hint ?? t('demo.sectionHint')}
       </div>
       <a
         href="https://gekkotron.github.io/Hoopoe/docs/users/getting-started"
@@ -120,7 +120,7 @@ export function DemoUnavailableState({
         target="_blank"
         rel="noopener noreferrer"
       >
-        Comment installer
+        {t('demo.howToInstall')}
       </a>
     </div>
   );

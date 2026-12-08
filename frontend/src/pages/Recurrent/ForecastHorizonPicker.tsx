@@ -1,5 +1,6 @@
 import { HORIZONS, type Horizon } from './forecast-lib';
 import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function ForecastHorizonPicker({
   value,
@@ -8,6 +9,7 @@ export function ForecastHorizonPicker({
   value: Horizon;
   onChange: (v: Horizon) => void;
 }): JSX.Element {
+  const { t } = useTranslation('recurring');
   return (
     <div className="flex items-center gap-1 rounded-lg border border-ink-800/70 p-0.5 text-xs">
       {HORIZONS.map((h) => (
@@ -19,7 +21,7 @@ export function ForecastHorizonPicker({
             value === h ? 'bg-ink-800 text-ink-50' : 'text-ink-400 hover:text-ink-100'
           }`}
         >
-          J+{h}
+          {t('forecast.horizon', { days: h })}
         </button>
       ))}
     </div>

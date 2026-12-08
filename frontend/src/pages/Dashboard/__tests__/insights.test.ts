@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import i18next from 'i18next';
 import { buildInsights, monthLabel, priceCreepInsight } from '../insights';
+import { signedPct } from '../insight-builders';
+import i18n from '../../../i18n';
 import type { Category, CategoryReportRow, BudgetReportRow, RecurringSeries } from '../../../api/types';
 import frDashboard from '../../../locales/fr/dashboard.json';
 import { pinLocale } from '../../../test/i18n';
@@ -330,5 +332,17 @@ describe('priceCreepInsight', () => {
     expect(insight!.detail).toContain('Netflix');
     expect(insight!.detail).toContain('+30');
     expect(insight!.to).toBe('/recurring/detected');
+  });
+});
+
+describe('signedPct locale', () => {
+  it('uses a comma and spaced percent in French', () => {
+    expect(signedPct(18)).toBe('+18,0 %');
+    expect(signedPct(-3.5)).toBe('-3,5 %');
+  });
+  it('uses a dot and tight percent in English', async () => {
+    await i18n.changeLanguage('en');
+    expect(signedPct(18)).toBe('+18.0%');
+    expect(signedPct(-3.5)).toBe('-3.5%');
   });
 });

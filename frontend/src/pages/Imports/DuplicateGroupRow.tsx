@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Account } from '../../api/types';
 import { getAccountName } from '../../lib/accounts';
+import { formatAmount } from '../../lib/format';
 import type { JSX } from 'react';
 
 interface DupTx {
@@ -46,7 +47,7 @@ export function DuplicateGroupRow({
       <td className="px-4 py-2.5 text-ink-300">{getAccountName(accounts, g.accountId)}</td>
       <td className="px-4 py-2.5 text-ink-300 font-mono text-xs whitespace-nowrap">{g.date}</td>
       <td className="px-4 py-2.5 text-right font-mono text-ink-100">
-        {Number(g.amount).toFixed(2).replace('.', ',')} €
+        {formatAmount(g.amount, accounts.find((a) => a.id === g.accountId)?.currency ?? 'EUR')}
       </td>
       <td className="px-4 py-2.5">
         <ul className="space-y-1">

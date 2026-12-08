@@ -28,4 +28,11 @@ describe('i18n smoke', () => {
     await i18n.changeLanguage('fr');
     expect(i18n.t('save', { ns: 'common' })).toBe('Enregistrer');
   });
+
+  it('keeps <html lang> in step with the active language', async () => {
+    await i18n.changeLanguage('en');
+    expect(document.documentElement.lang).toBe('en');
+    await i18n.changeLanguage('fr');
+    expect(document.documentElement.lang).toBe('fr');
+  });
 });

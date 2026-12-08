@@ -14,12 +14,14 @@ import { Brand } from './Brand';
 import { UserCard } from './UserCard';
 import { SiteFooter } from './SiteFooter';
 import { NotificationBell } from '../NotificationBell';
+import { useSyncSettingsLanguage } from '../../lib/useSyncSettingsLanguage';
 
 export function Layout({ user }: { user: User }) {
   const { t } = useTranslation(['layout', 'common']);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useSyncSettingsLanguage();
 
   const logout = useMutation({
     mutationFn: () => api<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),

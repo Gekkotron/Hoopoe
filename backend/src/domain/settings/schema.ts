@@ -118,6 +118,7 @@ export const SettingsSchema = z
     displayCurrency: z
       .union([z.string().regex(/^[A-Z]{3}$/), z.null()])
       .optional(),
+    language: z.union([z.enum(['en', 'fr']), z.null()]).optional(),
     // Dedup via the transform so a stored blob with repeats (never written
     // by the UI, but cheap defense) can't produce an off-by-one checkbox
     // state. Max cap matches the fixed enum length.
@@ -215,6 +216,7 @@ export type FullSettings = {
   bankSyncHour: number;
   backupHour: number;
   displayCurrency: string | null;
+  language: 'en' | 'fr' | null;
   dashboardHiddenSections: DashboardSectionId[];
   notifications: {
     enabled: boolean;

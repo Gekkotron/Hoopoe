@@ -1,7 +1,10 @@
 import i18n from '../i18n';
 
-function currentLocale(): string {
-  return i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
+// Intl locale for a UI language: English → en-US, every other supported
+// language → fr-FR. Defaults to the active i18n language; pass one
+// explicitly when a caller already holds it (a hook's i18n.language).
+export function currentLocale(language: string | undefined = i18n.language): string {
+  return language?.startsWith('en') ? 'en-US' : 'fr-FR';
 }
 
 // English is month-first (MM/DD/YYYY); every other supported UI language is

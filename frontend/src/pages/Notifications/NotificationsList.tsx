@@ -3,6 +3,7 @@ import type { Notification } from '../../../../shared/api-contracts.js';
 import { NotificationRow } from './NotificationRow';
 import { toLocalIso } from '../../lib/dates';
 import type { JSX } from 'react';
+import { currentLocale } from '../../lib/format';
 
 // Groups notifications by LOCAL calendar day. createdAt is a UTC timestamp
 // ("…Z"); slicing its 10 leading chars keys by the UTC date instead, which
@@ -45,7 +46,7 @@ export function NotificationsList({
   onDelete: (id: number) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation('notifications');
-  const locale = i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
   const groups = groupByDay(items);
 
   return (

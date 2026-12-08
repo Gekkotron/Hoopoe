@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Category, CategoryReportRow, BudgetReportRow, RecurringSeries } from '../../api/types';
-import { formatAmount } from '../../lib/format';
+import { formatAmount, currentLocale } from '../../lib/format';
 import type { Insight, InsightLang } from './insight-types';
 import {
   spendDeltaInsight,
@@ -46,7 +46,7 @@ const TOP_N = 4;
 export function monthLabel(key: string, lang: InsightLang = 'fr'): string {
   const [year, month] = key.split('-');
   const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
-  return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'fr-FR', {
+  return new Intl.DateTimeFormat(currentLocale(lang), {
     month: 'long', timeZone: 'UTC',
   }).format(date);
 }
