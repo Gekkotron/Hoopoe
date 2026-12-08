@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
+import { createReadStream } from 'node:fs';
 import { z } from 'zod';
 import { userId } from '../../plugins/auth.js';
 import {
-  buildAttachmentsArchive,
-  archiveToGzippedJson,
+  ArchiveTooLargeError,
   parseGzippedJsonToArchive,
   restoreAttachmentsArchive,
+  sealAttachmentsArchive,
 } from '../../../domain/backup/attachments-archive.js';
-import { BackupDecryptError, decryptBytes, encryptBytes } from './crypto.js';
+import { BackupDecryptError, decryptBytes } from './crypto.js';
 
 const ARCHIVE_MAX_BYTES = 500 * 1024 * 1024;
 
@@ -40,22 +41,29 @@ export function isAttachmentArchiveFilename(name: string): boolean {
 const ExportBody = z.object({ passphrase: z.string().min(8).max(1024) });
 
 export function registerAttachmentsArchiveRoutes(app: FastifyInstance): void {
-  // POST /api/backup/export-attachments — build the archive, gzip, encrypt,
-  // stream the raw binary back. Same passphrase floor as the JSON export.
+  // POST /api/backup/export-attachments — seal the archive into a temp file
+  // (streamed: see sealAttachmentsArchive), then stream that file back. Same
+  // passphrase floor as the JSON export. The temp file goes once the
+  // response stream closes, whether it finished or the client went away.
   app.post('/api/backup/export-attachments', async (req, reply) => {
     const parsed = ExportBody.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid input', issues: parsed.error.issues });
     }
-    const archive = await buildAttachmentsArchive(userId(req));
-    const gzipped = archiveToGzippedJson(archive);
-    const envelope = encryptBytes(gzipped, parsed.data.passphrase);
+    const sealed = await sealAttachmentsArchive(userId(req), parsed.data.passphrase);
+    if (sealed.missing > 0) {
+      req.log.warn({ missing: sealed.missing }, 'attachments export: skipped files missing on disk');
+    }
+    const body = createReadStream(sealed.path);
+    body.once('close', () => {
+      sealed.dispose().catch((err) => req.log.warn({ err }, 'attachments export: temp cleanup failed'));
+    });
 
     reply
       .header('Content-Type', 'application/octet-stream')
       .header('Content-Disposition', `attachment; filename="${attachmentArchiveFilename(new Date())}"`)
-      .header('Content-Length', String(envelope.length));
-    return reply.send(envelope);
+      .header('Content-Length', String(sealed.sizeBytes));
+    return reply.send(body);
   });
 
   // POST /api/backup/import-attachments — accepts multipart { passphrase, file }.
@@ -105,7 +113,10 @@ export function registerAttachmentsArchiveRoutes(app: FastifyInstance): void {
     let archive;
     try {
       archive = parseGzippedJsonToArchive(gzipped);
-    } catch {
+    } catch (err) {
+      if (err instanceof ArchiveTooLargeError) {
+        return reply.code(413).send({ error: 'archive is too large once decompressed' });
+      }
       return reply.code(400).send({ error: 'archive contents are not a valid attachments archive' });
     }
 

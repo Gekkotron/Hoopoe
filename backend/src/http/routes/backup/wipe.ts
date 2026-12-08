@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { db } from '../../../db/client.js';
+import { attachmentPathsOf } from '../../../domain/attachments/orphans.js';
 import {
   accounts,
   accountValuations,
@@ -61,6 +62,9 @@ export type WipeSnapshot = {
   // TRUNCATE path empties the table, and the row also holds columns the dump
   // never carries (MCP key, dismissed tips): the restore re-inserts them.
   userSettingsRow: typeof userSettings.$inferSelect | null;
+  // Stored paths of the attachments the wipe drops. The caller unlinks the
+  // files once its transaction commits (see domain/attachments/orphans.ts).
+  attachmentPaths: string[];
 };
 
 async function snapshotBankLinks(tx: Tx, uid: number): Promise<BankLinkSnapshot[]> {
@@ -134,7 +138,8 @@ export async function wipeUserData(
     const [row] = await tx.select().from(userSettings).where(eq(userSettings.userId, uid));
     userSettingsRow = row ?? null;
   }
-  const snapshot: WipeSnapshot = { bankLinks, userSettingsRow };
+  const attachmentPaths = await attachmentPathsOf(tx, uid, undefined);
+  const snapshot: WipeSnapshot = { bankLinks, userSettingsRow, attachmentPaths };
   const [userCount] = await tx.select({ n: sql<number>`count(*)::int` }).from(users);
   if ((userCount?.n ?? 0) === 1) {
     // Fixed identifiers only (never user input), so sql.raw is safe here.
@@ -167,10 +172,9 @@ export async function wipeUserData(
 
   // Wipe only THIS user's rows, in reverse dependency order.
   // Splits and attachments both cascade-delete when the parent transactions
-  // go, but we drop them explicitly to keep the ordering readable. Orphan
-  // attachment files on disk (DATA_DIR/attachments/<user_id>/…) are NOT
-  // cleaned up here — the on-disk sweep is out of scope for the wipe path;
-  // see backup/schema.ts for the deferred-attachments rationale.
+  // go, but we drop them explicitly to keep the ordering readable. Their
+  // files on disk are unlinked by the caller after commit, from the
+  // snapshot's attachmentPaths.
   // Savings goals: events cascade via goal_id, but delete explicitly to keep
   // ordering readable and to match the transaction_attachments precedent.
   // TOTP secret + recovery codes: 2FA is per-device, so a restore into

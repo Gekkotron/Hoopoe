@@ -158,6 +158,24 @@ d('notification triggers', () => {
     expect(balance).toBe(0);
   });
 
+  it('computeCurrentBalance adds the opening balance and transactions in integer cents', async () => {
+    const uid = await seedUser();
+    const accountId = await seedAccount(uid, { openingBalance: '0.10' });
+    await db.insert(transactions).values({
+      userId: uid,
+      accountId,
+      date: '2025-06-01',
+      amount: '0.20',
+      rawLabel: 'cents check',
+      normalizedLabel: 'cents check',
+      dedupKey: `cents-check-${accountId}`,
+    });
+
+    // Float maths gives 0.30000000000000004 here, and that value would end
+    // up in the account_low notification payload.
+    expect(await computeCurrentBalance(uid, accountId)).toBe(0.3);
+  });
+
   it('rejects a transaction posted against another user\'s account (IDOR)', async () => {
     const app = await buildApp();
     const { cookie: cookieA } = await seedUserAndCookie(app);

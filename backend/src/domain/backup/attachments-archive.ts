@@ -1,8 +1,14 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { readFile } from 'node:fs/promises';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { constants as bufferConstants } from 'node:buffer';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createGzip, gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
+import { encryptStreamToFile } from '../../http/routes/backup/crypto.js';
 import { upgradeLegacyDedupKey } from '../imports/dedup.js';
 import {
   accounts,
@@ -53,9 +59,24 @@ export const AttachmentsArchiveSchema = z.object({
 
 export type AttachmentsArchive = z.infer<typeof AttachmentsArchiveSchema>;
 
-// Build the archive struct from the caller's on-disk + DB state. Reads each
-// file's bytes off disk; the caller downstream gzip+encrypts the JSON.
-export async function buildAttachmentsArchive(uid: number): Promise<AttachmentsArchive> {
+// Seal the caller's attachments into an archive file without holding the
+// library in memory: one attachment is read at a time, serialized as the v1
+// JSON above, then gzipped and encrypted chunk by chunk into a temp file.
+// A row whose file is missing on disk (or a reservation row that never got
+// one) is left out and counted under `missing` instead of failing the whole
+// export. The caller sends or uploads the file, then calls dispose().
+export interface SealedAttachmentsArchive {
+  path: string;
+  sizeBytes: number;
+  included: number;
+  missing: number;
+  dispose(): Promise<void>;
+}
+
+export async function sealAttachmentsArchive(
+  uid: number,
+  passphrase: string,
+): Promise<SealedAttachmentsArchive> {
   const rows = await db
     .select({
       account: accounts.name,
@@ -72,26 +93,72 @@ export async function buildAttachmentsArchive(uid: number): Promise<AttachmentsA
     .where(eq(transactionAttachments.userId, uid))
     .orderBy(asc(transactionAttachments.id));
 
-  const entries = await Promise.all(
-    rows.map(async (r) => {
-      const bytes = await readFile(absPathFor(r.storedPath));
-      return {
-        account: r.account,
-        dedupKey: r.dedupKey,
-        filename: r.filename,
-        mime: r.mime,
-        sizeBytes: r.sizeBytes,
-        createdAt: r.createdAt.toISOString(),
-        bytesBase64: bytes.toString('base64'),
-      };
-    }),
-  );
+  const dir = await mkdtemp(join(tmpdir(), 'hoopoe-attachments-'));
+  const dispose = () => rm(dir, { recursive: true, force: true });
+  const path = join(dir, 'archive.bin');
+  const counts = { included: 0, missing: 0 };
+  let sizeBytes = 0;
+  try {
+    await pipeline(
+      Readable.from(archiveJsonChunks(rows, counts)),
+      createGzip(),
+      async (gzipped: AsyncIterable<Buffer>) => {
+        sizeBytes = await encryptStreamToFile(gzipped, passphrase, path);
+      },
+    );
+  } catch (err) {
+    await dispose();
+    throw err;
+  }
+  return { path, sizeBytes, ...counts, dispose };
+}
 
-  return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    attachments: entries,
-  };
+type ArchiveRow = {
+  account: string;
+  dedupKey: string;
+  filename: string;
+  mime: string;
+  sizeBytes: number;
+  storedPath: string;
+  createdAt: Date;
+};
+
+// Emits exactly what JSON.stringify(archive) would, one entry at a time.
+async function* archiveJsonChunks(
+  rows: ArchiveRow[],
+  counts: { included: number; missing: number },
+): AsyncGenerator<Buffer> {
+  const exportedAt = new Date().toISOString();
+  yield Buffer.from(`{"version":1,"exportedAt":${JSON.stringify(exportedAt)},"attachments":[`);
+  for (const r of rows) {
+    const bytes = await readStoredFile(r.storedPath);
+    if (bytes === null) {
+      counts.missing++;
+      continue;
+    }
+    const entry: z.infer<typeof ArchivedAttachmentSchema> = {
+      account: r.account,
+      dedupKey: r.dedupKey,
+      filename: r.filename,
+      mime: r.mime,
+      sizeBytes: r.sizeBytes,
+      createdAt: r.createdAt.toISOString(),
+      bytesBase64: bytes.toString('base64'),
+    };
+    yield Buffer.from((counts.included > 0 ? ',' : '') + JSON.stringify(entry));
+    counts.included++;
+  }
+  yield Buffer.from(']}');
+}
+
+async function readStoredFile(storedPath: string): Promise<Buffer | null> {
+  if (storedPath === '') return null;
+  try {
+    return await readFile(absPathFor(storedPath));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return null;
+    throw err;
+  }
 }
 
 // Restore an archive into the caller's user scope. REPLACE semantics matching
@@ -198,14 +265,33 @@ export async function restoreAttachmentsArchive(
   return { restored, skipped };
 }
 
-// Wire helpers: JSON → gzip → Buffer, and back. Kept alongside the archive
-// so callers see the two ends of the pipeline together.
-export function archiveToGzippedJson(archive: AttachmentsArchive): Buffer {
-  return gzipSync(Buffer.from(JSON.stringify(archive), 'utf8'));
+// Import side: the archive is gunzipped and parsed in memory, so the inflated
+// size is capped (a small upload can inflate to gigabytes). The cap stays
+// under V8's largest string, past which toString() would throw anyway.
+export const ARCHIVE_MAX_DECOMPRESSED_BYTES = Math.min(
+  512 * 1024 * 1024,
+  bufferConstants.MAX_STRING_LENGTH,
+);
+
+export class ArchiveTooLargeError extends Error {
+  constructor(readonly maxBytes: number) {
+    super(`attachments archive inflates past ${maxBytes} bytes`);
+    this.name = 'ArchiveTooLargeError';
+  }
 }
 
-export function parseGzippedJsonToArchive(gzipped: Buffer): AttachmentsArchive {
-  const json = gunzipSync(gzipped).toString('utf8');
-  const parsed = JSON.parse(json);
-  return AttachmentsArchiveSchema.parse(parsed);
+export function parseGzippedJsonToArchive(
+  gzipped: Buffer,
+  maxBytes: number = ARCHIVE_MAX_DECOMPRESSED_BYTES,
+): AttachmentsArchive {
+  let raw: Buffer;
+  try {
+    raw = gunzipSync(gzipped, { maxOutputLength: maxBytes });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ERR_BUFFER_TOO_LARGE') {
+      throw new ArchiveTooLargeError(maxBytes);
+    }
+    throw err;
+  }
+  return AttachmentsArchiveSchema.parse(JSON.parse(raw.toString('utf8')));
 }

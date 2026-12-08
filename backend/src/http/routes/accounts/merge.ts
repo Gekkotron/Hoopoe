@@ -82,21 +82,32 @@ export function registerMerge(app: FastifyInstance): void {
       // different accounts get different keys. Instead, match on content:
       // FITID (bank-provided globally-unique id) if both sides have one,
       // otherwise on (date, amount, normalized_label).
+      const collides = sql`
+        tgt.account_id = ${targetId}
+        AND (
+          (src.fitid IS NOT NULL AND tgt.fitid IS NOT NULL AND src.fitid = tgt.fitid)
+          OR (
+            src.date = tgt.date
+            AND src.amount = tgt.amount
+            AND src.normalized_label = tgt.normalized_label
+          )
+        )`;
+      // The dropped copy's receipts move to the surviving target copy (the
+      // lowest id when several match) rather than cascading away with it.
+      await tx.execute(sql`
+        UPDATE transaction_attachments ta
+           SET transaction_id = (
+             SELECT min(tgt.id) FROM transactions tgt WHERE ${collides}
+           )
+          FROM transactions src
+         WHERE ta.transaction_id = src.id
+           AND src.account_id = ${sourceId}
+           AND EXISTS (SELECT 1 FROM transactions tgt WHERE ${collides})
+      `);
       const dedupDropped = await tx.execute<{ id: number }>(sql`
         DELETE FROM transactions src
          WHERE src.account_id = ${sourceId}
-           AND EXISTS (
-             SELECT 1 FROM transactions tgt
-              WHERE tgt.account_id = ${targetId}
-                AND (
-                  (src.fitid IS NOT NULL AND tgt.fitid IS NOT NULL AND src.fitid = tgt.fitid)
-                  OR (
-                    src.date = tgt.date
-                    AND src.amount = tgt.amount
-                    AND src.normalized_label = tgt.normalized_label
-                  )
-                )
-           )
+           AND EXISTS (SELECT 1 FROM transactions tgt WHERE ${collides})
         RETURNING src.id
       `);
       const dedupCollisionsDropped = dedupDropped.rows.length;
