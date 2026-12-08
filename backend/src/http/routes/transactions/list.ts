@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
-import { transactions, accounts } from '../../../db/schema.js';
+import { transactions } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
 import { ListQuery } from './schemas.js';
 import { hydrateAttachmentCounts, hydrateSplits, parseId } from './helpers.js';
 import { buildListWhere } from './filters.js';
-import { computeRunningBalances } from './running-balance.js';
+import { runningBalancesFor } from './running-balance.js';
 
 export function registerList(app: FastifyInstance): void {
   app.get('/api/transactions', async (req, reply) => {
@@ -40,33 +40,15 @@ export function registerList(app: FastifyInstance): void {
     const total = countRows[0]?.total ?? 0;
 
     // Running balance: only computed when the view is scoped to one account
-    // (the only case the UI can display it). We accumulate over the account's
-    // history on the SAME basis as `currentBalance` (see accounts.ts /
-    // reports.ts): opening_balance + Σ amounts for transactions dated on or
-    // after the account's opening_date. Pagination-safe because we key by
-    // tx id, so filters and sort never distort a row's value.
-    let balanceById: Map<number, string> | null = null;
-    if (q.accountId) {
-      const [acct] = await db
-        .select({ openingBalance: accounts.openingBalance, openingDate: accounts.openingDate })
-        .from(accounts)
-        .where(and(eq(accounts.id, q.accountId), eq(accounts.userId, uid)));
-      if (acct) {
-        const history = await db
-          .select({ id: transactions.id, amount: transactions.amount })
-          .from(transactions)
-          .where(and(
-            eq(transactions.userId, uid),
-            eq(transactions.accountId, q.accountId),
-            gte(transactions.date, acct.openingDate),
-          ))
-          .orderBy(asc(transactions.date), asc(transactions.id));
-        balanceById = computeRunningBalances(history, acct.openingBalance);
-      }
-    }
+    // (the only case the UI can display it). Postgres accumulates the
+    // account's history with a window function and returns the page's rows
+    // only; see runningBalancesFor for the basis (same as currentBalance).
+    const balanceById = q.accountId
+      ? await runningBalancesFor(uid, q.accountId, rows.map((r) => r.id))
+      : null;
 
     const withBalance = balanceById
-      ? rows.map((r) => ({ ...r, runningBalance: balanceById!.get(r.id) }))
+      ? rows.map((r) => ({ ...r, runningBalance: balanceById.get(r.id) }))
       : rows;
 
     const hydrated = await hydrateSplits(withBalance);
