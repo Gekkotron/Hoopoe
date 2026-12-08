@@ -68,6 +68,66 @@ export function dedupKeyCandidates(t: DedupInput, max: number): string[] {
   return Array.from({ length: max }, (_, i) => hashKey(legacy, i + 1));
 }
 
+// A stored row, as the account merge re-keys it.
+export interface RekeyRow {
+  id: number;
+  date: string;
+  amount: string;
+  normalizedLabel: string;
+  fitid: string | null;
+  dedupKey: string;
+}
+
+// Highest occurrence searched when recovering a row's #n from its stored key.
+// Same bound as manual "add anyway" (transactions/create.ts).
+const MAX_RECOVERED_OCCURRENCE = 100;
+
+// New dedup keys for rows moving from one account to another (account
+// merge). A `hash2:` key hashes the account id, so a moved row would keep
+// its source identity and a re-import into the target would duplicate it.
+//
+// Each row keeps its occurrence #n, recovered by matching its stored key
+// against the source-account candidates. A row edited since import no
+// longer matches its own fields: it is keyed from its current fields at
+// the first free occurrence, after every recovered row has its slot. A key
+// already in `taken` (the target's rows) is bumped to the next free #n.
+// `fitid:` keys do not depend on the account and are left alone.
+//
+// Returns id -> new key, only for the rows whose key changes.
+export function rekeyForAccount(
+  rows: readonly RekeyRow[],
+  fromAccountId: number,
+  toAccountId: number,
+  taken: ReadonlySet<string>,
+): Map<number, string> {
+  const used = new Set(taken);
+  const recovered: Array<{ row: RekeyRow; n: number }> = [];
+  const unrecovered: RekeyRow[] = [];
+  for (const row of rows) {
+    if (row.dedupKey.startsWith('fitid:')) continue;
+    const legacy = legacyHex({ ...row, accountId: fromAccountId });
+    let n = 0;
+    for (let i = 1; i <= MAX_RECOVERED_OCCURRENCE; i++) {
+      if (hashKey(legacy, i) === row.dedupKey) { n = i; break; }
+    }
+    if (n > 0) recovered.push({ row, n });
+    else unrecovered.push(row);
+  }
+
+  const out = new Map<number, string>();
+  const assign = (row: RekeyRow, from: number) => {
+    const legacy = legacyHex({ ...row, accountId: toAccountId });
+    let n = from;
+    let key = hashKey(legacy, n);
+    while (used.has(key)) key = hashKey(legacy, ++n);
+    used.add(key);
+    out.set(row.id, key);
+  };
+  for (const { row, n } of recovered) assign(row, n);
+  for (const row of unrecovered) assign(row, 1);
+  return out;
+}
+
 // Upgrades a pre-2026-11 `hash:<sha1 hex>` key (old backups, attachment
 // archives) to the current scheme as occurrence #1. Same mapping as
 // migration 0050. Any other key is returned unchanged.

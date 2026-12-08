@@ -2,8 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
 import { accounts, transactions } from '../../../db/schema.js';
+import { rekeyForAccount } from '../../../domain/imports/dedup.js';
 import { userId } from '../../plugins/auth.js';
 import { MergeBody, SourceIdParam } from './schemas.js';
+
+// Rows per UPDATE ... FROM (VALUES ...) when writing the re-keyed rows:
+// 2 bind parameters each, well under Postgres's 65,535.
+const REKEY_CHUNK_SIZE = 1000;
 
 export function registerMerge(app: FastifyInstance): void {
   app.post('/api/accounts/:sourceId/merge', async (req, reply) => {
@@ -96,14 +101,49 @@ export function registerMerge(app: FastifyInstance): void {
       `);
       const dedupCollisionsDropped = dedupDropped.rows.length;
 
-      // Step C — move every remaining source transaction onto target.
+      // Step C — move every remaining source transaction onto target, with
+      // dedup keys recomputed for the target account. A `hash2:` key hashes
+      // the account id: a row keeping its source key would not dedup against
+      // a re-import of the same file (or statement) into the target.
+      const sourceRows = await tx
+        .select({
+          id: transactions.id, date: transactions.date, amount: transactions.amount,
+          normalizedLabel: transactions.normalizedLabel, fitid: transactions.fitid,
+          dedupKey: transactions.dedupKey,
+        })
+        .from(transactions)
+        .where(eq(transactions.accountId, sourceId))
+        .orderBy(transactions.id);
+      const targetKeys = await tx
+        .select({ k: transactions.dedupKey })
+        .from(transactions)
+        .where(eq(transactions.accountId, targetId));
+      const newKeys = [
+        ...rekeyForAccount(sourceRows, sourceId, targetId, new Set(targetKeys.map((r) => r.k))),
+      ];
+      for (let start = 0; start < newKeys.length; start += REKEY_CHUNK_SIZE) {
+        const values = sql.join(
+          newKeys
+            .slice(start, start + REKEY_CHUNK_SIZE)
+            .map(([id, key]) => sql`(${id}::integer, ${key}::text)`),
+          sql`, `,
+        );
+        await tx.execute(sql`
+          UPDATE transactions t
+             SET account_id = ${targetId}, dedup_key = v.key
+            FROM (VALUES ${values}) AS v(id, key)
+           WHERE t.id = v.id
+             AND t.account_id = ${sourceId}
+        `);
+      }
+      // Rows whose key does not depend on the account (`fitid:`).
       const moved = await tx.execute<{ id: number }>(sql`
         UPDATE transactions
            SET account_id = ${targetId}
          WHERE account_id = ${sourceId}
         RETURNING id
       `);
-      const transactionsMoved = moved.rows.length;
+      const transactionsMoved = newKeys.length + moved.rows.length;
 
       // Step D — collapse transfer groups now entirely on target.
       const doomed = await tx.execute<{ transfer_group_id: string }>(sql`
@@ -205,6 +245,20 @@ export function registerMerge(app: FastifyInstance): void {
       `);
       const draftsMoved = draftsRes.rows.length;
 
+      // bank_connection_accounts — the bank-sync mapping. No unique on
+      // account_id: several bank accounts may already feed one account.
+      // Left alone, the source's delete would SET NULL it and sync would
+      // skip the bank account as unmapped. Bank-sync rows carry `fitid:`
+      // keys, so the moved history still dedups the next sync's overlap.
+      const bankMappingsRes = await tx.execute<{ id: number }>(sql`
+        UPDATE bank_connection_accounts
+           SET account_id = ${targetId}
+         WHERE account_id = ${sourceId}
+           AND connection_id IN (SELECT id FROM bank_connections WHERE user_id = ${uid})
+        RETURNING id
+      `);
+      const bankMappingsMoved = bankMappingsRes.rows.length;
+
       // Step E-bis — savings_goals: unique (user_id, account_id, name).
       // Resolve name collisions on the target account by appending
       // ` (from <source name>)` — matches how the codebase handles
@@ -266,6 +320,7 @@ export function registerMerge(app: FastifyInstance): void {
         draftsMoved,
         goalsMoved,
         valuationsMoved,
+        bankMappingsMoved,
         openingBalanceAdded,
       };
     });

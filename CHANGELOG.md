@@ -48,6 +48,15 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   backend logs.
 
 ### Fixed
+- **Merging accounts keeps bank sync and duplicate detection working.**
+  A merge left the source's bank-sync link behind: once the source was
+  deleted the bank account showed as unmapped and stopped syncing. The
+  link now moves to the merged account. Moved transactions also kept
+  duplicate-detection keys tied to the deleted account, so re-importing a
+  statement already imported on the source, or adding one of its
+  transactions by hand, created duplicates. Their keys are now recomputed
+  for the merged account. A transaction whose date, amount or label was
+  edited after import is keyed from its current values.
 - **Statement reconciliation accepts PDFs up to 10 MB again.** The MCP
   `reconcile_statement` tool refused any PDF over about 580 KB with
   "Payload Too Large": the PDF travels base64-encoded inside JSON (and, from
