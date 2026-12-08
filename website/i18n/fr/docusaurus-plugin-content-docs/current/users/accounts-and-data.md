@@ -126,7 +126,12 @@ La fenêtre de fusion ne propose que des destinations de même devise.
 Elle déplace toutes les transactions de la source vers la cible,
 additionne le solde d'ouverture de la source à celui de la cible,
 repointe les points de contrôle et les motifs de nom de fichier,
-puis supprime la source. L'action est irréversible ; Hoopoe vous
+puis supprime la source. Si la source était liée à un compte de la
+synchronisation bancaire, la liaison passe sur la cible : la
+synchronisation continue sur le compte fusionné. Réimporter un
+relevé déjà importé sur la source n'ajoute aucun doublon sur la
+cible, sauf pour les transactions dont vous aviez modifié la date,
+le montant ou le libellé. L'action est irréversible ; Hoopoe vous
 avertit avant exécution.
 
 Les liens de virement interne entre la source et d'autres comptes

@@ -52,6 +52,15 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   history on every page. The balances themselves are unchanged.
 
 ### Fixed
+- **Merging accounts keeps bank sync and duplicate detection working.**
+  A merge left the source's bank-sync link behind: once the source was
+  deleted the bank account showed as unmapped and stopped syncing. The
+  link now moves to the merged account. Moved transactions also kept
+  duplicate-detection keys tied to the deleted account, so re-importing a
+  statement already imported on the source, or adding one of its
+  transactions by hand, created duplicates. Their keys are now recomputed
+  for the merged account. A transaction whose date, amount or label was
+  edited after import is keyed from its current values.
 - **Deleting transactions now deletes their receipts from disk.** Deleting a
   transaction (one at a time or in bulk), undoing an import or restoring a
   JSON backup removed the attachment rows but left the files under

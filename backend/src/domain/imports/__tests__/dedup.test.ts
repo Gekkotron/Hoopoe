@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
-  computeDedupKey, computeDedupKeys, dedupKeyCandidates, upgradeLegacyDedupKey, type DedupInput,
+  computeDedupKey, computeDedupKeys, dedupKeyCandidates, rekeyForAccount, upgradeLegacyDedupKey,
+  type DedupInput, type RekeyRow,
 } from '../dedup.js';
 
 const base: DedupInput = {
@@ -105,5 +106,55 @@ describe('upgradeLegacyDedupKey', () => {
 
   it.each(['fitid:ABC', 'hash2:abc', 'hash:not-hex', 'manual:1'])('leaves %s unchanged', (k) => {
     expect(upgradeLegacyDedupKey(k)).toBe(k);
+  });
+});
+
+describe('rekeyForAccount', () => {
+  const at = (accountId: number, n = 1, patch: Partial<DedupInput> = {}) =>
+    computeDedupKey({ ...base, ...patch, accountId }, n);
+  const row = (id: number, dedupKey: string, patch: Partial<RekeyRow> = {}): RekeyRow => ({
+    id, date: base.date, amount: base.amount, normalizedLabel: base.normalizedLabel,
+    fitid: null, dedupKey, ...patch,
+  });
+
+  it('re-hashes a row with the target account id', () => {
+    const keys = rekeyForAccount([row(10, at(1))], 1, 2, new Set());
+    expect(keys.get(10)).toBe(at(2));
+  });
+
+  it('keeps each row\'s occurrence number', () => {
+    const keys = rekeyForAccount([row(10, at(1, 1)), row(11, at(1, 2)), row(12, at(1, 3))], 1, 2, new Set());
+    expect([keys.get(10), keys.get(11), keys.get(12)]).toEqual([at(2, 1), at(2, 2), at(2, 3)]);
+  });
+
+  it('keeps a gap in the numbering (row #1 deleted, #2 left)', () => {
+    const keys = rekeyForAccount([row(11, at(1, 2))], 1, 2, new Set());
+    expect(keys.get(11)).toBe(at(2, 2));
+  });
+
+  it('leaves FITID keys alone (they do not depend on the account)', () => {
+    const keys = rekeyForAccount([row(10, 'fitid:ABC', { fitid: 'ABC' })], 1, 2, new Set());
+    expect(keys.has(10)).toBe(false);
+  });
+
+  it('bumps to the next free occurrence when the target already holds the key', () => {
+    const keys = rekeyForAccount([row(10, at(1, 1))], 1, 2, new Set([at(2, 1), at(2, 2)]));
+    expect(keys.get(10)).toBe(at(2, 3));
+  });
+
+  it('keys a row edited since import from its current fields, after the recovered rows', () => {
+    // Row 10 was imported as "-25.30" then edited to "-26.00": its stored key
+    // no longer matches its fields. Row 11 is an untouched "-26.00" #1.
+    const edited = row(10, at(1), { amount: '-26.00' });
+    const untouched = row(11, at(1, 1, { amount: '-26.00' }), { amount: '-26.00' });
+    const keys = rekeyForAccount([edited, untouched], 1, 2, new Set());
+    expect(keys.get(11)).toBe(at(2, 1, { amount: '-26.00' }));
+    expect(keys.get(10)).toBe(at(2, 2, { amount: '-26.00' }));
+  });
+
+  it('never hands out the same key twice', () => {
+    const rows = [row(1, 'manual:x'), row(2, 'manual:y'), row(3, at(1, 1))];
+    const keys = rekeyForAccount(rows, 1, 2, new Set());
+    expect(new Set(keys.values()).size).toBe(3);
   });
 });

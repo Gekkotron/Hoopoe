@@ -50,7 +50,7 @@ Bank / brokerage / cash accounts. Every route requires a session.
 | `GET`    | `/api/accounts/:id`              | Single row. |
 | `PUT`    | `/api/accounts/:id`              | Partial update of any subset of `{ name, type, currency, openingBalance, openingDate, lockYears }`. |
 | `DELETE` | `/api/accounts/:id`              | `409` if the account still has transactions (FK `ON DELETE RESTRICT`). |
-| `POST`   | `/api/accounts/:sourceId/merge`  | Merge `sourceId` into `targetId`. Body: `{ targetId }`. Moves transactions (deduping on FITID / date-amount-normalized-label), promotes account-level `lockYears` onto per-row overrides, collapses transfer groups now entirely on target, repoints side tables (filename patterns, checkpoints, budgets, imports, PDF templates, PDF drafts), bumps `target.openingBalance` by `source.openingBalance`, deletes the source. All in one transaction. |
+| `POST`   | `/api/accounts/:sourceId/merge`  | Merge `sourceId` into `targetId`. Body: `{ targetId }`. Moves transactions (deduping on FITID / date-amount-normalized-label) and recomputes their dedup keys for the target account, keeping each row's occurrence number, promotes account-level `lockYears` onto per-row overrides, collapses transfer groups now entirely on target, repoints side tables (filename patterns, checkpoints, budgets, imports, PDF templates, PDF drafts, savings goals, valuations, bank-sync mappings), bumps `target.openingBalance` by `source.openingBalance`, deletes the source. All in one transaction. |
 
 ### Balance checkpoints
 
