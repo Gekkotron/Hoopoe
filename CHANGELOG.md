@@ -48,6 +48,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   backend logs.
 
 ### Fixed
+- **Impossible dates are refused with a 400.** Transactions, balance
+  checkpoints, loans, goals, FX rates, accounts, envelope targets,
+  reconciliation, import edits and backup restores accepted any
+  `YYYY-MM-DD`, so `2026-13-45` or `2026-02-30` reached Postgres and came
+  back as a 500. Every date field now goes through one shared check and
+  answers 400 "must be a real calendar date".
 - **Statement reconciliation accepts PDFs up to 10 MB again.** The MCP
   `reconcile_statement` tool refused any PDF over about 580 KB with
   "Payload Too Large": the PDF travels base64-encoded inside JSON (and, from
@@ -104,6 +110,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   reference and label by the availability fields.
 
 ### Security
+- **Server errors no longer leak database details.** An unexpected error
+  (a failed SQL query, for example) used to reach the client with its raw
+  message, which can carry the SQL text, its parameters and table or
+  constraint names. The API now answers a plain `internal server error`
+  500 and writes the details to the backend log only.
 - **Pinned build supply chain.** Every GitHub Action in CI and the release
   workflow is pinned to a commit SHA (Dependabot keeps them current), the
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node

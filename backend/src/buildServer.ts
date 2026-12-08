@@ -5,11 +5,10 @@ import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import { registerStaticSpa } from './staticSpa.js';
-import { ZodError } from 'zod';
 import { env } from './env.js';
 import { pool, dbDriver } from './db/client.js';
 import { markDirty } from './db/snapshotScheduler.js';
-import { HttpError, pgError } from './lib/http.js';
+import { errorHandler } from './http/errorHandler.js';
 import { authPlugin } from './http/plugins/auth.js';
 import { isLoopbackHost } from './http/loopbackHost.js';
 import { LAUNCH_TOKEN_ENV, decideLaunchRequest } from './http/launchToken.js';
@@ -66,25 +65,9 @@ export async function build(opts?: { logger?: boolean | FastifyLoggerOptions }):
   // shares the nginx container's address (see env.ts TRUST_PROXY).
   const app = Fastify({ logger, trustProxy: env.TRUST_PROXY });
 
-  // Global error handler: bare `throw`s from route handlers land here instead
-  // of defaulting to a generic 500. Fastify's built-in validation errors and
-  // rate-limit responses still go through their own path — we only reshape
-  // the three unhandled categories that used to leak as "Internal Server Error".
-  app.setErrorHandler((err, req, reply) => {
-    if (err instanceof HttpError) {
-      return reply.code(err.status).send({ error: err.message, ...(err.extra ?? {}) });
-    }
-    if (err instanceof ZodError) {
-      return reply.code(400).send({ error: 'invalid input', issues: err.issues });
-    }
-    const pgCode = pgError(err)?.code;
-    if (pgCode === '23505') return reply.code(409).send({ error: 'conflict' });
-    if (pgCode === '23503') return reply.code(400).send({ error: 'foreign key violation' });
-    // Anything else with a validation payload / statusCode already set by
-    // Fastify (validation, rate limit, 404 through setNotFoundHandler) — fall
-    // through to Fastify's default rendering, which honors reply.statusCode.
-    reply.send(err);
-  });
+  // Global error handler (see http/errorHandler.ts): unknown errors answer a
+  // generic 500 and keep their details in the log.
+  app.setErrorHandler(errorHandler);
 
   // Docker's HEALTHCHECK probes this every 10 s: keep its per-request
   // access logs out of `docker compose logs` (errors still log at warn+).

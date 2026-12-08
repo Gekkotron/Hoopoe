@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 import { db } from '../../../db/client.js';
 import { envelopeCategorySettings } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
@@ -21,7 +22,7 @@ export function registerSettingsRoutes(app: FastifyInstance): void {
 
   const SettingsPutBody = z.object({
     targetAmount: signedDecimal.nullable().optional(),
-    targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    targetDate: realIsoDate.nullable().optional(),
     targetKind: z.enum(['save_by_date', 'monthly_recurring', 'save_up_to']).nullable().optional(),
     overspendPolicy: z.enum(['rollover_negative', 'reallocate_manual']).optional(),
   }).superRefine((data, ctx) => {
