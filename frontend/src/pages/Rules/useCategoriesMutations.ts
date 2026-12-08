@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { Category, CategoryKind } from '../../api/types';
 
 // Owns the three write-path mutations on the Categories page plus the
@@ -46,23 +47,15 @@ export function useCategoriesMutations() {
       if (context?.previous) qc.setQueryData(['categories'], context.previous);
       setError(err.message);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['categories'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-    },
+    // A kind or parent change re-buckets every transaction of the category.
+    onSettled: () => { void invalidateTransactionDerived(qc, ['categories']); },
   });
 
   const del = useMutation({
     mutationFn: (id: number) => api(`/api/categories/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['categories'] });
-      qc.invalidateQueries({ queryKey: ['rules'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      setDeleteError(null);
-    },
+    onSuccess: () => setDeleteError(null),
     onError: (err: ApiError) => setDeleteError(err.message),
+    onSettled: () => { void invalidateTransactionDerived(qc, ['categories', 'rules']); },
   });
 
   return { error, setError, deleteError, setDeleteError, create, updateCategory, del };

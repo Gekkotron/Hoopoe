@@ -5,6 +5,7 @@ import type { Account } from '../api/types';
 import { extendAccountHistory, type ExtendHistoryPreview } from '../api/accounts';
 import { errorMessage } from '../api/errorMessage';
 import { formatAmount, formatDate } from '../lib/format';
+import { invalidateTransactionDerived } from '../lib/invalidateTransactionDerived';
 import { ConfirmDialog } from './ConfirmDialog';
 
 /** Accounts holding transactions dated before their opening date: those
@@ -49,11 +50,7 @@ export function PreOpeningHistoryNotice({ accounts }: { accounts: Account[] }): 
     try {
       await extendAccountHistory(target.account.id, false);
       setTarget(null);
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['accounts'] }),
-        qc.invalidateQueries({ queryKey: ['reports'] }),
-        qc.invalidateQueries({ queryKey: ['transactions'] }),
-      ]);
+      await invalidateTransactionDerived(qc);
     } catch (err) {
       setError(errorMessage(err, t));
     } finally {
