@@ -80,3 +80,9 @@ export async function hydrateAttachmentCounts<T extends { id: number }>(
   for (const c of counts) byTx.set(Number(c.transactionId), Number(c.count));
   return rows.map((r) => ({ ...r, attachmentCount: byTx.get(r.id) ?? 0 }));
 }
+
+// Escapes LIKE's wildcards (`%`, `_`) and its escape character (`\`) so a
+// user-typed string matches literally. Pair with `ESCAPE '\'`.
+export function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, '\\$&');
+}
