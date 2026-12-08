@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Transaction } from '../../api/types';
 import type { Filters } from './filters';
 import { parseAmountQuery } from './parseAmountQuery';
 import { toggleAllInSet, toggleInSet } from './lib';
+
+// How long the search box waits after the last keystroke before it filters
+// the list. Long enough that typing a word sends one request, short enough
+// that the result follows the pause without feeling laggy.
+export const SEARCH_DEBOUNCE_MS = 300;
 
 // Every page-local piece of state Transactions/index.tsx owns, plus the
 // six stable callbacks it derives from that state. Extracted so index.tsx
@@ -40,17 +45,26 @@ export function useTransactionsPageState(initial: { accountId: number | undefine
     setBulkCategorizeError(null);
   }, [filters, offset]);
 
-  // Whenever the search input changes, route it to either `amount` or
-  // `search`. We never send both at once.
+  // The box echoes every keystroke at once; the filter it drives (and the
+  // reset to page 1) waits until typing pauses, so a word costs one request
+  // instead of one per letter. The value is routed to either `amount` or
+  // `search`, never both. Clearing the box applies at once.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
   const onSearchChange = useCallback((value: string) => {
     setSearchInput(value);
-    setOffset(0);
-    const amt = parseAmountQuery(value);
-    if (amt !== null) {
-      setFilters((f) => ({ ...f, amount: amt, search: undefined }));
-    } else {
-      setFilters((f) => ({ ...f, amount: undefined, search: value || undefined }));
-    }
+    clearTimeout(searchTimer.current);
+    const apply = () => {
+      setOffset(0);
+      const amt = parseAmountQuery(value);
+      if (amt !== null) {
+        setFilters((f) => ({ ...f, amount: amt, search: undefined }));
+      } else {
+        setFilters((f) => ({ ...f, amount: undefined, search: value || undefined }));
+      }
+    };
+    if (value === '') apply();
+    else searchTimer.current = setTimeout(apply, SEARCH_DEBOUNCE_MS);
   }, []);
 
   const onEditTx = useCallback((tx: Transaction) => setModalTx(tx), []);

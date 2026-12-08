@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type { Transaction } from '../../api/types';
 import { useAccounts, useCategories, EMPTY_ACCOUNTS, EMPTY_CATEGORIES } from '../../lib/useReferenceData';
@@ -78,6 +78,9 @@ export function Transactions() {
         pagination: { total: number; limit: number; offset: number };
       }>('/api/transactions', { query: { ...filters, limit: PAGE, offset } }),
     enabled: defaultResolved,
+    // A new search, filter or page keeps the current rows on screen until
+    // its result lands, instead of blanking the table to "Loading…".
+    placeholderData: keepPreviousData,
   });
 
   useAutoStartTour('transactions', {
@@ -120,9 +123,13 @@ export function Transactions() {
 
   // Row-action handlers — useCallback so React.memo'd TransactionRow can
   // shallow-bail on parent re-renders (a keystroke in the search box would
-  // otherwise re-render every visible row).
-  const onUpdateCategory = useCallback((id: number, patch: { categoryId: number | null }) => updateCategory.mutate({ id, ...patch }), [updateCategory]);
-  const onUpdateNotes = useCallback((id: number, patch: { notes: string | null }) => updateNotes.mutate({ id, ...patch }), [updateNotes]);
+  // otherwise re-render every visible row). Depend on `.mutate`, which
+  // react-query keeps stable: the useMutation result itself is a new object
+  // every render and would rebuild the handlers each time.
+  const updateCategoryMutate = updateCategory.mutate;
+  const updateNotesMutate = updateNotes.mutate;
+  const onUpdateCategory = useCallback((id: number, patch: { categoryId: number | null }) => updateCategoryMutate({ id, ...patch }), [updateCategoryMutate]);
+  const onUpdateNotes = useCallback((id: number, patch: { notes: string | null }) => updateNotesMutate({ id, ...patch }), [updateNotesMutate]);
   const onToggleSelectAll = useMemo(() => makeOnToggleSelectAll(visibleTxs), [makeOnToggleSelectAll, visibleTxs]);
 
   return (

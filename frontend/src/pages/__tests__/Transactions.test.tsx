@@ -191,7 +191,7 @@ describe('Transactions page (characterization)', () => {
     });
   });
 
-  it('applies the search filter immediately, with no debounce', async () => {
+  it('applies the search filter once typing pauses', async () => {
     const queries: Record<string, unknown>[] = [];
     apiMock.mockImplementation(async (path: string, init?: any) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
@@ -211,13 +211,13 @@ describe('Transactions page (characterization)', () => {
     const searchInput = fieldFor('Recherche');
     await user.type(searchInput, 'carrefour');
 
-    // No debounce mechanism exists in this component: each keystroke's
-    // onChange updates filter state synchronously, so react-query refetches
-    // without needing any timer advancement.
+    // The page debounces the search (SEARCH_DEBOUNCE_MS), well inside
+    // waitFor's default timeout, so only the full term is ever requested.
     await waitFor(() => {
-      expect(queries.length).toBeGreaterThan(initialCallCount);
+      expect(queries.some((q) => q.search === 'carrefour')).toBe(true);
     });
-    expect(queries.some((q) => q.search === 'carrefour')).toBe(true);
+    expect(queries.length).toBeGreaterThan(initialCallCount);
+    expect(queries.filter((q) => q.search !== undefined)).toHaveLength(1);
   });
 
   it('advances offset when the next-page control is clicked', async () => {
