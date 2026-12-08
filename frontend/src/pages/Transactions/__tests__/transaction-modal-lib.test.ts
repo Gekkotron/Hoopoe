@@ -3,8 +3,11 @@ import {
   buildPatchDiff,
   parseLockYearsInput,
   draftMatchesInitial,
+  initialFormState,
+  isFormDirty,
 } from '../transaction-modal-lib';
 import type { Transaction } from '../../../api/types';
+import { formatDate } from '../../../lib/format';
 import type { DraftSplit } from '../SplitEditor';
 
 const originalTx = (over: Partial<Transaction> = {}): Transaction =>
@@ -132,3 +135,45 @@ describe('draftMatchesInitial', () => {
     expect(draftMatchesInitial([draft(5, '10.00', '   ')], initial, -1000)).toBe(true);
   });
 });
+
+describe('initialFormState', () => {
+  it('pre-fills from the transaction in edit mode', () => {
+    expect(initialFormState(originalTx({ categoryId: 7, notes: 'n', lockYears: 5 }), 99)).toEqual({
+      accountId: originalTx().accountId,
+      date: formatDate('2026-07-15'),
+      amount: originalTx().amount,
+      rawLabel: originalTx().rawLabel,
+      categoryId: 7,
+      notes: 'n',
+      lockYearsInput: '5',
+    });
+  });
+
+  it('is blank in create mode apart from the default account', () => {
+    expect(initialFormState(null, 3)).toEqual({
+      accountId: 3, date: '', amount: '', rawLabel: '', categoryId: '', notes: '', lockYearsInput: '',
+    });
+  });
+});
+
+describe('isFormDirty', () => {
+  const base = initialFormState(null, 3);
+  const split = (over: Partial<DraftSplit> = {}): DraftSplit =>
+    ({ key: 's-1', categoryId: 10, amountMagnitude: '5.00', memo: '', ...over });
+
+  it('is clean when nothing changed', () => {
+    expect(isFormDirty({ ...base }, [], base, [])).toBe(false);
+  });
+
+  it('is dirty when any field changed', () => {
+    expect(isFormDirty({ ...base, rawLabel: 'x' }, [], base, [])).toBe(true);
+    expect(isFormDirty({ ...base, accountId: 4 }, [], base, [])).toBe(true);
+  });
+
+  it('compares splits by content, not by row key', () => {
+    expect(isFormDirty(base, [split({ key: 'new-1' })], base, [split()])).toBe(false);
+    expect(isFormDirty(base, [split({ memo: 'm' })], base, [split()])).toBe(true);
+    expect(isFormDirty(base, [split(), split()], base, [split()])).toBe(true);
+  });
+});
+

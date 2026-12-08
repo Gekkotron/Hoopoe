@@ -1,5 +1,5 @@
 import type { Transaction } from '../../api/types';
-import { parseDecimal, parseUserDate } from '../../lib/format';
+import { formatDate, parseDecimal, parseUserDate } from '../../lib/format';
 import { parseMagnitudeCents, type DraftSplit } from './SplitEditor';
 
 export type TxPatch = Partial<{
@@ -93,6 +93,49 @@ export type ModalFormState = {
   notes: string;
   lockYearsInput: string;
 };
+
+// The form as it stands right after the modal opens: pre-filled from the
+// transaction in edit mode, blank in create mode. Create mode leaves the
+// date and lock years empty on purpose (see the comments in
+// TransactionModal).
+export function initialFormState(
+  transaction: Transaction | null,
+  defaultAccountId: number | '',
+): ModalFormState {
+  if (!transaction) {
+    return {
+      accountId: defaultAccountId, date: '', amount: '', rawLabel: '',
+      categoryId: '', notes: '', lockYearsInput: '',
+    };
+  }
+  return {
+    accountId: transaction.accountId,
+    date: formatDate(transaction.date.slice(0, 10)),
+    amount: transaction.amount,
+    rawLabel: transaction.rawLabel,
+    categoryId: transaction.categoryId ?? '',
+    notes: transaction.notes ?? '',
+    lockYearsInput: transaction.lockYears == null ? '' : String(transaction.lockYears),
+  };
+}
+
+// True when the form differs from what it held when the modal opened, so
+// an accidental close (backdrop click, Escape) would lose typed input.
+// Split rows are compared by content: their keys are client-side ids.
+export function isFormDirty(
+  current: ModalFormState,
+  currentSplits: DraftSplit[],
+  baseline: ModalFormState,
+  baselineSplits: DraftSplit[],
+): boolean {
+  const fields = Object.keys(baseline) as (keyof ModalFormState)[];
+  if (fields.some((f) => current[f] !== baseline[f])) return true;
+  if (currentSplits.length !== baselineSplits.length) return true;
+  return currentSplits.some((r, i) => {
+    const b = baselineSplits[i];
+    return r.categoryId !== b.categoryId || r.amountMagnitude !== b.amountMagnitude || r.memo !== b.memo;
+  });
+}
 
 export type CreateInput = {
   accountId: number;

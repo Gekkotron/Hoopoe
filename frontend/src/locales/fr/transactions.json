@@ -164,6 +164,12 @@
       "addAnyway": "Ajouter quand même",
       "creating": "Création…",
       "saving": "Enregistrement…"
+    },
+    "discard": {
+      "title": "Abandonner les modifications ?",
+      "body": "Ce que vous avez saisi dans cette transaction sera perdu.",
+      "confirm": "Abandonner",
+      "keepEditing": "Continuer la saisie"
     }
   },
   "splitEditor": {

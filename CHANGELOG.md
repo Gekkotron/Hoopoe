@@ -52,6 +52,17 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   history on every page. The balances themselves are unchanged.
 
 ### Fixed
+- **The transaction form asks before discarding what you typed.** A click
+  outside the form or Escape closed it and lost the input. With unsaved
+  changes it now asks first; Cancel still closes straight away.
+- **Notifications no longer pop up twice after a reconnect.** The server
+  replays the last minute of unread notifications whenever the live
+  connection reopens, so the same toast or system notification could fire
+  again. Each notification now shows once.
+- **The app loads when browser storage is blocked.** With storage disabled
+  (some private-browsing modes, locked-down browsers) the app failed to
+  start. The idle lock now works in memory instead; it just doesn't
+  survive a reload in that case.
 - **Merging accounts keeps bank sync and duplicate detection working.**
   A merge left the source's bank-sync link behind: once the source was
   deleted the bank account showed as unmapped and stopped syncing. The
