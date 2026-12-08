@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { BudgetReportRow } from '../../api/types';
-import { formatAmount } from '../../lib/format';
+import { currentLocale, formatAmount } from '../../lib/format';
 import type { Insight, InsightLang, InsightTone } from './insight-types';
 import { monthLabel } from './insights';
 
@@ -11,16 +11,16 @@ export const SAVINGS_DEV_MIN = 10;
 export const MOVER_ABS_MIN = 50;
 export const MOVER_PCT_MIN = 30;
 
-// "+18,0 %" / "-3,5 %". Positive gets an explicit '+'; negatives already
-// carry '-' from toFixed. Intentionally not locale-aware — mirrors
-// formatAmount, which is still hardcoded to fr-FR pending the number-
-// formatting cleanup pass.
+// fr: "+18,0 %" / "-3,5 %"; en: "+18.0%" / "-3.5%". Positive gets an
+// explicit '+'; negatives already carry '-' from toFixed. Separators follow
+// the UI language through currentLocale(), like formatAmount.
 export function signedPct(pct: number): string {
   const sign = pct > 0 ? '+' : '';
-  return `${sign}${pct.toFixed(1).replace('.', ',')} %`;
+  const body = pct.toFixed(1);
+  return currentLocale() === 'en-US' ? `${sign}${body}%` : `${sign}${body.replace('.', ',')} %`;
 }
 
-// "+150,00 €" / "-80,00 €".
+// "+150,00 €" (fr) / "+€150.00" (en) / "-80,00 €".
 export function signedAmount(v: number, currency: string): string {
   const sign = v > 0 ? '+' : '';
   return `${sign}${formatAmount(v, currency)}`;

@@ -2,6 +2,7 @@ import type { RecurringEssentialness, RecurringSeries, RecurringStatus } from '.
 import { amountSignClass, formatAmount, formatDate } from '../../lib/format';
 import { cadenceLabel } from './lib';
 import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface UpdatePatch {
   status?: RecurringStatus;
@@ -12,8 +13,9 @@ interface UpdatePatch {
 // (computed server-side). Amounts render as magnitudes — the row's sign
 // coloring already says whether this is an expense or income series.
 function PriceCreepChip({ creep }: { creep: NonNullable<RecurringSeries['priceCreep']> }): JSX.Element {
+  const { t } = useTranslation('recurring');
   const up = creep.deltaPct > 0;
-  const pct = `${up ? '+' : '−'}${Math.abs(Math.round(creep.deltaPct))} %`;
+  const pct = t('series.pct', { value: `${up ? '+' : '−'}${Math.abs(Math.round(creep.deltaPct))}` });
   return (
     <span
       className={`inline-flex items-center gap-1 mt-1 w-fit text-[11px] rounded-full px-2 py-[1px] border ${
@@ -22,8 +24,11 @@ function PriceCreepChip({ creep }: { creep: NonNullable<RecurringSeries['priceCr
           : 'text-sage-300 border-sage-800/60 bg-sage-900/20'
       }`}
     >
-      {up ? 'Prix en hausse' : 'Prix en baisse'} :{' '}
-      {formatAmount(Math.abs(creep.previousAvg))} → {formatAmount(Math.abs(creep.latest))} ({pct})
+      {t(up ? 'series.priceUp' : 'series.priceDown', {
+        from: formatAmount(Math.abs(creep.previousAvg)),
+        to: formatAmount(Math.abs(creep.latest)),
+        pct,
+      })}
     </span>
   );
 }
@@ -34,6 +39,7 @@ export function SeriesRow({
   row: RecurringSeries;
   onUpdate: (patch: UpdatePatch) => void;
 }): JSX.Element {
+  const { t } = useTranslation('recurring');
   const isConfirmed = row.status === 'confirmed';
   const essentialness = row.essentialness;
 
@@ -44,13 +50,13 @@ export function SeriesRow({
   };
 
   const essentialnessLabel =
-    essentialness === 'essential' ? 'Essentiel'
-      : essentialness === 'discretionary' ? 'Discrétionnaire'
-      : 'Marquer';
+    essentialness === 'essential' ? t('series.essential')
+      : essentialness === 'discretionary' ? t('series.discretionary')
+      : t('series.mark');
   const essentialnessTitle =
-    essentialness === 'essential' ? 'Marqué comme essentiel. Cliquer pour passer en discrétionnaire.'
-      : essentialness === 'discretionary' ? 'Marqué comme discrétionnaire. Cliquer pour retirer.'
-      : "Marquer cette série comme essentielle.";
+    essentialness === 'essential' ? t('series.titleEssential')
+      : essentialness === 'discretionary' ? t('series.titleDiscretionary')
+      : t('series.titleMark');
 
   // Three-tier row on mobile: (1) label + amount, (2) cadence/next/count
   // meta, (3) actions wrap. Prevents the label from getting squeezed by
@@ -62,7 +68,7 @@ export function SeriesRow({
           <span className="text-sm text-ink-100 truncate min-w-0">{row.label}</span>
           {isConfirmed && (
             <span className="text-[10px] uppercase tracking-wider text-sage-300/80 border border-sage-800/60 rounded-full px-1.5 py-[1px] shrink-0">
-              Confirmé
+              {t('series.confirmed')}
             </span>
           )}
         </div>
@@ -71,9 +77,9 @@ export function SeriesRow({
         </div>
       </div>
       <div className="text-xs text-ink-500 flex flex-wrap gap-x-3 gap-y-0.5">
-        <span>{cadenceLabel(row.cadenceDays)}</span>
-        <span>Prochain le {formatDate(row.nextDueAt)}</span>
-        <span>{row.memberCount} occurrences</span>
+        <span>{cadenceLabel(row.cadenceDays, t)}</span>
+        <span>{t('series.nextDue', { date: formatDate(row.nextDueAt) })}</span>
+        <span>{t('series.occurrences', { count: row.memberCount })}</span>
       </div>
       {row.priceCreep && <PriceCreepChip creep={row.priceCreep} />}
       <div className="flex flex-wrap items-center gap-1 pt-0.5">
@@ -82,13 +88,13 @@ export function SeriesRow({
             type="button"
             className="btn-secondary !min-h-0 !py-1 !px-2 text-xs"
             onClick={() => onUpdate({ status: 'confirmed' })}
-          >Confirmer</button>
+          >{t('series.confirm')}</button>
         )}
         <button
           type="button"
           className="btn-ghost !min-h-0 !py-1 !px-2 text-xs"
           onClick={() => onUpdate({ status: 'dismissed' })}
-        >Ignorer</button>
+        >{t('series.dismiss')}</button>
         <button
           type="button"
           className={`btn-ghost !min-h-0 !py-1 !px-2 text-xs ${essentialness ? 'text-sage-300' : 'text-ink-500'}`}

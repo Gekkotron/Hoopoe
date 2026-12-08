@@ -1,0 +1,61 @@
+{
+  "cadence": {
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "yearly": "Yearly",
+    "days_one": "Every day",
+    "days_other": "Every {{count}} days"
+  },
+  "series": {
+    "confirmed": "Confirmed",
+    "detected": "Detected",
+    "essential": "Essential",
+    "discretionary": "Discretionary",
+    "mark": "Mark",
+    "titleEssential": "Marked as essential. Click to switch to discretionary.",
+    "titleDiscretionary": "Marked as discretionary. Click to clear.",
+    "titleMark": "Mark this series as essential.",
+    "nextDue": "Next due {{date}}",
+    "occurrences_one": "{{count}} occurrence",
+    "occurrences_other": "{{count}} occurrences",
+    "confirm": "Confirm",
+    "dismiss": "Dismiss",
+    "priceUp": "Price up: {{from}} → {{to}} ({{pct}})",
+    "priceDown": "Price down: {{from}} → {{to}} ({{pct}})",
+    "pct": "{{value}}%"
+  },
+  "detected": {
+    "emptyTitle": "No recurring series detected yet.",
+    "emptyHint": "Hoopoe spots regular payments automatically after each import. Run detection by hand if you already have transactions.",
+    "detecting": "Detecting…",
+    "regenerateDetection": "Run detection again",
+    "regenerate": "Run again",
+    "intro": "Recurring series found in your transactions from the last 12 months. Confirm the ones that are real subscriptions and dismiss the rest.",
+    "uncategorized": "Uncategorized",
+    "monthlyEquivalent": "Monthly equivalent:",
+    "dismissedCount_one": "{{count}} dismissed series",
+    "dismissedCount_other": "{{count}} dismissed series",
+    "undo": "Undo"
+  },
+  "upcoming": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "emptyTitle": "No recurring payments due in the next 30 days.",
+    "emptyHint": "Confirm your recurring series first, from the <tablink>Detected</tablink> tab.",
+    "late": "Overdue",
+    "lateDays_one": "{{count}} day late",
+    "lateDays_other": "{{count}} days late"
+  },
+  "forecast": {
+    "title": "Balance projection ({{currency}})",
+    "basis_one": "Projection based on the average monthly savings of the last complete month.",
+    "basis_other": "Projection based on the average monthly savings of the last {{count}} complete months.",
+    "notEnough": "Not enough history yet to project the balance.",
+    "emptyTitle": "Not enough history yet",
+    "emptyHint": "The projection extends your past months (income − spending). It needs at least one complete month of history, not counting the month the account was opened or the current month, to draw the curve.",
+    "endBalance": "Projected balance at D+{{horizon}}",
+    "variation": "Projected change",
+    "horizon": "D+{{days}}"
+  }
+}

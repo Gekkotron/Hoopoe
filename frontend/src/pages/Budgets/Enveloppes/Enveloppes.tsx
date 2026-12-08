@@ -11,7 +11,7 @@ import { HoldModal } from './HoldModal';
 import { SettingsModal } from './SettingsModal';
 import { UnbudgetedInline } from './UnbudgetedInline';
 import { distributePoolAcrossEnvelopes } from '../envelope-math';
-import { formatAmount } from '../../../lib/format';
+import { formatAmount, currentLocale } from '../../../lib/format';
 import { ErrorState, LoadingBlock } from '../../../components/StateBlocks';
 import { useAutoStartTour } from '../../../hooks/useAutoStartTour';
 import { useTourAnchor } from '../../../hooks/useTourAnchor';
@@ -195,6 +195,5 @@ export function Enveloppes(): JSX.Element {
 // Mirrors Dashboard/insights.ts's monthLabel.
 function formatMonthLabel(ym: string, lang: string): string {
   const [y, m] = ym.split('-').map(Number);
-  const locale = lang.startsWith('en') ? 'en-US' : 'fr-FR';
-  return new Date(y!, m! - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  return new Date(y!, m! - 1, 1).toLocaleDateString(currentLocale(lang), { month: 'long', year: 'numeric' });
 }

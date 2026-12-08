@@ -2,6 +2,7 @@ import { useMemo, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ImportPreview, ImportPreviewFuzzyMatch, ImportPreviewRow } from '../../api/imports';
+import { currentLocale } from '../../lib/format';
 
 const COLLAPSE_LIMIT = 100;
 
@@ -32,7 +33,7 @@ export function ImportPreviewModal({
   pending?: boolean;
 }): JSX.Element {
   const { t, i18n } = useTranslation(['imports', 'common']);
-  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
   const [expanded, setExpanded] = useState(false);
   const [tickedSkips, setTickedSkips] = useState<Set<number>>(
     () => new Set(preview.fuzzyDuplicateRows.map((r) => r.parsedIndex)),

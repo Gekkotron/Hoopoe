@@ -46,5 +46,16 @@
       "closeDialog": "Fermer la fenêtre"
     },
     "footerHint": "Les raccourcis sont inactifs pendant la saisie dans un champ."
+  },
+  "demo": {
+    "unavailableTitle": "Non disponible dans la démo",
+    "badge": "Démo",
+    "sectionHint": "Cette section a besoin du back-end Hoopoe pour fonctionner. Installez Hoopoe localement pour l'utiliser.",
+    "howToInstall": "Comment installer",
+    "modal": {
+      "featureUnavailable": "{{feature}} n'est pas disponible dans la démo.",
+      "genericUnavailable": "Cette fonctionnalité n'est pas disponible dans la démo.",
+      "installHint": "Installez Hoopoe sur votre machine pour l'utiliser — la démo ne garde rien côté serveur, elle vit dans votre navigateur."
+    }
   }
 }

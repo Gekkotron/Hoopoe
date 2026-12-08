@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction } from '../../api/types';
-import { formatAmount, amountSignClass } from '../../lib/format';
+import { formatAmount, amountSignClass, currentLocale } from '../../lib/format';
 import { formatCategoryPath } from '../../lib/categories';
 
 // Mobile ledger view: transactions grouped by date, with a Fraunces italic
@@ -22,7 +22,7 @@ export function TransactionsCardList({
   onTap: (tx: Transaction) => void;
 }) {
   const { t, i18n } = useTranslation(['transactions', 'common']);
-  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
 
   // Group into ordered [date, transactions[]] pairs. `transactions` is
   // already server-sorted by (date desc, id desc) so a single pass is

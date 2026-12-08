@@ -46,5 +46,16 @@
       "closeDialog": "Close dialog"
     },
     "footerHint": "Shortcuts are inert while typing in an input."
+  },
+  "demo": {
+    "unavailableTitle": "Not available in the demo",
+    "badge": "Demo",
+    "sectionHint": "This section needs the Hoopoe back end to work. Install Hoopoe locally to use it.",
+    "howToInstall": "How to install",
+    "modal": {
+      "featureUnavailable": "{{feature}} is not available in the demo.",
+      "genericUnavailable": "This feature is not available in the demo.",
+      "installHint": "Install Hoopoe on your machine to use it — the demo keeps nothing on the server, it lives in your browser."
+    }
   }
 }

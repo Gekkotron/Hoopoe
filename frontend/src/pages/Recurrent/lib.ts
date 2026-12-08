@@ -1,15 +1,17 @@
 // Shared helpers for the Récurrent tabs.
 
+import type { TFunction } from 'i18next';
 import type { RecurringSeries } from '../../api/types';
 
-// Fixed French labels for the four cadence buckets the detector emits.
-// Non-standard cadences (from a future extension) fall back to "N jours".
-export function cadenceLabel(days: number): string {
-  if (days === 7) return 'Hebdomadaire';
-  if (days === 30) return 'Mensuel';
-  if (days === 90) return 'Trimestriel';
-  if (days === 365) return 'Annuel';
-  return `${days} jours`;
+// Labels for the four cadence buckets the detector emits. Non-standard
+// cadences (from a future extension) fall back to "every N days".
+// `t` must be bound to the `recurring` namespace.
+export function cadenceLabel(days: number, t: TFunction<'recurring'>): string {
+  if (days === 7) return t('cadence.weekly');
+  if (days === 30) return t('cadence.monthly');
+  if (days === 90) return t('cadence.quarterly');
+  if (days === 365) return t('cadence.yearly');
+  return t('cadence.days', { count: days });
 }
 
 // Monthly-equivalent amount for aggregation. Keeps sign — an income

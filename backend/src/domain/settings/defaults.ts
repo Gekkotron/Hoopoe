@@ -25,6 +25,10 @@ export const DEFAULTS = {
   // fx_rates table. null = per-currency mode (no conversion, current
   // behavior).
   displayCurrency: null,
+  // UI language the frontend last ran in ('en' | 'fr'), synced from the
+  // language switcher so server-rendered notification text (inbox API,
+  // Discord, WhatsApp) matches it. null = never synced → English.
+  language: null as 'en' | 'fr' | null,
   // IDs of Dashboard sections the user has hidden from the page. Empty =
   // every section visible (new sections auto-appear on upgrade).
   dashboardHiddenSections: [] as readonly DashboardSectionId[],

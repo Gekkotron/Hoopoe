@@ -77,7 +77,9 @@ export async function emitNotification(
 ): Promise<Notification | null> {
   const [row] = await db.select({ settings: userSettings.settings })
     .from(userSettings).where(eq(userSettings.userId, userId));
-  const prefs = mergeSettings(row?.settings ?? {}).notifications;
+  const merged = mergeSettings(row?.settings ?? {});
+  const prefs = merged.notifications;
+  const lang = merged.language;
   if (!prefs.enabled) return null;
   // Decrypt the channel secrets for sending only; a ciphertext that no
   // longer opens leaves the channel unconfigured instead of failing dispatch.
@@ -96,7 +98,7 @@ export async function emitNotification(
   if (inserted.length === 0) return null;
   const insertedRow = inserted[0]!;
 
-  const { title, body } = renderFullDetail(enriched);
+  const { title, body } = renderFullDetail(enriched, lang);
   const out: Notification = {
     id: insertedRow.id,
     kind,
@@ -116,8 +118,8 @@ export async function emitNotification(
   const callmebotOn = prefs.channels.callmebot?.enabled;
   const discordOn = prefs.channels.discord?.enabled;
   if (callmebotOn || discordOn) {
-    const privateTitle = renderTitle(enriched, prefs.privacy);
-    const privateBody = renderBody(enriched, prefs.privacy);
+    const privateTitle = renderTitle(enriched, prefs.privacy, lang);
+    const privateBody = renderBody(enriched, prefs.privacy, lang);
     // Manual "Send a test" always delivers; the min-interval rate limit
     // only applies to automatic emissions.
     const sendOpts = { skipRateLimit: kind === 'test' };

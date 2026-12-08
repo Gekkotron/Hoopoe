@@ -122,6 +122,9 @@ export interface Settings {
   // 3-letter uppercase ISO currency code multi-currency totals are
   // consolidated into, or null to keep reports split per-currency.
   displayCurrency: string | null;
+  // UI language last synced to the server (see useSyncSettingsLanguage),
+  // used for notification text the backend renders. null = never synced.
+  language: 'en' | 'fr' | null;
   // Dashboard sections the user has hidden. Empty = every section visible.
   dashboardHiddenSections: DashboardSectionId[];
   notifications: NotificationPrefs;
@@ -192,6 +195,7 @@ export const DEFAULTS: Settings = {
   bankSyncHour: 2,
   backupHour: 3,
   displayCurrency: null,
+  language: null,
   dashboardHiddenSections: [],
   notifications: {
     enabled: true,

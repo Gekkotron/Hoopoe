@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // Global "not available in demo" modal. Any code that catches an
 // ApiError with { demoStub: true } can dispatch the event below and
@@ -16,6 +17,7 @@ export function showDemoUnavailable(feature?: string): void {
 }
 
 export function DemoUnavailableModal() {
+  const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [feature, setFeature] = useState<string | null>(null);
 
@@ -45,15 +47,16 @@ export function DemoUnavailableModal() {
     >
       <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
         <div className="display text-xl text-ink-50 mb-2 leading-snug">
-          Non disponible dans la démo
+          {t('demo.unavailableTitle')}
         </div>
         <div className="text-sm text-ink-400 mb-5 leading-relaxed">
-          {feature ? `${feature} n'est pas disponible dans la démo.` : "Cette fonctionnalité n'est pas disponible dans la démo."}{' '}
-          Installez Hoopoe sur votre machine pour l'utiliser — la démo ne
-          garde rien côté serveur, elle vit dans votre navigateur.
+          {feature
+            ? t('demo.modal.featureUnavailable', { feature })
+            : t('demo.modal.genericUnavailable')}{' '}
+          {t('demo.modal.installHint')}
         </div>
         <div className="flex justify-end gap-2">
-          <button className="btn-ghost" onClick={() => setOpen(false)}>Fermer</button>
+          <button className="btn-ghost" onClick={() => setOpen(false)}>{t('close')}</button>
           <a
             className="btn-primary"
             href="https://gekkotron.github.io/Hoopoe/docs/users/getting-started"
@@ -61,7 +64,7 @@ export function DemoUnavailableModal() {
             rel="noopener noreferrer"
             onClick={() => setOpen(false)}
           >
-            Comment installer
+            {t('demo.howToInstall')}
           </a>
         </div>
       </div>
