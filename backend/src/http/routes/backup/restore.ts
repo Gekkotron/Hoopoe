@@ -14,6 +14,7 @@ import {
 import { BackupBody } from './schema.js';
 import { decryptEnvelope, isEncryptedEnvelope } from './crypto.js';
 import { flushSnapshots } from '../../../db/snapshotScheduler.js';
+import { unlinkAttachmentFiles } from '../../../domain/attachments/orphans.js';
 import {
   restoreAccounts,
   restoreBalanceCheckpoints,
@@ -64,6 +65,7 @@ export function registerRestoreRoute(app: FastifyInstance): void {
     }
     const dump = parsed.data;
 
+    let orphanedAttachments: string[] = [];
     const result = await db.transaction(async (tx) => {
       // TRUNCATE when solo, per-user DELETEs otherwise — see wipe.ts for the
       // PGlite busy-wait rationale.
@@ -77,6 +79,7 @@ export function registerRestoreRoute(app: FastifyInstance): void {
         fxRates: dump.fxRates !== undefined,
         envelopeMonthHolds: dump.envelopeMonthHolds !== undefined,
       });
+      orphanedAttachments = snapshot.attachmentPaths;
 
       const accountIdByName = await restoreAccounts(tx, uid, dump.accounts);
       const unlinkedBankAccounts = await relinkBankAccounts(tx, snapshot.bankLinks, accountIdByName);
@@ -173,6 +176,11 @@ export function registerRestoreRoute(app: FastifyInstance): void {
     // cheap no-op when snapshots aren't active, and the reply shouldn't wait
     // on the encrypt+write pipeline.
     void flushSnapshots();
+
+    // The dump carries no attachments (they travel in their own archive), so
+    // the wipe dropped every attachment row: remove the files now that the
+    // restore has committed.
+    await unlinkAttachmentFiles(orphanedAttachments, req.log);
 
     return reply.code(200).send(result);
   });

@@ -74,14 +74,17 @@ attachment archive re-upload only when it actually changed.
   (`athena-attachments-YYYY-MM-DD-HHMMSSmmm.bin`). Same passphrase
   scheme as the JSON dump: AES-256-GCM under a scrypt-derived key. A
   wrong passphrase on restore fails cleanly without touching your
-  current data.
+  current data. The archive is built one file at a time, so a large
+  library does not need to fit in memory; an attachment whose file is
+  missing on disk is left out (and logged) instead of failing the export.
 - **Manual restore**: *Données → Sauvegarde → Importer les pièces
   jointes* accepts the encrypted archive. REPLACE semantics for the
   calling user: current attachments are wiped from DB + disk, then the
   archive's entries are re-linked to their matching transactions via
   the `(account name, dedup key)` natural key. Entries whose parent
   transaction was deleted or renamed are skipped silently and reported
-  in the summary.
+  in the summary. An archive that would inflate past 512 MB once
+  decompressed is refused (HTTP 413).
 - **Scheduled backup**: when a remote destination is configured (folder,
   WebDAV, or FTP), each nightly run always uploads a fresh JSON dump.
   The attachment archive is uploaded **only when your attachment
@@ -99,10 +102,14 @@ too.
 ## Deleting
 
 *Pièces jointes → Supprimer* removes both the database row and the file
-on disk in one step (a confirm dialog protects against slips). If the
-parent transaction itself is deleted, its attachments cascade with it
-— rows disappear from the database, and the files on disk are cleaned
-up on the next attachment write for that user. Manual disk cleanup is
+on disk in one step (a confirm dialog protects against slips). When the
+parent transaction goes (deleted on its own or in bulk, or removed by
+undoing its import), its attachments go with it: the rows leave the
+database and the files leave the disk once the delete has committed.
+Restoring a JSON backup does the same for every attachment, since the
+dump does not carry them; import the attachments archive afterwards to
+bring them back. When an account merge drops a duplicate transaction,
+its attachments move to the copy that stays. Manual disk cleanup is
 never required.
 
 ## Privacy

@@ -7,6 +7,7 @@ import { areCategoriesOwned } from '../../../domain/ownership.js';
 import { userId } from '../../plugins/auth.js';
 import { CategorizeBulkBody } from './schemas.js';
 import { pgError } from './helpers.js';
+import { attachmentPathsOf, unlinkAttachmentFiles } from '../../../domain/attachments/orphans.js';
 
 // Batch-delete a set of transactions by id. Applies the same transfer-leg
 // unlink guard as the single-DELETE handler: any mirror leg still owned by
@@ -48,14 +49,16 @@ export function registerBulk(app: FastifyInstance): void {
           ));
       }
 
+      const orphaned = await attachmentPathsOf(tx, uid, inArray(transactions.id, ids));
       const deleted = await tx
         .delete(transactions)
         .where(and(eq(transactions.userId, uid), inArray(transactions.id, ids)))
         .returning({ id: transactions.id });
-      return { deleted: deleted.length };
+      return { deleted: deleted.length, orphaned };
     });
 
-    return result;
+    await unlinkAttachmentFiles(result.orphaned, req.log);
+    return { deleted: result.deleted };
   });
 
   // Batch-update the category_id of a set of transactions in one round-trip.

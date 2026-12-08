@@ -13,7 +13,7 @@ import { LoanBody } from '../loans/schemas.js';
 // key) but ships as raw binary (gzip'd JSON, not JSON-inside-JSON) so a heavy
 // receipt library stays cheap to move. On restore, the two channels operate
 // independently: restoring the JSON dump alone wipes attachment rows via
-// CASCADE and leaves files orphaned on disk; restoring the attachments
+// CASCADE and unlinks their files once it commits; restoring the attachments
 // archive rebuilds both DB + disk from its own payload. Users are expected
 // to grab both files for a full snapshot.
 //

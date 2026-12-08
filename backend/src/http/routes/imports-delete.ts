@@ -4,6 +4,7 @@ import { db } from '../../db/client.js';
 import { fileImports, transactions } from '../../db/schema.js';
 import { userId } from '../plugins/auth.js';
 import { resetSyncBaseline } from '../../domain/imports/bank-sync.js';
+import { attachmentPathsOf, unlinkAttachmentFiles } from '../../domain/attachments/orphans.js';
 
 // Cascading delete: removes the file_imports row AND every transaction whose
 // source_file_id points to it. Wraps both deletes in a single transaction so
@@ -17,6 +18,7 @@ export async function importsDeleteRoutes(app: FastifyInstance): Promise<void> {
     const id = Number((req.params as { id: string }).id);
     if (!Number.isInteger(id) || id <= 0) return reply.code(400).send({ error: 'invalid id' });
     const result = await db.transaction(async (tx) => {
+      const orphaned = await attachmentPathsOf(tx, uid, eq(transactions.sourceFileId, id));
       const txDeleted = await tx
         .delete(transactions)
         .where(and(eq(transactions.sourceFileId, id), eq(transactions.userId, uid)))
@@ -31,9 +33,11 @@ export async function importsDeleteRoutes(app: FastifyInstance): Promise<void> {
       if (fi?.format === 'bank-sync' && fi.accountId !== null) {
         await resetSyncBaseline(tx, uid, fi.accountId);
       }
-      return { transactions: txDeleted.length, fileImport: fiDeleted.length };
+      return { transactions: txDeleted.length, fileImport: fiDeleted.length, orphaned };
     });
-    if (result.fileImport === 0) return reply.code(404).send({ error: 'not found' });
-    return reply.code(200).send({ deleted: result });
+    const { orphaned, ...deleted } = result;
+    await unlinkAttachmentFiles(orphaned, req.log);
+    if (deleted.fileImport === 0) return reply.code(404).send({ error: 'not found' });
+    return reply.code(200).send({ deleted });
   });
 }

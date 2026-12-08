@@ -235,6 +235,62 @@ describe.skipIf(!RUN)('/api/backup/{export,import}-attachments', () => {
     expect(rows[0]!.filename).toBe('keep.png');
   });
 
+  it('skips an attachment whose file is missing on disk instead of failing the export', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { transactionAttachments } = await import('../src/db/schema.js');
+    const { decryptBytes } = await import('../src/http/routes/backup/crypto.js');
+    const { parseGzippedJsonToArchive } = await import('../src/domain/backup/attachments-archive.js');
+    await db.delete(transactionAttachments).where(eq(transactionAttachments.userId, userAId));
+    const gone = await uploadOne(cookieA, txAId, 'gone.png');
+    await uploadOne(cookieA, txAId, 'kept.png');
+    const [goneRow] = await db
+      .select()
+      .from(transactionAttachments)
+      .where(eq(transactionAttachments.id, gone.id));
+    await rm(path.join(tmp, 'attachments', goneRow!.storedPath));
+
+    const exp = await app.inject({
+      method: 'POST',
+      url: '/api/backup/export-attachments',
+      headers: { cookie: cookieA, 'content-type': 'application/json' },
+      payload: { passphrase: PASSPHRASE },
+    });
+    expect(exp.statusCode).toBe(200);
+    const sealed = Buffer.from(exp.rawPayload);
+    expect(Number(exp.headers['content-length'])).toBe(sealed.length);
+    const archive = parseGzippedJsonToArchive(decryptBytes(sealed, PASSPHRASE));
+    expect(archive.version).toBe(1);
+    expect(archive.attachments.map((a) => a.filename)).toEqual(['kept.png']);
+    expect(Buffer.from(archive.attachments[0]!.bytesBase64, 'base64').equals(PNG_BYTES)).toBe(true);
+  });
+
+  it('answers 413 when the archive inflates past the decompressed-size cap', async () => {
+    const { encryptBytes } = await import('../src/http/routes/backup/crypto.js');
+    const { ARCHIVE_MAX_DECOMPRESSED_BYTES } = await import(
+      '../src/domain/backup/attachments-archive.js'
+    );
+    const { gzipSync } = await import('node:zlib');
+    // A gzip bomb: concatenated members of 1 MiB of spaces each (gunzip reads
+    // every member), just past the cap once inflated, ~1 MB on the wire.
+    const MiB = 1024 * 1024;
+    const member = gzipSync(Buffer.alloc(MiB, 0x20), { level: 9 });
+    const bomb = Buffer.concat(
+      Array.from({ length: Math.ceil(ARCHIVE_MAX_DECOMPRESSED_BYTES / MiB) + 1 }, () => member),
+    );
+    const sealed = encryptBytes(bomb, PASSPHRASE);
+    const { headers, payload } = await buildForm('bomb.bin', sealed, 'application/octet-stream', {
+      passphrase: PASSPHRASE,
+    });
+    const imp = await app.inject({
+      method: 'POST',
+      url: '/api/backup/import-attachments',
+      headers: { cookie: cookieA, ...headers },
+      payload,
+    });
+    expect(imp.statusCode).toBe(413);
+    // Inflating up to the 512 MB cap takes a few seconds on a loaded runner.
+  }, 60_000);
+
   it('skips archive entries whose (account, dedupKey) does not resolve for the caller', async () => {
     // Export from user A, then try to import into user B (whose transaction
     // has a different dedupKey). Every entry should be skipped, not applied.

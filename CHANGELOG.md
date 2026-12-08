@@ -48,6 +48,18 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   backend logs.
 
 ### Fixed
+- **Deleting transactions now deletes their receipts from disk.** Deleting a
+  transaction (one at a time or in bulk), undoing an import or restoring a
+  JSON backup removed the attachment rows but left the files under
+  `DATA_DIR/attachments` forever. The files are now removed once the delete
+  has committed. An account merge that drops a duplicate transaction moves
+  its receipts onto the copy that stays instead of losing them.
+- **The attachments archive no longer needs the whole library in memory.**
+  The export reads one receipt at a time and gzips and encrypts it straight
+  into a temporary file, which is then streamed to the browser or uploaded
+  by the scheduled backup. A receipt whose file is missing on disk is left
+  out instead of failing the whole export. On import, an archive that would
+  inflate past 512 MB is refused with HTTP 413.
 - **Statement reconciliation accepts PDFs up to 10 MB again.** The MCP
   `reconcile_statement` tool refused any PDF over about 580 KB with
   "Payload Too Large": the PDF travels base64-encoded inside JSON (and, from

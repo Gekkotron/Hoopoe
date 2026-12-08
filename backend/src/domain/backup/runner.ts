@@ -1,13 +1,11 @@
-import { encryptBytes, encryptEnvelope } from '../../http/routes/backup/crypto.js';
+import { readFile } from 'node:fs/promises';
+import { encryptEnvelope } from '../../http/routes/backup/crypto.js';
 import {
   attachmentArchiveFilename,
   isAttachmentArchiveFilename,
 } from '../../http/routes/backup/attachments-archive.js';
 import { buildDump, backupFilename } from './dump.js';
-import {
-  archiveToGzippedJson,
-  buildAttachmentsArchive,
-} from './attachments-archive.js';
+import { sealAttachmentsArchive } from './attachments-archive.js';
 import {
   computeAttachmentFingerprint,
   readAttachmentFingerprint,
@@ -107,17 +105,22 @@ export async function runBackupNow(userId: number): Promise<BackupRunSummary> {
     let attachmentsFilename: string | undefined;
     const fingerprint = await readAttachmentFingerprint(userId);
     if (fingerprint !== dest.lastAttachmentFingerprint) {
-      const archive = await buildAttachmentsArchive(userId);
-      const gzipped = archiveToGzippedJson(archive);
-      const archiveEnvelope = encryptBytes(gzipped, dest.passphrase);
-      attachmentsFilename = attachmentArchiveFilename(new Date());
-      await uploadAndPrune(
-        provider,
-        attachmentsFilename,
-        archiveEnvelope,
-        dest.config.keepLast,
-        isAttachmentArchiveFilename,
-      );
+      // Sealed as a stream into a temp file; the providers still upload a
+      // Buffer, so the sealed archive is read once here (instead of the
+      // several in-memory copies building it took before).
+      const sealed = await sealAttachmentsArchive(userId, dest.passphrase);
+      try {
+        attachmentsFilename = attachmentArchiveFilename(new Date());
+        await uploadAndPrune(
+          provider,
+          attachmentsFilename,
+          await readFile(sealed.path),
+          dest.config.keepLast,
+          isAttachmentArchiveFilename,
+        );
+      } finally {
+        await sealed.dispose();
+      }
       await setAttachmentFingerprint(userId, fingerprint);
     }
 
