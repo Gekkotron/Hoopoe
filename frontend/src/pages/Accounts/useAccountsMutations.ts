@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { Account } from '../../api/types';
 import type { AccountFormValues } from './AccountForm';
 
@@ -35,9 +36,7 @@ export function useAccountsMutations() {
   const del = useMutation({
     mutationFn: (id: number) => api(`/api/accounts/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
+      void invalidateTransactionDerived(qc);
       setDeleteError(null);
     },
     onError: (err: ApiError) => {

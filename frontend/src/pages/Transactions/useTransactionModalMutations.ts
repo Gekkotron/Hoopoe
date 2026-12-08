@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
 import type { Transaction } from '../../api/types';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import { parseMagnitudeCents, type DraftSplit } from './SplitEditor';
 import type { TxPatch } from './transaction-modal-lib';
 
@@ -38,15 +39,13 @@ export function useTransactionModalMutations({
   // Parent POST succeeded but the follow-up splits PUT failed. Set once, the
   // "Create" button is locked so re-clicking cannot mint a duplicate parent
   // server-side; the user has to close and re-open the transaction from the
-  // list (the invalidate below has already refreshed it) to retry the splits.
+  // list (onSettled has already refreshed it) to retry the splits.
   const [createdTxIdOnFailure, setCreatedTxIdOnFailure] = useState<number | null>(null);
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['transactions'] });
-    qc.invalidateQueries({ queryKey: ['accounts'] });
-    qc.invalidateQueries({ queryKey: ['reports'] });
-    qc.invalidateQueries({ queryKey: ['tri-groups'] });
-  };
+  // Runs on success AND on error: a create or an edit can commit its parent
+  // row and then fail on the splits call, and the list, budgets and reports
+  // must then show what the server holds.
+  const invalidate = () => { void invalidateTransactionDerived(qc); };
 
   async function persistSplits(txId: number): Promise<void> {
     const sign = parentCents < 0 ? -1 : 1;
@@ -88,17 +87,17 @@ export function useTransactionModalMutations({
       try {
         await persistSplits(tx.id);
       } catch (err) {
-        // Parent already committed server-side. Refresh the list so the row
-        // shows up and remember the id — the onError handler uses it to
-        // switch the modal into a "close-only" mode so re-submitting cannot
-        // create a second parent transaction.
-        invalidate();
+        // Parent already committed server-side (onSettled refreshes the
+        // list so the row shows up). Remember the id: it switches the modal
+        // into a "close-only" mode so re-submitting cannot create a second
+        // parent transaction.
         setCreatedTxIdOnFailure(tx.id);
         throw err;
       }
       return { transaction: tx };
     },
-    onSuccess: () => { invalidate(); onClose(); },
+    onSuccess: () => onClose(),
+    onSettled: invalidate,
     onError: (err: unknown, variables) => {
       const message = err instanceof ApiError || err instanceof Error ? err.message : String(err);
       setError(message);
@@ -121,7 +120,9 @@ export function useTransactionModalMutations({
       }
       await persistSplits(input.id);
     },
-    onSuccess: () => { invalidate(); onClose(); },
+    onSuccess: () => onClose(),
+    // The PATCH may have committed before persistSplits failed.
+    onSettled: invalidate,
     onError: (err: ApiError) => setError(err.message),
   });
 

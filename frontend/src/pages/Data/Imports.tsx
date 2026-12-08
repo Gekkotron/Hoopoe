@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { FileImport } from '../../api/types';
 import { useAccounts } from '../../lib/useReferenceData';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -68,11 +69,7 @@ export function Imports() {
         { method: 'DELETE' },
       ),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['imports'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
+      void invalidateTransactionDerived(qc, ['imports']);
       setPendingDeleteImport(null);
       setDeleteError(null);
     },
@@ -118,15 +115,10 @@ export function Imports() {
         onFinalize={(r) => {
           setNeedsTpl(null);
           setLastImported(r);
-          qc.invalidateQueries({ queryKey: ['imports'] });
-          qc.invalidateQueries({ queryKey: ['transactions'] });
-          qc.invalidateQueries({ queryKey: ['accounts'] });
-          qc.invalidateQueries({ queryKey: ['reports'] });
-          qc.invalidateQueries({ queryKey: ['tri-groups'] });
-          // Newly-imported rows can create fresh (account, date, amount)
-          // clusters — refresh the "Possibles doublons" panel so those
-          // show up without a page reload.
-          qc.invalidateQueries({ queryKey: ['transaction-duplicates'] });
+          // Newly-imported rows can also create fresh (account, date,
+          // amount) clusters: the helper refreshes the "Possibles doublons"
+          // panel too, so those show up without a page reload.
+          void invalidateTransactionDerived(qc, ['imports']);
           wizardResolverRef.current?.(true);
           wizardResolverRef.current = null;
         }}
