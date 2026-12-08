@@ -46,6 +46,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   the lockfiles and pin their Node and nginx base images by digest
   (Dependabot bumps them weekly). `/health` probes no longer fill the
   backend logs.
+- **Faster transaction pages on long-lived accounts.** The running balance
+  shown on an account's transaction list is now computed by Postgres for
+  the rows on screen, instead of the backend loading the account's whole
+  history on every page. The balances themselves are unchanged.
 
 ### Fixed
 - **Deleting transactions now deletes their receipts from disk.** Deleting a
