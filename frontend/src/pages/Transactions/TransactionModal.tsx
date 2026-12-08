@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction } from '../../api/types';
-import { formatDate, parseDecimal } from '../../lib/format';
+import { parseDecimal } from '../../lib/format';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SplitEditor, type DraftSplit, parseMagnitudeCents, fromInitial } from './SplitEditor';
 import { TransactionModalFields } from './TransactionModalFields';
 import { TransactionAttachments } from './TransactionAttachments';
-import { decideSubmitAction } from './transaction-modal-lib';
+import {
+  decideSubmitAction, initialFormState, isFormDirty, type ModalFormState,
+} from './transaction-modal-lib';
 import { useTransactionModalMutations } from './useTransactionModalMutations';
 
 export function TransactionModal({
@@ -45,6 +48,10 @@ export function TransactionModal({
   // from ITS OWN date (Natixis-style rolling-lock).
   const [lockYearsInput, setLockYearsInput] = useState<string>('');
   const [splitsDraft, setSplitsDraft] = useState<DraftSplit[]>([]);
+  // What the form held when it opened: a backdrop click or Escape only asks
+  // before closing when the current values differ from this.
+  const [baseline, setBaseline] = useState<{ form: ModalFormState; splits: DraftSplit[] } | null>(null);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const cleanedAmountForSplit = parseDecimal(amount);
   const parentCents = cleanedAmountForSplit !== null
@@ -76,29 +83,23 @@ export function TransactionModal({
 
   useEffect(() => {
     if (!open) return;
-    if (transaction) {
-      setAccountId(transaction.accountId);
-      setDate(formatDate(transaction.date.slice(0, 10)));
-      setAmount(transaction.amount);
-      setRawLabel(transaction.rawLabel);
-      setCategoryId(transaction.categoryId ?? '');
-      setNotes(transaction.notes ?? '');
-      setLockYearsInput(transaction.lockYears == null ? '' : String(transaction.lockYears));
-      setSplitsDraft(fromInitial(transaction.splits));
-    } else {
-      setAccountId(accounts[0]?.id ?? '');
-      setDate('');
-      setAmount('');
-      setRawLabel('');
-      setCategoryId('');
-      setNotes('');
-      // Blank on create so PEA (single-clock envelope) semantics kick in:
-      // deposits inherit openingDate + N years. On a Natixis-style account
-      // the user types a per-deposit year count; pre-filling would silently
-      // switch PEA semantics to rolling-lock.
-      setLockYearsInput('');
-      setSplitsDraft([]);
-    }
+    // Create mode keeps the date blank (see above) and lock years blank too,
+    // so PEA (single-clock envelope) semantics kick in: deposits inherit
+    // openingDate + N years. On a Natixis-style account the user types a
+    // per-deposit year count; pre-filling would silently switch PEA
+    // semantics to rolling-lock.
+    const form = initialFormState(transaction, accounts[0]?.id ?? '');
+    const splits = transaction ? fromInitial(transaction.splits) : [];
+    setAccountId(form.accountId);
+    setDate(form.date);
+    setAmount(form.amount);
+    setRawLabel(form.rawLabel);
+    setCategoryId(form.categoryId);
+    setNotes(form.notes);
+    setLockYearsInput(form.lockYearsInput);
+    setSplitsDraft(splits);
+    setBaseline({ form, splits });
+    setConfirmingDiscard(false);
     resetErrorState();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, transaction]);
@@ -109,14 +110,32 @@ export function TransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, date, amount, rawLabel, categoryId, notes, lockYearsInput, splitsDraft]);
 
+  const dirty = baseline !== null && isFormDirty(
+    { accountId, date, amount, rawLabel, categoryId, notes, lockYearsInput },
+    splitsDraft, baseline.form, baseline.splits,
+  );
+  // Once the parent row exists (splits PUT failed), there is nothing left to
+  // discard: closing is the only way out, so don't ask.
+  const askBeforeClosing = dirty && createdTxIdOnFailure == null;
+  // Backdrop click and Escape are easy to hit by accident, so they ask first
+  // on a dirty form. The Cancel button is a deliberate choice and closes
+  // straight away.
+  const requestClose = () => {
+    if (askBeforeClosing) setConfirmingDiscard(true);
+    else onClose();
+  };
+
   useEffect(() => {
-    if (!open) return;
+    // While the confirmation is up, its own Escape handler dismisses it.
+    if (!open || confirmingDiscard) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      if (askBeforeClosing) setConfirmingDiscard(true);
+      else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, confirmingDiscard, askBeforeClosing, onClose]);
 
   if (!open) return null;
 
@@ -138,11 +157,12 @@ export function TransactionModal({
   const selectedAccount = accountId ? accounts.find((a) => a.id === accountId) : undefined;
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <form
         onSubmit={submit}
@@ -227,5 +247,19 @@ export function TransactionModal({
         </div>
       </form>
     </div>
+    {/* Outside the backdrop and the form: its buttons have no type, so
+        inside the <form> they would submit it, and inside the backdrop a
+        click would bubble up to requestClose. */}
+    <ConfirmDialog
+      open={confirmingDiscard}
+      title={t('modal.discard.title')}
+      description={t('modal.discard.body')}
+      confirmLabel={t('modal.discard.confirm')}
+      cancelLabel={t('modal.discard.keepEditing')}
+      destructive
+      onConfirm={() => { setConfirmingDiscard(false); onClose(); }}
+      onCancel={() => setConfirmingDiscard(false)}
+    />
+    </>
   );
 }

@@ -125,4 +125,38 @@ describe('LockContext', () => {
     act(() => { vi.advanceTimersByTime(60 * 1000); });
     expect(screen.getByTestId('locked').textContent).toBe('true');
   });
+
+  // Storage can throw (Safari private mode, storage disabled by policy, a
+  // sandboxed iframe). The provider wraps the whole app, so a throw here
+  // would blank every page instead of just losing the persisted flag.
+  describe('when localStorage throws', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function breakStorage() {
+      const err = () => { throw new DOMException('denied', 'SecurityError'); };
+      // test/setup.ts swaps in a plain-object Storage, so spy on the instance.
+      vi.spyOn(localStorage, 'getItem').mockImplementation(err);
+      vi.spyOn(localStorage, 'setItem').mockImplementation(err);
+      vi.spyOn(localStorage, 'removeItem').mockImplementation(err);
+    }
+
+    it('boots unlocked instead of crashing', async () => {
+      breakStorage();
+      mount();
+      await settle();
+      expect(screen.getByTestId('locked').textContent).toBe('false');
+    });
+
+    it('still locks and unlocks in memory', async () => {
+      breakStorage();
+      mount();
+      await settle();
+      fireEvent.click(screen.getByText('lock'));
+      expect(screen.getByTestId('locked').textContent).toBe('true');
+      fireEvent.click(screen.getByText('unlock'));
+      await settle();
+      expect(screen.getByTestId('locked').textContent).toBe('false');
+    });
+  });
 });
+
