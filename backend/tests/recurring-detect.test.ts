@@ -2,7 +2,13 @@
 // exercised over hand-built DetectionInputTx arrays so the test runs
 // without RUN_DB_TESTS.
 import { describe, it, expect } from 'vitest';
-import { detectSeries, type DetectionInputTx } from '../src/services/recurring-detect-core.js';
+import {
+  clusterByLabel,
+  detectSeries,
+  SIMILARITY_THRESHOLD,
+  type DetectionInputTx,
+} from '../src/services/recurring-detect-core.js';
+import { tokenize } from '../src/lib/label-similarity.js';
 
 function tx(
   id: number,
@@ -36,11 +42,23 @@ describe('detectSeries', () => {
     expect(series[0]!.label).toBe('SPOTIFY');
   });
 
-  it('sets next_due_at = last_seen_at + cadence_days', () => {
+  it('sets next_due_at = last_seen_at + one cadence period', () => {
     const txs = monthly(2026, 6, '-9.99', 'SPOTIFY');
     const series = detectSeries(txs);
     expect(series[0]!.lastSeenAt).toBe('2026-06-15');
     expect(series[0]!.nextDueAt).toBe('2026-07-15');
+  });
+
+  it('steps a month-end monthly series by a calendar month', () => {
+    // A fixed 30-day step gave 2026-03-02 for a series last seen on Jan 31.
+    const txs = [
+      tx(1, '2025-11-30', '-50.00', 'LOYER'),
+      tx(2, '2025-12-31', '-50.00', 'LOYER'),
+      tx(3, '2026-01-31', '-50.00', 'LOYER'),
+    ];
+    const series = detectSeries(txs);
+    expect(series).toHaveLength(1);
+    expect(series[0]!.nextDueAt).toBe('2026-02-28');
   });
 
   it('drops a cluster with only 2 occurrences', () => {
@@ -196,6 +214,60 @@ describe('detectSeries scaling', () => {
     const series = detectSeries(txs);
     expect(series.map((s) => s.label).sort()).toEqual(['GYMCLUB', 'NETFLIX', 'SPOTIFY']);
   }, 20_000);
+
+  it('stays fast when one token appears in every label', () => {
+    // Bank labels often share a prefix ("PAYPAL *X"). Every rep held that
+    // token, so every transaction was compared with every cluster: ~20s at
+    // 20k rows on a laptop. Same no-wall-clock rationale as above.
+    const txs: DetectionInputTx[] = [];
+    let id = 1;
+    for (let i = 0; i < 20000; i++) {
+      txs.push(tx(id++, '2026-02-10', '-10.00', `PAYPAL MERCHANT${i}`));
+    }
+    for (const name of ['NETFLIX', 'SPOTIFY', 'GYMCLUB']) {
+      txs.push(...monthly(2026, 6, '-9.99', `PAYPAL ${name}`).map((t) => ({ ...t, id: id++ })));
+    }
+    const series = detectSeries(txs);
+    expect(series.map((s) => s.label).sort()).toEqual(['PAYPAL GYMCLUB', 'PAYPAL NETFLIX', 'PAYPAL SPOTIFY']);
+  }, 10_000);
+
+  it('clusters exactly like a scan of every cluster', () => {
+    // Reference: the original greedy scan (first cluster in creation order
+    // whose rep passes the threshold). Random labels over a small skewed
+    // vocabulary, with a token in almost every label, labels of 0-6 tokens
+    // and token-free labels, so the candidate filtering is exercised hard.
+    let seed = 42;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const vocab = Array.from({ length: 12 }, (_, i) => `TOK${String.fromCharCode(65 + i)}`);
+    const txs: DetectionInputTx[] = [];
+    for (let i = 0; i < 3000; i++) {
+      const words: string[] = [];
+      if (rand() < 0.9) words.push('COMMON');
+      const n = Math.floor(rand() * 6);
+      for (let k = 0; k < n; k++) words.push(vocab[Math.floor(rand() ** 2 * vocab.length)]!);
+      if (rand() < 0.05) words.length = 0;
+      txs.push(tx(i + 1, '2026-01-01', '-1.00', words.length ? words.join(' ') : '1234'));
+    }
+
+    const jaccard = (a: Set<string>, b: Set<string>): number => {
+      if (a.size === 0 && b.size === 0) return 1;
+      if (a.size === 0 || b.size === 0) return 0;
+      let inter = 0;
+      for (const x of a) if (b.has(x)) inter++;
+      return inter / (a.size + b.size - inter);
+    };
+    const reference: { rep: Set<string>; ids: number[] }[] = [];
+    for (const t of txs) {
+      const toks = tokenize(t.rawLabel);
+      const hit = reference.find((c) => jaccard(toks, c.rep) >= SIMILARITY_THRESHOLD);
+      if (hit) hit.ids.push(t.id);
+      else reference.push({ rep: toks, ids: [t.id] });
+    }
+
+    const actual = clusterByLabel(txs).map((c) => c.map((t) => t.id));
+    expect(actual).toEqual(reference.map((c) => c.ids));
+    expect(actual.length).toBeGreaterThan(20);
+  });
 
   it('still groups labels with no tokens together and apart from tokenised ones', () => {
     const txs = [

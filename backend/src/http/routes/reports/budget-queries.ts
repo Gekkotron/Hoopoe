@@ -128,6 +128,11 @@ export async function fetchBudgetHistory(
 // Expense categories with positive average spend over the last 3 completed
 // periods (same period-type as the request). Returned rows are unfiltered:
 // caller removes categories that already have an active budget row.
+//
+// The average divides by every period of the window, not only the periods
+// with spend (a category hit once for 90 over three months averages 30, not
+// 90). Periods before the scope's first transaction don't count, so a ledger
+// that started last month isn't divided by months it has no data for.
 export async function fetchUnbudgetedCandidates(
   uid: number,
   period: 'monthly' | 'yearly',
@@ -135,12 +140,12 @@ export async function fetchUnbudgetedCandidates(
   startIso: string,
   accountId: number | null,
 ): Promise<UnbudgetedCandidateRow[]> {
+  const unit = period === 'monthly' ? sql`'month'` : sql`'year'`;
   const res = await db.execute<UnbudgetedCandidateRow>(sql`
     WITH ${TX_EFFECTIVE_CTE},
     spend AS (
       SELECT
         e.category_id,
-        ${period === 'monthly' ? sql`to_char(e.date, 'YYYY-MM')` : sql`to_char(e.date, 'YYYY')`} AS period_key,
         COALESCE(-SUM(e.amount), 0)::numeric AS spent
       FROM tx_effective e
       WHERE e.user_id = ${uid}
@@ -148,21 +153,38 @@ export async function fetchUnbudgetedCandidates(
         AND e.date >= ${candidateHistoryStartIso}::date
         AND e.date <  ${startIso}::date
         AND (${accountId ?? null}::int IS NULL OR e.account_id = ${accountId ?? null}::int)
-      GROUP BY e.category_id, period_key
+      GROUP BY e.category_id
+    ),
+    window_start AS (
+      -- GREATEST ignores NULL, so a scope with no transactions keeps the full window.
+      SELECT GREATEST(
+        ${candidateHistoryStartIso}::date,
+        (SELECT date_trunc(${unit}, MIN(t.date))::date FROM transactions t
+          WHERE t.user_id = ${uid}
+            AND (${accountId ?? null}::int IS NULL OR t.account_id = ${accountId ?? null}::int))
+      ) AS d
+    ),
+    periods AS (
+      SELECT GREATEST(1, ${
+        period === 'monthly'
+          ? sql`(EXTRACT(YEAR FROM age(${startIso}::date, ws.d)) * 12 + EXTRACT(MONTH FROM age(${startIso}::date, ws.d)))`
+          : sql`EXTRACT(YEAR FROM age(${startIso}::date, ws.d))`
+      })::numeric AS n
+      FROM window_start ws
     )
     SELECT
       c.id                                       AS category_id,
       c.name                                     AS name,
       c.color                                    AS color,
       c.parent_id                                AS parent_id,
-      ROUND(AVG(s.spent)::numeric, 2)::text       AS average
+      ROUND(s.spent / p.n, 2)::text              AS average
     FROM categories c
-    LEFT JOIN spend s ON s.category_id = c.id
+    JOIN spend s ON s.category_id = c.id
+    CROSS JOIN periods p
     WHERE c.user_id = ${uid}
       AND c.kind = 'expense'
-    GROUP BY c.id, c.name, c.color, c.parent_id
-    HAVING COALESCE(AVG(s.spent), 0) > 0
-    ORDER BY AVG(s.spent) DESC
+      AND s.spent > 0
+    ORDER BY s.spent DESC
     LIMIT 20
   `);
   return res.rows;

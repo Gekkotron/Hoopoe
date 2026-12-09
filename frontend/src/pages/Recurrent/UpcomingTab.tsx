@@ -12,15 +12,7 @@ import { resolveCategoryColor } from '../../lib/categories';
 import { useAutoStartTour } from '../../hooks/useAutoStartTour';
 import { useTourAnchor } from '../../hooks/useTourAnchor';
 import { TourReplayIcon } from '../../components/TourReplayIcon';
-
-// UTC-safe ISO day math — matches the backend and the demo handler.
-function addDaysIso(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  const t = Date.UTC(y, m - 1, d) + days * 86_400_000;
-  const dt = new Date(t);
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
-}
+import { addCadenceIso } from '../../lib/recurring-cadence';
 
 function daysBetween(a: string, b: string): number {
   const [ya, ma, da] = a.split('-').map(Number) as [number, number, number];
@@ -78,7 +70,7 @@ export function UpcomingTab(): JSX.Element {
     const future = new Map<string, RecurringSeries[]>();
 
     for (const r of rows) {
-      const expected = addDaysIso(r.lastSeenAt, r.cadenceDays);
+      const expected = addCadenceIso(r.lastSeenAt, r.cadenceDays);
       const daysLate = daysBetween(expected, today);
       const tolerance = r.cadenceDays * 0.2;
       if (daysLate > tolerance) {

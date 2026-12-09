@@ -37,9 +37,22 @@ export const RangeQuery = z.object({
   accountIds: AccountIdsCsv.optional(),
 });
 
+// Years 0000-0999 are refused: Date.UTC maps 0..99 to 1900..1999 (year=0050
+// reported 1950), and the six-period history window would reach back past
+// year 0 into dates Postgres can't parse.
+const notBefore1000 = (s: string) => Number(s.slice(0, 4)) >= 1000;
+
 export const BudgetQuery = z.object({
   period: z.enum(['monthly', 'yearly']).default('monthly'),
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'must be YYYY-MM').optional(),
-  year: z.string().regex(/^\d{4}$/, 'must be YYYY').optional(),
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'must be YYYY-MM')
+    .refine(notBefore1000, 'year must be 1000 or later')
+    .optional(),
+  year: z
+    .string()
+    .regex(/^\d{4}$/, 'must be YYYY')
+    .refine(notBefore1000, 'year must be 1000 or later')
+    .optional(),
   accountId: z.coerce.number().int().positive().optional(),
 });
