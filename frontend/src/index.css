@@ -12,6 +12,12 @@
    the JS config, which builds them from src/theme/themes.ts. */
 @config '../tailwind.config.js';
 
+/* v3 hover. v4 wraps hover: / group-hover: / peer-hover: in
+   @media (hover: hover), so controls revealed on hover (notification row
+   actions, the rule-chip pencil) could no longer be reached on touch
+   devices, where a tap used to trigger the sticky :hover. */
+@custom-variant hover (&:hover);
+
 /* v3 line-heights. v4 makes them unitless ratios, so a child with an
    arbitrary size (text-[10px] labels, badges, "manuel" notes) inherits a
    shorter line-height than in v3 and rows shrink. Fixed rem values keep
