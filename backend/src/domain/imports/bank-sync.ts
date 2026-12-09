@@ -27,6 +27,7 @@ import {
 } from './bank-sync-core.js';
 import { mergeSettings } from '../settings/schema.js';
 import { afterBankSyncCompleted } from '../notifications/hooks.js';
+import { todayLocalIso } from '../../lib/dates.js';
 
 // Sync engine: pulls booked transactions for every mapped account of every
 // active connection and feeds them through runImport, so dedup, rule
@@ -135,7 +136,9 @@ export async function syncUserConnections(
     )
     .orderBy(asc(bankConnections.id));
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  // Local day, like validUntil's consent date: a consent valid through
+  // today stays usable until local midnight, not 22:00/23:00 UTC.
+  const todayIso = todayLocalIso();
   const results: ConnectionSyncResult[] = [];
 
   for (const conn of conns) {

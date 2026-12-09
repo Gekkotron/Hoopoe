@@ -7,6 +7,7 @@ import { userId } from '../plugins/auth.js';
 import { runRecurringDetectionStandalone } from '../../services/recurring-detect.js';
 import { detectPriceCreep } from '../../services/recurring-creep-core.js';
 import { addDays } from '../../domain/transfers/matching.js';
+import { todayLocalIso } from '../../lib/dates.js';
 import { nextDueOnOrAfter } from '../../services/recurring-cadence.js';
 
 const UpdateBody = z.object({
@@ -27,12 +28,6 @@ const ListQuery = z.object({
   // window instead of erroring. Non-integer / zero / negative still 400.
   upcoming: z.coerce.number().int().positive().optional(),
 });
-
-function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
 
 export async function recurringRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.requireAuth);
@@ -147,7 +142,8 @@ export async function recurringRoutes(app: FastifyInstance): Promise<void> {
       // horizon. Alternative was to 400; PLAN.md's "capped at 180
       // server-side" phrasing implies a soft cap.
       const horizon = Math.min(UPCOMING_MAX_DAYS, requestedHorizon);
-      const today = todayIso();
+      // Local day: a series due "today" stays today until local midnight.
+      const today = todayLocalIso();
       const cutoff = addDays(today, horizon);
       const withNext = withCreep.map((r) => ({
         ...r,

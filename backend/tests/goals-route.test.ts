@@ -1,6 +1,8 @@
 // requires Postgres + onboarding setup — run with RUN_DB_TESTS=1
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { useTimezone } from './helpers/timezone.js';
+import { toLocalIso, todayLocalIso } from '../src/lib/dates.js';
 
 const RUN = !!process.env.RUN_DB_TESTS;
 
@@ -506,10 +508,10 @@ describe.skipIf(!RUN)('/api/goals', () => {
 
   describe('projection math', () => {
     it('sets overdueDays when past deadline and under target; no perMonthNeeded', async () => {
-      const nowIso = new Date().toISOString().slice(0, 10);
+      const nowIso = todayLocalIso();
       const past = new Date();
-      past.setUTCDate(past.getUTCDate() - 10);
-      const pastIso = past.toISOString().slice(0, 10);
+      past.setDate(past.getDate() - 10);
+      const pastIso = toLocalIso(past);
 
       const g = await createGoal({ name: 'Late', targetAmount: '1000.00', targetDate: pastIso });
       const id = g.json().goal.id;
@@ -526,8 +528,8 @@ describe.skipIf(!RUN)('/api/goals', () => {
 
     it('computes perMonthNeeded when the deadline is in the future', async () => {
       const future = new Date();
-      future.setUTCMonth(future.getUTCMonth() + 12);
-      const futureIso = future.toISOString().slice(0, 10);
+      future.setMonth(future.getMonth() + 12);
+      const futureIso = toLocalIso(future);
 
       const g = await createGoal({ name: 'Future', targetAmount: '1200.00', targetDate: futureIso });
       const id = g.json().goal.id;
@@ -547,6 +549,27 @@ describe.skipIf(!RUN)('/api/goals', () => {
       const single = await app.inject({ method: 'GET', url: `/api/goals/${id}`, headers: { cookie } });
       expect(single.json().goal.perMonthNeeded).toBeNull();
       expect(single.json().goal.overdueDays).toBeNull();
+    });
+
+    describe('just after local midnight (Europe/Paris)', () => {
+      useTimezone('Europe/Paris');
+      afterEach(() => { vi.useRealTimers(); });
+
+      it('counts overdue days from the LOCAL day', async () => {
+        // 00:30 on March 1st in Paris is still Feb 28 in UTC: a Feb 28
+        // deadline is one day overdue locally, zero by a UTC "today".
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 2, 1, 0, 30));
+        const g = await createGoal({ name: 'Midnight', targetAmount: '1000.00', targetDate: '2026-02-28' });
+        expect(g.statusCode).toBe(201);
+        expect(g.json().goal.overdueDays).toBe(1);
+        const id = g.json().goal.id;
+        const single = await app.inject({ method: 'GET', url: `/api/goals/${id}`, headers: { cookie } });
+        expect(single.json().goal.overdueDays).toBe(1);
+        const list = await app.inject({ method: 'GET', url: '/api/goals', headers: { cookie } });
+        const row = list.json().goals.find((x: { id: number }) => x.id === id);
+        expect(row.overdueDays).toBe(1);
+      });
     });
   });
 

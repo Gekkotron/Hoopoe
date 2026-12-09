@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { UpcomingTab } from '../UpcomingTab';
 import { withTips } from '../../../test/renderWithProviders';
 import { pinLocale } from '../../../test/i18n';
+import { useTimezone } from '../../../test/timezone';
+import { toLocalIso, todayLocalIso } from '../../../lib/dates';
 import type { Category, RecurringSeries } from '../../../api/types';
 
 vi.mock('../../../api/client', async (importOriginal) => {
@@ -17,23 +19,16 @@ import i18n from '../../../i18n';
 
 pinLocale('tips', 'recurring');
 
-// Test doubles refer to "today" as a fixed date so the derived
-// lastSeenAt / nextDueAt strings are stable independent of the wall clock.
-// The tab itself computes its own todayIso() at runtime — so lateness is
-// derived from the real current date. To keep tests deterministic we
-// carefully pick lastSeenAt values relative to the *actual* today,
-// exposed via `wallToday` below.
-function todayIsoUtc(): string {
-  const d = new Date();
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+// The tab derives lateness and day headers from the user's LOCAL day at
+// runtime, so the fixtures pick lastSeenAt / nextDueAt relative to that
+// same local day to stay deterministic.
+function todayIsoLocal(): string {
+  return todayLocalIso();
 }
 function isoDaysFromToday(days: number): string {
-  const now = new Date();
-  const t = now.getTime() + days * 86_400_000;
-  const d = new Date(t);
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return toLocalIso(d);
 }
 
 const series = (over: Partial<RecurringSeries>): RecurringSeries =>
@@ -46,7 +41,7 @@ const series = (over: Partial<RecurringSeries>): RecurringSeries =>
     categoryId: null,
     firstSeenAt: '2026-01-01',
     lastSeenAt: '2026-07-01',
-    nextDueAt: todayIsoUtc(),
+    nextDueAt: todayIsoLocal(),
     status: 'confirmed',
     essentialness: null,
     createdAt: '2026-01-01',
@@ -129,7 +124,7 @@ describe('UpcomingTab', () => {
           // lastSeenAt exactly one cadence ago → expected == today,
           // daysLate == 0, so it falls in the future bucket for today.
           lastSeenAt: isoDaysFromToday(-30),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
       ],
       categories: [],
@@ -137,6 +132,27 @@ describe('UpcomingTab', () => {
     render(wrap(<UpcomingTab />));
     expect(await screen.findByText(/Aujourd'hui/)).toBeInTheDocument();
     expect(screen.getByText('Netflix')).toBeInTheDocument();
+  });
+
+  describe('just after local midnight (Europe/Paris)', () => {
+    useTimezone('Europe/Paris');
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('labels a series due on the new LOCAL day "Aujourd\'hui"', async () => {
+      // 00:30 on March 1st in Paris is still Feb 28 in UTC; a UTC "today"
+      // would label this series "Demain".
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 2, 1, 0, 30));
+      mockApi({
+        recurring: [
+          series({ id: 1, label: 'Loyer', cadenceDays: 30, lastSeenAt: '2026-01-30', nextDueAt: '2026-03-01' }),
+        ],
+        categories: [],
+      });
+      render(wrap(<UpcomingTab />));
+      expect(await screen.findByText(/Aujourd'hui/)).toBeInTheDocument();
+      expect(screen.queryByText(/Demain/)).not.toBeInTheDocument();
+    });
   });
 
   it('renders the "Demain" header for series due tomorrow', async () => {
@@ -167,7 +183,7 @@ describe('UpcomingTab', () => {
           // Expected 10 days ago → daysLate = 10, tolerance = 0.2 * 7 = 1.4.
           // 10 > 1.4 → falls in the late bucket.
           lastSeenAt: isoDaysFromToday(-17),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
       ],
       categories: [],
@@ -203,14 +219,14 @@ describe('UpcomingTab', () => {
           status: 'confirmed',
           avgAmount: '2000',
           lastSeenAt: isoDaysFromToday(-30),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
         series({
           id: 2,
           label: 'Random',
           status: 'detected',
           lastSeenAt: isoDaysFromToday(-30),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
       ],
       categories: [],
@@ -229,7 +245,7 @@ describe('UpcomingTab', () => {
           label: 'Loyer',
           essentialness: 'essential',
           lastSeenAt: isoDaysFromToday(-30),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
       ],
       categories: [],
@@ -246,7 +262,7 @@ describe('UpcomingTab', () => {
           label: 'Loyer',
           categoryId: 42,
           lastSeenAt: isoDaysFromToday(-30),
-          nextDueAt: todayIsoUtc(),
+          nextDueAt: todayIsoLocal(),
         }),
       ],
       categories: [category({ id: 42, name: 'Logement' })],
@@ -273,7 +289,7 @@ describe('UpcomingTab in English', () => {
   it('names today, tomorrow and later days in English', async () => {
     mockApi({
       recurring: [
-        series({ id: 1, label: 'Netflix', lastSeenAt: isoDaysFromToday(-30), nextDueAt: todayIsoUtc() }),
+        series({ id: 1, label: 'Netflix', lastSeenAt: isoDaysFromToday(-30), nextDueAt: todayIsoLocal() }),
         series({ id: 2, label: 'Spotify', lastSeenAt: isoDaysFromToday(-29), nextDueAt: isoDaysFromToday(1) }),
         series({ id: 3, label: 'Gym', status: 'detected', essentialness: 'essential', lastSeenAt: isoDaysFromToday(-25), nextDueAt: isoDaysFromToday(5) }),
       ],
@@ -294,7 +310,7 @@ describe('UpcomingTab in English', () => {
 
   it('shows the late bucket in English', async () => {
     mockApi({
-      recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 7, lastSeenAt: isoDaysFromToday(-17), nextDueAt: todayIsoUtc() })],
+      recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 7, lastSeenAt: isoDaysFromToday(-17), nextDueAt: todayIsoLocal() })],
       categories: [],
     });
     render(wrap(<UpcomingTab />));

@@ -1,7 +1,8 @@
 // requires Postgres or PGlite + onboarding setup — run with RUN_DB_TESTS=1
 // (optionally DB_DRIVER=pglite for the embedded driver).
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { useTimezone } from './helpers/timezone.js';
 import { generateKeyPairSync } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { __setEbFetchForTests } from '../src/services/enable-banking/client.js';
@@ -322,5 +323,31 @@ describe.skipIf(!RUN)('/api/bank-sync/sync', () => {
       .from(schema.bankConnectionAccounts)
       .where(eq(schema.bankConnectionAccounts.bankAccountUid, 'uid-mapped'));
     expect(after.lastSyncedAt).toBeNull();
+  });
+
+  describe('just after local midnight (Europe/Paris)', () => {
+    useTimezone('Europe/Paris');
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('treats a consent valid through yesterday (local) as lapsed', async () => {
+      // 00:30 on March 1st in Paris is still Feb 28 in UTC. A consent valid
+      // until Feb 28 has lapsed locally; a UTC "today" would still call the bank.
+      const [lapsed] = await db
+        .insert(schema.bankConnections)
+        .values({ userId: uid, sessionId: 'sess-lapsed-local', aspspName: 'LCL', validUntil: '2026-02-28' })
+        .returning();
+      ebTransactionsRespond(200, TRANSACTIONS_FIXTURE);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 2, 1, 0, 30));
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/bank-sync/sync',
+        headers: { cookie },
+        payload: { connectionId: lapsed.id },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().results[0].status).toBe('needs_reconnect');
+      expect(calls).toHaveLength(0);
+    });
   });
 });

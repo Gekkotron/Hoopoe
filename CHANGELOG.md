@@ -57,6 +57,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   row on screen.
 
 ### Fixed
+- **"Today" is your local day everywhere, not the UTC one.** Just after
+  local midnight (until 01:00 or 02:00 in Europe/Paris) several screens
+  still used yesterday's date: the budget report's default month and its
+  elapsed days, goal overdue counts, upcoming recurring payments ("Demain"
+  instead of "Aujourd'hui"), the Dashboard's complete-month windows and
+  insights, the envelope-exceeded notification's month, and the bank-sync
+  check that treats an expired consent as lapsed. They all key off the
+  local calendar day now.
 - **Impossible dates are refused with a 400.** Transactions, balance
   checkpoints, loans, goals, FX rates, accounts, envelope targets,
   reconciliation, import edits and backup restores accepted any
