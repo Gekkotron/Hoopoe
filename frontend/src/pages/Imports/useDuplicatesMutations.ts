@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 
 type Callbacks = {
   setConfirmDeleteTxId: (v: number | null) => void;
@@ -30,15 +31,11 @@ export function useDuplicatesMutations(cb: Callbacks) {
     mutationFn: (id: number) =>
       api<{ ok: true }>(`/api/transactions/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['transaction-duplicates'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
       cb.setConfirmDeleteTxId(null);
       cb.setDupDeleteError(null);
     },
     onError: (err: ApiError) => cb.setDupDeleteError(err.message),
+    onSettled: () => { void invalidateTransactionDerived(qc); },
   });
 
   const bulkDeleteMut = useMutation({
@@ -48,15 +45,11 @@ export function useDuplicatesMutations(cb: Callbacks) {
         json: { ids },
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['transaction-duplicates'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
       cb.setSelectedIds(new Set());
       cb.setBulkError(null);
     },
     onError: (err: ApiError) => cb.setBulkError(err.message),
+    onSettled: () => { void invalidateTransactionDerived(qc); },
   });
 
   const bulkMarkNotDupMut = useMutation({

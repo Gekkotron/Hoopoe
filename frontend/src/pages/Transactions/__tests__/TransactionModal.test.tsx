@@ -149,6 +149,111 @@ describe('TransactionModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  // Backdrop click and Escape are easy to hit by accident; on a dirty form
+  // they must ask before throwing the typed values away.
+  describe('closing with unsaved changes', () => {
+    const editTx: Transaction = {
+      id: 1, accountId: 1, date: '2026-06-15', amount: '-42.30',
+      rawLabel: 'CB CARREFOUR', normalizedLabel: 'carrefour', memo: null, notes: null,
+      fitid: null, dedupKey: 'dk-1', categoryId: null, categorySource: 'auto',
+      transferGroupId: null, sourceFileId: null, importedAt: '2026-06-15T00:00:00Z',
+      splits: [],
+    };
+
+    it('closes a pristine form on Escape and on backdrop click without asking', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ onClose });
+
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('dialog'));
+      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText('Abandonner les modifications ?')).not.toBeInTheDocument();
+    });
+
+    it('closes a pristine edit form without asking', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ transaction: editTx, onClose });
+
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks on Escape when dirty, and "keep editing" keeps the typed values', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ onClose });
+
+      await user.type(screen.getByPlaceholderText('Carrefour Évry'), 'CB CARREFOUR');
+      await user.keyboard('{Escape}');
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('Abandonner les modifications ?')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }));
+
+      expect(screen.queryByText('Abandonner les modifications ?')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByPlaceholderText('Carrefour Évry')).toHaveValue('CB CARREFOUR');
+    });
+
+    it('Escape on the confirmation dismisses it without closing the modal', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ onClose });
+
+      await user.type(screen.getByPlaceholderText('Carrefour Évry'), 'X');
+      await user.keyboard('{Escape}');
+      expect(screen.getByText('Abandonner les modifications ?')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByText('Abandonner les modifications ?')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('asks on backdrop click when an edit changed a field, and "discard" closes', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ transaction: editTx, onClose });
+
+      const labelInput = screen.getByPlaceholderText('Carrefour Évry');
+      await user.clear(labelInput);
+      await user.type(labelInput, 'CARREFOUR EVRY');
+      await user.click(screen.getAllByRole('dialog')[0]);
+
+      expect(onClose).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Abandonner' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      // Only the attachments list was fetched; nothing was saved.
+      expect(apiMock.mock.calls.some(([, opts]) => (opts as { method?: string } | undefined)?.method)).toBe(false);
+    });
+
+    it('does not ask once an edit is typed back to its original value', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ transaction: editTx, onClose });
+
+      const labelInput = screen.getByPlaceholderText('Carrefour Évry');
+      await user.type(labelInput, 'Z');
+      await user.type(labelInput, '{Backspace}');
+      await user.keyboard('{Escape}');
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('the Cancel button still closes a dirty form straight away', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      renderModal({ onClose });
+
+      await user.type(screen.getByPlaceholderText('Carrefour Évry'), 'CB CARREFOUR');
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('chains PUT /splits after POST when splits are drafted in create mode', async () => {
     apiMock
       .mockResolvedValueOnce({ transaction: { id: 999 } }) // POST /api/transactions

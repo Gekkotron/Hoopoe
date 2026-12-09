@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccounts } from '../../lib/useReferenceData';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import { useTour } from '../../contexts/TourContext';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
@@ -210,9 +211,7 @@ export function Accounts() {
           onCancel={() => setMergeSource(null)}
           onDone={(result: MergeResult) => {
             setMergeSource(null);
-            void qc.invalidateQueries({ queryKey: ['accounts'] });
-            void qc.invalidateQueries({ queryKey: ['reports'] });
-            void qc.invalidateQueries({ queryKey: ['transactions'] });
+            void invalidateTransactionDerived(qc);
             console.info(
               `Fusion réussie : ${result.transactionsMoved} transactions déplacées, ` +
               `${result.dedupCollisionsDropped} doublons ignorés, ` +

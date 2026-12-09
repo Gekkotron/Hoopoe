@@ -15,8 +15,9 @@ vi.mock('../../../api/client', async (importOriginal) => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import i18n from '../../../i18n';
 
-pinLocale('tips');
+pinLocale('tips', 'recurring');
 
 // The tab derives lateness and day headers from the user's LOCAL day at
 // runtime, so the fixtures pick lastSeenAt / nextDueAt relative to that
@@ -178,10 +179,10 @@ describe('UpcomingTab', () => {
         series({
           id: 1,
           label: 'Loyer',
-          cadenceDays: 30,
-          // Expected 10 days ago → daysLate = 10, tolerance = 0.2 * 30 = 6.
-          // 10 > 6 → falls in the late bucket.
-          lastSeenAt: isoDaysFromToday(-40),
+          cadenceDays: 7,
+          // Expected 10 days ago → daysLate = 10, tolerance = 0.2 * 7 = 1.4.
+          // 10 > 1.4 → falls in the late bucket.
+          lastSeenAt: isoDaysFromToday(-17),
           nextDueAt: todayIsoLocal(),
         }),
       ],
@@ -191,6 +192,22 @@ describe('UpcomingTab', () => {
     expect(await screen.findByText('En retard')).toBeInTheDocument();
     expect(screen.getByText('Loyer')).toBeInTheDocument();
     expect(screen.getByText(/Retard : 10 jours/)).toBeInTheDocument();
+  });
+
+  describe('with a pinned clock', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-03-10T12:00:00Z')); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('measures a monthly series against the same day next month', async () => {
+      // Last seen Jan 31 → expected Feb 28 (not Mar 2): 10 days late on Mar 10.
+      mockApi({
+        recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 30, lastSeenAt: '2026-01-31', nextDueAt: '2026-03-31' })],
+        categories: [],
+      });
+      render(wrap(<UpcomingTab />));
+      expect(await screen.findByText('En retard')).toBeInTheDocument();
+      expect(screen.getByText(/Retard : 10 jours/)).toBeInTheDocument();
+    });
   });
 
   it('shows the "Confirmé" pill for confirmed series and "Détecté" for detected', async () => {
@@ -253,5 +270,51 @@ describe('UpcomingTab', () => {
     render(wrap(<UpcomingTab />));
     await screen.findByText('Loyer');
     expect(screen.getByText('Logement')).toBeInTheDocument();
+  });
+});
+
+describe('UpcomingTab in English', () => {
+  beforeEach(async () => {
+    vi.mocked(api).mockReset();
+    await i18n.changeLanguage('en');
+  });
+
+  it('renders the empty state in English with a link to the Detected tab', async () => {
+    mockApi({ recurring: [], categories: [] });
+    render(wrap(<UpcomingTab />));
+    expect(await screen.findByText(/No recurring payments due in the next 30 days/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Detected' })).toBeInTheDocument();
+  });
+
+  it('names today, tomorrow and later days in English', async () => {
+    mockApi({
+      recurring: [
+        series({ id: 1, label: 'Netflix', lastSeenAt: isoDaysFromToday(-30), nextDueAt: todayIsoLocal() }),
+        series({ id: 2, label: 'Spotify', lastSeenAt: isoDaysFromToday(-29), nextDueAt: isoDaysFromToday(1) }),
+        series({ id: 3, label: 'Gym', status: 'detected', essentialness: 'essential', lastSeenAt: isoDaysFromToday(-25), nextDueAt: isoDaysFromToday(5) }),
+      ],
+      categories: [],
+    });
+    render(wrap(<UpcomingTab />));
+    expect(await screen.findByText('Today')).toBeInTheDocument();
+    expect(screen.getByText('Tomorrow')).toBeInTheDocument();
+    const [y, m, d] = isoDaysFromToday(5).split('-').map(Number) as [number, number, number];
+    const expected = new Intl.DateTimeFormat('en-US', {
+      weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+    }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    expect(screen.getAllByText('Confirmed').length).toBeGreaterThan(0);
+    expect(screen.getByText('Detected')).toBeInTheDocument();
+    expect(screen.getByText('Essential')).toBeInTheDocument();
+  });
+
+  it('shows the late bucket in English', async () => {
+    mockApi({
+      recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 7, lastSeenAt: isoDaysFromToday(-17), nextDueAt: todayIsoLocal() })],
+      categories: [],
+    });
+    render(wrap(<UpcomingTab />));
+    expect(await screen.findByText('Overdue')).toBeInTheDocument();
+    expect(screen.getByText('10 days late')).toBeInTheDocument();
   });
 });

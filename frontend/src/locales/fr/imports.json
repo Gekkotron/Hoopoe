@@ -292,5 +292,24 @@
     "modifyTitle": "Redessiner les zones de ce template sur un relevé de votre choix",
     "modifyNoAccount": "Ce template n'est lié à aucun compte — réimportez un PDF pour le recréer",
     "modifyError": "Impossible d'ouvrir « {{label}} » pour modification :"
+  },
+  "page": {
+    "title": "Imports",
+    "subtitle": "OFX (Latin-1/UTF-8), CSV FR (séparateur « ; », décimale virgule, dates JJ/MM/AAAA) ou PDF relevé bancaire."
+  },
+  "lastResult": {
+    "title": "Dernier import",
+    "read_one": "lue",
+    "read_other": "lues",
+    "inserted_one": "insérée",
+    "inserted_other": "insérées",
+    "skipped_one": "dédupliquée",
+    "skipped_other": "dédupliquées"
+  },
+  "deleteImport": {
+    "title": "Supprimer cet import ?",
+    "description_one": "<f>{{filename}}</f> et les <n>{{count}}</n> transaction(s) qui en proviennent seront définitivement supprimées. L'opération est transactionnelle : tout ou rien.",
+    "description_other": "<f>{{filename}}</f> et les <n>{{count}}</n> transaction(s) qui en proviennent seront définitivement supprimées. L'opération est transactionnelle : tout ou rien.",
+    "confirm": "Supprimer"
   }
 }

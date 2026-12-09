@@ -52,7 +52,7 @@ une session.
 | `GET`    | `/api/accounts/:id`             | Ligne unique. |
 | `PUT`    | `/api/accounts/:id`             | Mise à jour partielle d'un sous-ensemble de `{ name, type, currency, openingBalance, openingDate, lockYears }`. |
 | `DELETE` | `/api/accounts/:id`             | `409` si le compte contient encore des transactions (FK `ON DELETE RESTRICT`). |
-| `POST`   | `/api/accounts/:sourceId/merge` | Fusionne `sourceId` dans `targetId`. Body : `{ targetId }`. Déplace les transactions (déduplication sur FITID / date-montant-libellé normalisé), propage le `lockYears` du compte vers les surcharges par ligne, effondre les groupes de virements désormais tous sur la cible, redirige les tables satellites (patterns de fichiers, checkpoints, budgets, imports, templates PDF, brouillons PDF), augmente `target.openingBalance` de `source.openingBalance`, supprime la source. Tout en une transaction. |
+| `POST`   | `/api/accounts/:sourceId/merge` | Fusionne `sourceId` dans `targetId`. Body : `{ targetId }`. Déplace les transactions (déduplication sur FITID / date-montant-libellé normalisé) en recalculant leurs clés de déduplication pour le compte cible (chaque ligne garde son numéro d'occurrence), propage le `lockYears` du compte vers les surcharges par ligne, effondre les groupes de virements désormais tous sur la cible, redirige les tables satellites (patterns de fichiers, checkpoints, budgets, imports, templates PDF, brouillons PDF, objectifs d'épargne, valorisations, liaisons de synchronisation bancaire), augmente `target.openingBalance` de `source.openingBalance`, supprime la source. Tout en une transaction. |
 
 ### Checkpoints de solde
 

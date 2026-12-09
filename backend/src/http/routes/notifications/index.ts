@@ -6,6 +6,7 @@ import { accounts, categories, notifications } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
 import { emitNotification } from '../../../domain/notifications/emit.js';
 import { renderFullDetail } from '../../../domain/notifications/render.js';
+import { loadUserLanguage } from '../../../domain/settings/loader.js';
 import type { Notification, NotificationPayload } from '../../../domain/notifications/types.js';
 import { currentLocalMonth } from '../../../lib/dates.js';
 
@@ -137,8 +138,12 @@ async function enrichRowsForRender(
   });
 }
 
-function toWireWith(row: typeof notifications.$inferSelect, payload: NotificationPayload): Notification {
-  const { title, body } = renderFullDetail(payload);
+function toWireWith(
+  row: typeof notifications.$inferSelect,
+  payload: NotificationPayload,
+  lang: 'en' | 'fr' | null,
+): Notification {
+  const { title, body } = renderFullDetail(payload, lang);
   return {
     id: row.id,
     kind: row.kind as Notification['kind'],
@@ -165,8 +170,8 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
       .orderBy(desc(notifications.id))
       .limit(q.limit + 1);
     const page = rows.slice(0, q.limit);
-    const payloads = await enrichRowsForRender(uid, page);
-    const items = page.map((r, i) => toWireWith(r, payloads[i]!));
+    const [payloads, lang] = await Promise.all([enrichRowsForRender(uid, page), loadUserLanguage(uid)]);
+    const items = page.map((r, i) => toWireWith(r, payloads[i]!, lang));
     const nextCursor = rows.length > q.limit ? items[items.length - 1]!.id : null;
     return { items, nextCursor };
   });

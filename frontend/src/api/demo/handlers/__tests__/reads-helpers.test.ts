@@ -77,9 +77,13 @@ describe('nextDueFrom', () => {
     expect(nextDueFrom('2026-07-15', 30, '2026-07-15')).toBe('2026-07-15');
   });
 
-  it('walks forward in cadence-day steps until reaching today', () => {
-    // lastSeen 2026-05-01, cadence 30, today 2026-07-15 → 2026-05-31 (still <) → 2026-06-30 (still <) → 2026-07-30
-    expect(nextDueFrom('2026-05-01', 30, '2026-07-15')).toBe('2026-07-30');
+  it('walks a monthly series forward in calendar months until reaching today', () => {
+    // lastSeen 2026-05-01, monthly, today 2026-07-15 → 06-01 → 07-01 (still <) → 08-01
+    expect(nextDueFrom('2026-05-01', 30, '2026-07-15')).toBe('2026-08-01');
+  });
+
+  it('walks a weekly series in 7-day steps', () => {
+    expect(nextDueFrom('2026-07-01', 7, '2026-07-15')).toBe('2026-07-15');
   });
 });
 

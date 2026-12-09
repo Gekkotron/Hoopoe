@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { TourReplayIcon } from '../../components/TourReplayIcon';
 import { buildExportUrl } from './lib';
 import type { Filters } from './filters';
+import { currentLocale } from '../../lib/format';
 
 // Page title + subtitle count and the header actions (mobile filters
 // toggle, CSV export of the current filter, new-transaction button).
@@ -19,7 +20,7 @@ export function TransactionsHeader({
   onNewTransaction: () => void;
 }) {
   const { t, i18n } = useTranslation('transactions');
-  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
   return (
     <div className="page-header">
       <div>

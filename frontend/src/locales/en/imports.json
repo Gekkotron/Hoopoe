@@ -292,5 +292,24 @@
     "modifyTitle": "Redraw this template's zones on a statement you pick",
     "modifyNoAccount": "This template isn't linked to an account — re-import a PDF to recreate it",
     "modifyError": "Couldn't open \"{{label}}\" for editing:"
+  },
+  "page": {
+    "title": "Imports",
+    "subtitle": "OFX (Latin-1/UTF-8), CSV (semicolon-separated, decimal comma, DD/MM/YYYY dates) or bank statement PDF."
+  },
+  "lastResult": {
+    "title": "Last import",
+    "read_one": "read",
+    "read_other": "read",
+    "inserted_one": "inserted",
+    "inserted_other": "inserted",
+    "skipped_one": "deduplicated",
+    "skipped_other": "deduplicated"
+  },
+  "deleteImport": {
+    "title": "Delete this import?",
+    "description_one": "<f>{{filename}}</f> and the <n>{{count}}</n> transaction that came from it will be permanently deleted. The operation is transactional : all or nothing.",
+    "description_other": "<f>{{filename}}</f> and the <n>{{count}}</n> transactions that came from them will be permanently deleted. The operation is transactional : all or nothing.",
+    "confirm": "Delete"
   }
 }

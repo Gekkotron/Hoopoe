@@ -468,6 +468,78 @@ describe.skipIf(!RUN)('/api/transactions', () => {
       expect(txs[idxA]?.runningBalance).toBe('-10.00');
       expect(txs[idxB]?.runningBalance).toBe('-15.00');
     });
+
+    it('gives a later page the balance accumulated over the earlier pages', async () => {
+      // Five rows; page 2 (limit 2, offset 2, date asc) holds rows 3 and 4.
+      // Their balances must include rows 1 and 2, which are not on the page.
+      const amounts = ['10.00', '20.00', '0.10', '0.20', '-100.00'];
+      for (const [i, amount] of amounts.entries()) {
+        await makeTx({ accountId: accountAId, date: `2026-05-0${i + 1}`, amount, rawLabel: `PG-${i + 1}` });
+      }
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/transactions?accountId=${accountAId}&sort=date&order=asc&limit=2&offset=2`,
+        headers: { cookie },
+      });
+      expect(res.statusCode).toBe(200);
+      const txs = res.json().transactions as Array<{ rawLabel: string; runningBalance?: string }>;
+      expect(txs.map((t) => [t.rawLabel, t.runningBalance])).toEqual([
+        ['PG-3', '30.10'],
+        ['PG-4', '30.30'],
+      ]);
+    });
+
+    it('keeps balances on a filtered view tied to the full account history', async () => {
+      await makeTx({ accountId: accountAId, date: '2026-07-01', amount: '50.00', rawLabel: 'FLT-SALARY' });
+      await makeTx({ accountId: accountAId, date: '2026-07-02', amount: '-12.00', rawLabel: 'FLT-COFFEE' });
+      await makeTx({ accountId: accountAId, date: '2026-07-03', amount: '-8.00', rawLabel: 'FLT-COFFEE-2' });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/transactions?accountId=${accountAId}&search=coffee&sort=date&order=desc`,
+        headers: { cookie },
+      });
+      expect(res.statusCode).toBe(200);
+      const txs = res.json().transactions as Array<{ rawLabel: string; runningBalance?: string }>;
+      expect(txs.map((t) => [t.rawLabel, t.runningBalance])).toEqual([
+        ['FLT-COFFEE-2', '30.00'],
+        ['FLT-COFFEE', '38.00'],
+      ]);
+    });
+  });
+
+  describe('runningBalancesFor', () => {
+    it('returns balances for the requested ids only, from the opening balance', async () => {
+      const acc = await app.inject({
+        method: 'POST', url: '/api/accounts',
+        headers: { cookie },
+        payload: { name: 'RBF', type: 'checking', currency: 'EUR', openingBalance: '1000.50', openingDate: '2026-02-01' },
+      });
+      const accId = acc.json().account.id as number;
+      const pre = await makeTx({ accountId: accId, date: '2026-01-15', amount: '7.00', rawLabel: 'RBF-PRE' });
+      const a = await makeTx({ accountId: accId, date: '2026-02-01', amount: '-0.50', rawLabel: 'RBF-A' });
+      const b = await makeTx({ accountId: accId, date: '2026-02-02', amount: '-333.33', rawLabel: 'RBF-B' });
+      const c = await makeTx({ accountId: accId, date: '2026-02-03', amount: '-666.67', rawLabel: 'RBF-C' });
+      const other = await makeTx({ accountId: accountBId, date: '2026-02-02', amount: '5.00', rawLabel: 'RBF-OTHER' });
+
+      const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } });
+      const uid = me.json().user.id as number;
+      const { runningBalancesFor } = await import('../src/http/routes/transactions/running-balance.js');
+
+      const m = await runningBalancesFor(uid, accId, [pre, b, c, other]);
+      // Only rows of this account dated on/after opening_date get a balance;
+      // a is folded into b's balance although it was not requested.
+      expect([...m.entries()].sort((x, y) => x[0] - y[0])).toEqual([
+        [b, '666.67'],
+        [c, '0.00'],
+      ]);
+      expect(m.has(a)).toBe(false);
+
+      expect((await runningBalancesFor(uid, accId, [])).size).toBe(0);
+      // Another user's id never sees this account's balances.
+      expect((await runningBalancesFor(uid + 100000, accId, [a, b, c])).size).toBe(0);
+    });
   });
 
   describe('GET /api/transactions/:id', () => {

@@ -18,6 +18,7 @@ export const NAMESPACES = [
   'charts',
   'tips',
   'notifications',
+  'recurring',
 ] as const;
 
 type Ns = (typeof NAMESPACES)[number];
@@ -25,6 +26,15 @@ type Ns = (typeof NAMESPACES)[number];
 async function loadNamespace(lang: 'en' | 'fr', ns: Ns) {
   return (await import(`../locales/${lang}/${ns}.json`)).default;
 }
+
+// <html lang> drives screen-reader pronunciation, hyphenation and the
+// browser's translate prompt, so it must follow the UI language rather than
+// stay at index.html's static default. Registered before init so the
+// detector's initial pick (localStorage or navigator) is applied too.
+i18n.on('languageChanged', (lng: string) => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = lng.startsWith('fr') ? 'fr' : 'en';
+});
 
 i18n
   .use(LanguageDetector)

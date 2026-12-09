@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type { BalancePoint } from '../../api/types';
@@ -21,6 +22,7 @@ import { TourReplayIcon } from '../../components/TourReplayIcon';
 // (a prior implementation) staircased upward when users confirmed their
 // income but few outflows.
 export function ForecastTab(): JSX.Element {
+  const { t } = useTranslation('recurring');
   const [horizon, setHorizon] = useState<Horizon>(60);
   const [scope, setScope] = useState<'all' | number>('all');
   // displayCurrency must key the report queries — Dashboard already does
@@ -103,7 +105,7 @@ export function ForecastTab(): JSX.Element {
       <section className="surface p-4 md:p-5">
         <div className="mb-4 flex items-center gap-3 flex-wrap">
           <span className="text-[10px] uppercase tracking-[0.18em] text-ink-500">
-            Projection du solde ({currency})
+            {t('forecast.title', { currency })}
           </span>
           <div className="flex-1 h-px bg-ink-800" />
           <div className="flex items-center gap-2 flex-wrap">
@@ -124,8 +126,8 @@ export function ForecastTab(): JSX.Element {
         </div>
         <div className="text-[11px] text-ink-500 mb-3">
           {hasProjection
-            ? `Projection basée sur l'épargne moyenne mensuelle des ${monthCount} dernier${monthCount > 1 ? 's' : ''} mois complet${monthCount > 1 ? 's' : ''}.`
-            : "Pas encore assez d'historique pour projeter le solde."}
+            ? t('forecast.basis', { count: monthCount })
+            : t('forecast.notEnough')}
         </div>
         {timeseriesQ.error ? (
           <ErrorState variant="inline" error={timeseriesQ.error} onRetry={() => void timeseriesQ.refetch()} />
@@ -139,8 +141,8 @@ export function ForecastTab(): JSX.Element {
         ) : (
           <EmptyState
             variant="inline"
-            title="Pas encore assez d'historique"
-            hint="La projection extrapole vos mois passés (revenus − dépenses). Il faut au moins un mois complet d'historique — hors mois d'ouverture du compte et mois en cours — pour lancer la courbe."
+            title={t('forecast.emptyTitle')}
+            hint={t('forecast.emptyHint')}
           />
         )}
       </section>
@@ -148,13 +150,13 @@ export function ForecastTab(): JSX.Element {
       {hasProjection && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="surface-soft px-4 py-3">
-            <div className="label">Solde prévu à J+{horizon}</div>
+            <div className="label">{t('forecast.endBalance', { horizon })}</div>
             <div className={`display text-xl mt-0.5 tabular-nums ${amountSignClass(projectedEndBalance)}`}>
               {formatAmount(projectedEndBalance, currency)}
             </div>
           </div>
           <div className="surface-soft px-4 py-3">
-            <div className="label">Variation prévue</div>
+            <div className="label">{t('forecast.variation')}</div>
             <div className={`display text-xl mt-0.5 tabular-nums ${amountSignClass(variation)}`}>
               {variation >= 0 ? '+' : ''}
               {formatAmount(variation, currency)}

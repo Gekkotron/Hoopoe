@@ -11,6 +11,12 @@
 // the drill exercises the same driver end-users hit on the desktop path.
 // The script picks its own temp DATA_DIR under os.tmpdir() and removes it
 // at the end regardless of success/failure.
+//
+// Postgres: set DRILL_DATABASE_URL to an EMPTY, throwaway database to run the
+// same drill on the Docker path's driver. The drill wipes and reseeds the
+// local user's rows there, so never point it at a database you care about:
+//   DRILL_DATABASE_URL=postgres://hoopoe:hoopoe@127.0.0.1:5432/hoopoe_drill \
+//     node_modules/.bin/tsx scripts/backup-drill.ts
 
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,8 +27,14 @@ import { performance } from 'node:perf_hooks';
 const dir = await mkdtemp(path.join(tmpdir(), 'hoopoe-drill-'));
 
 process.env.DATA_DIR = dir;
-process.env.DB_DRIVER = 'pglite';
-process.env.PGLITE_PATH = path.join(dir, 'athena.db');
+const drillDatabaseUrl = process.env.DRILL_DATABASE_URL;
+if (drillDatabaseUrl) {
+  process.env.DB_DRIVER = 'postgres';
+  process.env.DATABASE_URL = drillDatabaseUrl;
+} else {
+  process.env.DB_DRIVER = 'pglite';
+  process.env.PGLITE_PATH = path.join(dir, 'hoopoe.db');
+}
 process.env.AUTH_MODE = 'none';
 process.env.SERVE_STATIC = 'false';
 process.env.SESSION_SECRET = 'hoopoe-drill-session-secret-not-remote-32ch';
@@ -198,8 +210,13 @@ try {
   console.log('\n[pre-export]');
   console.log(fmt(hashPre));
 
+  // Exports are always encrypted (the plaintext GET answers 410), so the
+  // drill round-trips the same enc1 envelope a user downloads.
+  const passphrase = 'hoopoe-drill-passphrase';
   const exp = await step('export', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/backup/export' });
+    const res = await app.inject({
+      method: 'POST', url: '/api/backup/export', payload: { passphrase },
+    });
     if (res.statusCode >= 300) throw new Error(`export: ${res.statusCode} ${res.body}`);
     return res.body;
   });
@@ -214,7 +231,7 @@ try {
     const res = await app.inject({
       method: 'POST', url: '/api/backup/import',
       headers: { 'content-type': 'application/json' },
-      payload: exp,
+      payload: JSON.stringify({ ...JSON.parse(exp), passphrase }),
     });
     if (res.statusCode >= 300) throw new Error(`restore: ${res.statusCode} ${res.body}`);
   });

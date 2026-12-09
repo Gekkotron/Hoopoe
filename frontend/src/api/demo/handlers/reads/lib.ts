@@ -1,6 +1,7 @@
 import type { Account, Category, Transaction } from '../../../types';
 import { getState, type DemoState } from '../../store';
 import { todayLocalIso } from '../../../../lib/dates';
+import { nextDueOnOrAfterIso } from '../../../../lib/recurring-cadence';
 import { valuationFields } from './valuation';
 
 // Amounts are stored as fixed-point strings; conversion to Number for
@@ -70,16 +71,11 @@ export function todayIso(): string {
   return s.seedTodayForDemo ?? todayLocalIso();
 }
 
-// Recompute next_due_at at read time when ?upcoming=N is set. Walks forward
-// from lastSeen in cadence-day steps until the next date is strictly ≥ today.
-// Mirrors the backend logic in routes/recurring.ts.
+// Recompute next_due_at at read time when ?upcoming=N is set: the first
+// calendar-aware cadence step on or after today. Mirrors the backend logic
+// in routes/recurring.ts.
 export function nextDueFrom(lastSeen: string, cadenceDays: number, today: string): string {
-  let next = lastSeen;
-  for (let i = 0; i < 5000; i++) {
-    if (next >= today) return next;
-    next = addDaysIso(next, cadenceDays);
-  }
-  return next;
+  return nextDueOnOrAfterIso(lastSeen, cadenceDays, today);
 }
 
 // Add years to an ISO YYYY-MM-DD, clamping to the target month's last day

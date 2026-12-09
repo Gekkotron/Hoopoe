@@ -14,3 +14,13 @@ export async function loadUserDisplayCurrency(uid: number): Promise<string | nul
   const merged = mergeSettings(row?.settings ?? {});
   return merged.displayCurrency;
 }
+
+// UI language the user last synced, for server-rendered notification text.
+// null (never synced) renders in English.
+export async function loadUserLanguage(uid: number): Promise<'en' | 'fr' | null> {
+  const [row] = await db
+    .select({ settings: userSettings.settings })
+    .from(userSettings)
+    .where(eq(userSettings.userId, uid));
+  return mergeSettings(row?.settings ?? {}).language;
+}

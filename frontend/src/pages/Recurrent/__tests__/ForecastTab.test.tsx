@@ -14,6 +14,7 @@ vi.mock('../../../api/client', async (importOriginal) => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import i18n from '../../../i18n';
 
 // Replace the heavy SVG chart with a marker so the tests can assert the
 // chart branch was chosen without exercising the chart itself.
@@ -23,7 +24,7 @@ vi.mock('../../../components/BalanceChart', () => ({
 
 // AccountSelect (rendered inside ForecastTab) uses the 'dashboard' namespace;
 // preload it here so the tab doesn't suspend on first render.
-pinLocale('tips', 'dashboard');
+pinLocale('tips', 'dashboard', 'recurring');
 
 const account = (over: Partial<Account>): Account => ({
   id: 1,
@@ -157,5 +158,31 @@ describe('ForecastTab', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.querySelector('button')).not.toBeNull();
     expect(screen.queryByTestId('balance-chart')).not.toBeInTheDocument();
+  });
+});
+
+describe('ForecastTab in English', () => {
+  beforeEach(async () => {
+    vi.mocked(api).mockReset();
+    await i18n.changeLanguage('en');
+  });
+
+  it('renders the empty state in English', async () => {
+    mockApi({ accounts: [account({ id: 1 })], categoryRows: [] });
+    render(wrap(<ForecastTab />));
+    const matches = await screen.findAllByText(/Not enough history yet/i);
+    expect(matches.length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/historique/)).not.toBeInTheDocument();
+  });
+
+  it('renders the caption and stat tiles in English', async () => {
+    mockApi({ accounts: [account({ id: 1 })], categoryRows: historyRows });
+    render(wrap(<ForecastTab />));
+    expect(await screen.findByTestId('balance-chart')).toBeInTheDocument();
+    expect(screen.getByText(/Balance projection \(EUR\)/)).toBeInTheDocument();
+    expect(screen.getByText(/last 2 complete months/i)).toBeInTheDocument();
+    expect(screen.getByText('Projected balance at D+60')).toBeInTheDocument();
+    expect(screen.getByText('Projected change')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'D+90' })).toBeInTheDocument();
   });
 });

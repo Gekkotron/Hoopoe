@@ -28,6 +28,21 @@ interface LockContextValue {
 
 const LockCtx = createContext<LockContextValue | null>(null);
 
+// localStorage can throw (Safari private mode, storage disabled by policy,
+// sandboxed frames). The provider wraps the whole app, so a throw must not
+// escape: without storage the lock still works in memory, it just doesn't
+// survive a reload.
+function readLockFlag(): boolean {
+  try { return localStorage.getItem(LOCK_FLAG_KEY) === '1'; } catch { return false; }
+}
+
+function writeLockFlag(locked: boolean): void {
+  try {
+    if (locked) localStorage.setItem(LOCK_FLAG_KEY, '1');
+    else localStorage.removeItem(LOCK_FLAG_KEY);
+  } catch { /* storage unavailable: keep the in-memory state */ }
+}
+
 export function useLock() {
   const ctx = useContext(LockCtx);
   if (!ctx) throw new Error('useLock() used outside <LockProvider>');
@@ -39,7 +54,7 @@ export function useLock() {
 // relaunch boots straight into the locked state — without that, a reload
 // with the still-valid session cookie would bypass the lock entirely.
 export function LockProvider({ children }: { children: ReactNode }) {
-  const [locked, setLocked] = useState(() => localStorage.getItem(LOCK_FLAG_KEY) === '1');
+  const [locked, setLocked] = useState(readLockFlag);
   const timerRef = useRef<number | null>(null);
 
   const status = useQuery({
@@ -50,7 +65,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const lockAvailable = status.data?.lockConfigured ?? false;
 
   const engage = useCallback(() => {
-    localStorage.setItem(LOCK_FLAG_KEY, '1');
+    writeLockFlag(true);
     setLocked(true);
   }, []);
 
@@ -64,7 +79,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   // lock-status reports unconfigured — a leftover flag must not brick the UI.
   useEffect(() => {
     if (locked && status.data && !status.data.lockConfigured) {
-      localStorage.removeItem(LOCK_FLAG_KEY);
+      writeLockFlag(false);
       setLocked(false);
     }
   }, [locked, status.data]);
@@ -94,7 +109,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
 
   const unlock = useCallback(async (password: string) => {
     await api<{ ok: boolean }>('/api/auth/verify', { method: 'POST', json: { password } });
-    localStorage.removeItem(LOCK_FLAG_KEY);
+    writeLockFlag(false);
     setLocked(false);
   }, []);
 

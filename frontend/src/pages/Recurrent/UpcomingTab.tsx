@@ -1,25 +1,19 @@
 import { useMemo, type JSX } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type { Category, RecurringSeries } from '../../api/types';
 import { useCategories } from '../../lib/useReferenceData';
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/StateBlocks';
-import { amountSignClass, formatAmount } from '../../lib/format';
+import { amountSignClass, currentLocale, formatAmount } from '../../lib/format';
 import { resolveCategoryColor } from '../../lib/categories';
 import { useAutoStartTour } from '../../hooks/useAutoStartTour';
 import { useTourAnchor } from '../../hooks/useTourAnchor';
 import { TourReplayIcon } from '../../components/TourReplayIcon';
 import { useToday } from '../../lib/useToday';
-
-// UTC-safe ISO day math — matches the backend and the demo handler.
-function addDaysIso(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  const t = Date.UTC(y, m - 1, d) + days * 86_400_000;
-  const dt = new Date(t);
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
-}
+import { addCadenceIso } from '../../lib/recurring-cadence';
 
 function daysBetween(a: string, b: string): number {
   const [ya, ma, da] = a.split('-').map(Number) as [number, number, number];
@@ -27,16 +21,16 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(yb, mb - 1, dbn) - Date.UTC(ya, ma - 1, da)) / 86_400_000);
 }
 
-// Localised French day header. Today/tomorrow get named labels; everything
-// else formats as "vendredi 24 juillet" (weekday day month, no year — the
-// horizon is capped at 30 days so year is unambiguous).
-function dayHeader(iso: string, today: string): string {
+// Localised day header. Today/tomorrow get named labels; everything else
+// formats as "vendredi 24 juillet" / "Friday, July 24" (weekday day month,
+// no year — the horizon is capped at 30 days so year is unambiguous).
+function dayHeader(iso: string, today: string, t: TFunction<'recurring'>): string {
   const delta = daysBetween(today, iso);
-  if (delta === 0) return "Aujourd'hui";
-  if (delta === 1) return 'Demain';
+  if (delta === 0) return t('upcoming.today');
+  if (delta === 1) return t('upcoming.tomorrow');
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -50,6 +44,7 @@ interface LateEntry {
 }
 
 export function UpcomingTab(): JSX.Element {
+  const { t } = useTranslation('recurring');
   const seriesQ = useQuery({
     queryKey: ['recurring', { upcoming: 30 }],
     queryFn: () => api<{ recurring: RecurringSeries[] }>('/api/recurring', { query: { upcoming: 30 } }),
@@ -73,7 +68,7 @@ export function UpcomingTab(): JSX.Element {
     const future = new Map<string, RecurringSeries[]>();
 
     for (const r of rows) {
-      const expected = addDaysIso(r.lastSeenAt, r.cadenceDays);
+      const expected = addCadenceIso(r.lastSeenAt, r.cadenceDays);
       const daysLate = daysBetween(expected, today);
       const tolerance = r.cadenceDays * 0.2;
       if (daysLate > tolerance) {
@@ -105,14 +100,16 @@ export function UpcomingTab(): JSX.Element {
   if (lateRows.length === 0 && futureByDay.length === 0) {
     return (
       <EmptyState
-        title="Aucune échéance récurrente prévue dans les 30 prochains jours."
+        title={t('upcoming.emptyTitle')}
         hint={
           <span>
-            Confirmez d'abord vos séries récurrentes depuis l'onglet{' '}
-            <Link to="/recurring/detected" className="text-sage-300 underline-offset-2 hover:underline">
-              Détectés
-            </Link>
-            .
+            <Trans
+              t={t}
+              i18nKey="upcoming.emptyHint"
+              components={{
+                tablink: <Link to="/recurring/detected" className="text-sage-300 underline-offset-2 hover:underline" />,
+              }}
+            />
           </span>
         }
       />
@@ -129,7 +126,7 @@ export function UpcomingTab(): JSX.Element {
       {lateRows.length > 0 && (
         <section className="surface p-4 md:p-5 border-clay-800/60">
           <header className="display text-base text-clay-200 pb-3 mb-3 border-b border-clay-900/40">
-            En retard
+            {t('upcoming.late')}
           </header>
           <ul className="flex flex-col gap-1">
             {lateRows.map(({ series, daysLate }) => (
@@ -147,7 +144,7 @@ export function UpcomingTab(): JSX.Element {
       {futureByDay.map(([iso, rows]) => (
         <section key={iso} className="surface p-4 md:p-5">
           <header className="display text-base text-ink-100 capitalize pb-3 mb-3 border-b border-ink-800/70">
-            {dayHeader(iso, today)}
+            {dayHeader(iso, today, t)}
           </header>
           <ul className="flex flex-col gap-1">
             {rows.map((row) => (
@@ -173,6 +170,7 @@ function UpcomingRow({
   cat: Category | null;
   lateDays?: number;
 }): JSX.Element {
+  const { t } = useTranslation('recurring');
   // Two-tier row: label + amount on top, secondary chips (status,
   // essential, late) wrap on their own line below so the label never
   // gets squeezed by pill overflow at 375px viewports.
@@ -201,16 +199,16 @@ function UpcomingRow({
               : 'text-ink-400 border-ink-700/70'
           }`}
         >
-          {row.status === 'confirmed' ? 'Confirmé' : 'Détecté'}
+          {row.status === 'confirmed' ? t('series.confirmed') : t('series.detected')}
         </span>
         {row.essentialness === 'essential' && (
           <span className="uppercase tracking-wider rounded-full px-1.5 py-[1px] border border-sage-800/60 text-sage-300/80">
-            Essentiel
+            {t('series.essential')}
           </span>
         )}
         {lateDays !== undefined && (
           <span className="uppercase tracking-wider rounded-full px-1.5 py-[1px] border border-clay-700/70 text-clay-200">
-            Retard : {lateDays} jours
+            {t('upcoming.lateDays', { count: lateDays })}
           </span>
         )}
         {cat && <span className="text-ink-500 ml-auto text-xs">{cat.name}</span>}

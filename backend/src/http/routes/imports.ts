@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { SQL } from 'drizzle-orm';
 import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
+import { isRealIsoDate } from '../../lib/dates.js';
 import { fileImports } from '../../db/schema.js';
 import {
   inferFormat,
@@ -228,8 +229,8 @@ export async function importsRoutes(app: FastifyInstance): Promise<void> {
     if (body.statedBalanceDate !== undefined) {
       if (body.statedBalanceDate === null || body.statedBalanceDate === '') {
         updates.statedBalanceDate = null;
-      } else if (!/^\d{4}-\d{2}-\d{2}$/.test(body.statedBalanceDate)) {
-        return reply.code(400).send({ error: 'statedBalanceDate must be YYYY-MM-DD' });
+      } else if (!isRealIsoDate(body.statedBalanceDate)) {
+        return reply.code(400).send({ error: 'statedBalanceDate must be a real YYYY-MM-DD date' });
       } else {
         updates.statedBalanceDate = body.statedBalanceDate;
       }

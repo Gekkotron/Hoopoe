@@ -152,6 +152,35 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     expect(rows[0].memberCount).toBe(7);
   });
 
+  it('regenerate keeps a dismissed series dismissed when its dominant raw label changes', async () => {
+    await seedMonthlySpotify(4); // 2026-01..04 as "SPOTIFY"
+    await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });
+    const id = (await app.inject({ method: 'GET', url: '/api/recurring', headers: { cookie } })).json().recurring[0].id;
+    await app.inject({
+      method: 'PUT', url: `/api/recurring/${id}`, headers: { cookie },
+      payload: { status: 'dismissed' },
+    });
+
+    // The bank starts spelling it "SPOTIFY AB": seven more months make that
+    // the most frequent raw label of the cluster.
+    const rows = [];
+    for (let m = 5; m <= 11; m++) {
+      const date = `2026-${String(m).padStart(2, '0')}-15`;
+      rows.push({
+        userId, accountId, date, amount: '-9.99',
+        rawLabel: 'SPOTIFY AB', normalizedLabel: 'spotify ab', dedupKey: `spotify-ab-${date}`,
+      });
+    }
+    await db.insert(schema.transactions).values(rows);
+    await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });
+
+    const after = (await app.inject({ method: 'GET', url: '/api/recurring', headers: { cookie } })).json().recurring;
+    expect(after).toHaveLength(1);
+    expect(after[0].id).toBe(id);
+    expect(after[0].status).toBe('dismissed');
+    expect(after[0].memberCount).toBe(11);
+  });
+
   it('PUT rejects an empty patch with 400', async () => {
     await seedMonthlySpotify(6);
     await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });

@@ -46,6 +46,15 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   the lockfiles and pin their Node and nginx base images by digest
   (Dependabot bumps them weekly). `/health` probes no longer fill the
   backend logs.
+- **Faster transaction pages on long-lived accounts.** The running balance
+  shown on an account's transaction list is now computed by Postgres for
+  the rows on screen, instead of the backend loading the account's whole
+  history on every page. The balances themselves are unchanged.
+- **Smoother transaction search.** The search box now waits until you
+  pause typing before it filters, so a word sends one request instead of
+  one per letter. While the next result loads, the list keeps showing the
+  current rows instead of going blank, and typing no longer redraws every
+  row on screen.
 
 ### Fixed
 - **"Today" is your local day everywhere, not the UTC one.** Just after
@@ -56,6 +65,60 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   insights, the envelope-exceeded notification's month, and the bank-sync
   check that treats an expired consent as lapsed. They all key off the
   local calendar day now.
+- **Impossible dates are refused with a 400.** Transactions, balance
+  checkpoints, loans, goals, FX rates, accounts, envelope targets,
+  reconciliation, import edits and backup restores accepted any
+  `YYYY-MM-DD`, so `2026-13-45` or `2026-02-30` reached Postgres and came
+  back as a 500. Every date field now goes through one shared check and
+  answers 400 "must be a real calendar date".
+- **A savings goal's history is listed by date.** Contributions were shown
+  in the order they were typed in, so a backdated one sat at the top. The
+  history now runs newest date first, and paging follows the same order.
+- **"Goal reached" fires once when two contributions land together.** Two
+  contributions saved at the same moment could both announce that the goal
+  was reached, or neither could. Contributions to one goal are now recorded
+  one after the other, so exactly one of them reports it.
+- **Monthly, quarterly and yearly recurring series fall due on the right
+  day.** Due dates stepped a fixed 30, 90 or 365 days, so they drifted: a
+  series last seen on January 31 came due on March 2. They now step by
+  calendar months, clamped to the month's end (January 31, then February 28,
+  then March 31). The Upcoming tab's "late" count uses the same dates.
+- **A dismissed recurring series stays dismissed when the bank respells the
+  merchant.** A series is keyed by its most frequent label, so a new
+  spelling brought it back as a fresh suggestion (and a confirmed one came
+  back twice). The new pattern now keeps the old series when they share
+  transactions.
+- **Budget suggestions average over the whole window.** The "unbudgeted
+  categories" suggestion averaged only the months with spending, so a
+  category hit once for 90 over three months showed 90 instead of 30. It
+  now divides by every month (or year) of the window, leaving out those
+  before your first transaction.
+- **The budget report refuses years before 1000.** `year=0050` (or
+  `month=0050-06`) used to report 1950; it now answers 400.
+- **Recurring detection stays fast when one word is in every label.** With
+  a shared prefix such as "PAYPAL" on every transaction it compared each
+  one with every series: about 20 seconds for 20,000 transactions, now
+  under a tenth of a second. The series it finds are unchanged.
+- **The transaction form asks before discarding what you typed.** A click
+  outside the form or Escape closed it and lost the input. With unsaved
+  changes it now asks first; Cancel still closes straight away.
+- **Notifications no longer pop up twice after a reconnect.** The server
+  replays the last minute of unread notifications whenever the live
+  connection reopens, so the same toast or system notification could fire
+  again. Each notification now shows once.
+- **The app loads when browser storage is blocked.** With storage disabled
+  (some private-browsing modes, locked-down browsers) the app failed to
+  start. The idle lock now works in memory instead; it just doesn't
+  survive a reload in that case.
+- **Merging accounts keeps bank sync and duplicate detection working.**
+  A merge left the source's bank-sync link behind: once the source was
+  deleted the bank account showed as unmapped and stopped syncing. The
+  link now moves to the merged account. Moved transactions also kept
+  duplicate-detection keys tied to the deleted account, so re-importing a
+  statement already imported on the source, or adding one of its
+  transactions by hand, created duplicates. Their keys are now recomputed
+  for the merged account. A transaction whose date, amount or label was
+  edited after import is keyed from its current values.
 - **Deleting transactions now deletes their receipts from disk.** Deleting a
   transaction (one at a time or in bulk), undoing an import or restoring a
   JSON backup removed the attachment rows but left the files under
@@ -75,6 +138,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `POST /api/reconcile` and `POST /api/mcp/rpc` still had the server's 1 MiB
   default body limit. Both routes now size their limit from the 10 MB PDF
   cap, so a larger PDF gets the "PDF exceeds 10MB limit" error.
+- **A release tag can no longer ship a red tree.** The release workflow now
+  runs the full CI suites (backend with Postgres, frontend, both e2e) on the
+  tagged commit, and no Docker image or GitHub release is published unless
+  they pass.
 - **A stuck bank or a failing user no longer stops the scheduled bank sync.**
   Every Enable Banking request now gives up after 30 seconds (reported as an
   upstream 504) instead of waiting forever and blocking all later scheduled
@@ -124,6 +191,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   reference and label by the availability fields.
 
 ### Security
+- **Server errors no longer leak database details.** An unexpected error
+  (a failed SQL query, for example) used to reach the client with its raw
+  message, which can carry the SQL text, its parameters and table or
+  constraint names. The API now answers a plain `internal server error`
+  500 and writes the details to the backend log only.
 - **Pinned build supply chain.** Every GitHub Action in CI and the release
   workflow is pinned to a commit SHA (Dependabot keeps them current), the
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node

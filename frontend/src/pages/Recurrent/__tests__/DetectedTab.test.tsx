@@ -14,8 +14,9 @@ vi.mock('../../../api/client', async (importOriginal) => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import i18n from '../../../i18n';
 
-pinLocale('tips');
+pinLocale('tips', 'recurring');
 
 const series = (over: Partial<RecurringSeries>): RecurringSeries =>
   ({
@@ -360,5 +361,61 @@ describe('DetectedTab', () => {
         expect.objectContaining({ method: 'PUT', json: { status: 'detected' } }),
       );
     });
+  });
+});
+
+describe('DetectedTab in English', () => {
+  beforeEach(async () => {
+    vi.mocked(api).mockReset();
+    await i18n.changeLanguage('en');
+  });
+
+  it('renders the empty state in English', async () => {
+    mockApi({ recurring: [], categories: [] });
+    render(wrap(<DetectedTab />));
+    expect(await screen.findByText(/No recurring series detected yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Run detection again/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Aucune série/i)).not.toBeInTheDocument();
+  });
+
+  it('renders groups, rows and the dismissed summary in English', async () => {
+    mockApi({
+      categories: [],
+      recurring: [
+        series({ id: 1, label: 'Loyer', cadenceDays: 30, memberCount: 12, status: 'detected' }),
+        series({ id: 2, label: 'Gym', cadenceDays: 7, status: 'dismissed' }),
+        series({ id: 3, label: 'Gone', cadenceDays: 14, status: 'dismissed' }),
+      ],
+    });
+    render(wrap(<DetectedTab />));
+    expect(await screen.findByText('Loyer')).toBeInTheDocument();
+    expect(screen.getByText('Uncategorized')).toBeInTheDocument();
+    expect(screen.getByText(/Monthly equivalent:/)).toBeInTheDocument();
+    expect(screen.getByText('Monthly')).toBeInTheDocument();
+    expect(screen.getByText('12 occurrences')).toBeInTheDocument();
+    expect(screen.getByText(/^Next due /)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark' })).toBeInTheDocument();
+    expect(screen.getByText('2 dismissed series')).toBeInTheDocument();
+    expect(screen.getByText('Weekly')).toBeInTheDocument();
+    expect(screen.getByText('Every 14 days')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
+    expect(screen.queryByText(/Sans catégorie|Équivalent|Prochain|Confirmer|Ignorer|Mensuel/)).not.toBeInTheDocument();
+  });
+
+  it('labels a price-creep chip in English', async () => {
+    mockApi({
+      categories: [],
+      recurring: [
+        series({
+          id: 1, label: 'Netflix', avgAmount: '-15',
+          priceCreep: { previousAvg: -10, latest: -15, deltaPct: 50 },
+        } as Partial<RecurringSeries>),
+      ],
+    });
+    render(wrap(<DetectedTab />));
+    expect(await screen.findByText(/Price up:/)).toBeInTheDocument();
+    expect(screen.getByText(/\+50%/)).toBeInTheDocument();
   });
 });

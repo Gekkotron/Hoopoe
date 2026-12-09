@@ -5,6 +5,7 @@ import { db } from '../../../db/client.js';
 import { notifications } from '../../../db/schema.js';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { renderFullDetail } from '../../../domain/notifications/render.js';
+import { loadUserLanguage } from '../../../domain/settings/loader.js';
 import type { NotificationPayload } from '../../../domain/notifications/types.js';
 
 export async function notificationsStreamRoutes(app: FastifyInstance): Promise<void> {
@@ -25,8 +26,9 @@ export async function notificationsStreamRoutes(app: FastifyInstance): Promise<v
     const recent = await db.select().from(notifications)
       .where(and(eq(notifications.userId, uid), sql`${notifications.readAt} IS NULL`, gt(notifications.createdAt, cutoff)))
       .orderBy(notifications.id);
+    const lang = recent.length > 0 ? await loadUserLanguage(uid) : null;
     for (const r of recent) {
-      const { title, body } = renderFullDetail(r.payload as NotificationPayload);
+      const { title, body } = renderFullDetail(r.payload as NotificationPayload, lang);
       reply.raw.write(`data: ${JSON.stringify({
         id: r.id, kind: r.kind, payload: r.payload, title, body,
         readAt: null, createdAt: r.createdAt.toISOString(),

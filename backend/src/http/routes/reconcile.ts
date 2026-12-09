@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { realIsoDate } from '../../lib/dates.js';
 import { and, between, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { accounts, transactions, pdfStatementTemplates } from '../../db/schema.js';
@@ -33,8 +34,8 @@ function shiftDays(d: string, n: number): string {
 const Body = z.object({
   pdfBase64: z.string().min(1),
   accountId: z.number().int().positive(),
-  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  fromDate: realIsoDate.optional(),
+  toDate: realIsoDate.optional(),
 });
 
 export async function reconcileRoutes(app: FastifyInstance): Promise<void> {

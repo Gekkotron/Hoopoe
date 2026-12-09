@@ -8,6 +8,7 @@ import {
 import type { Notification, NotificationKind } from '../../../shared/api-contracts.js';
 import { useUnreadCount, useNotificationInbox, useMarkRead } from '../lib/notifications/hooks';
 import { IconButton } from './IconButton';
+import { renderFullDetail } from '../lib/notifications/render-client';
 
 // Deep-link target per notification kind. There is no per-transaction detail
 // page in this scope, so the transaction-shaped kinds all land on the list.
@@ -46,15 +47,18 @@ function NotificationBellRow({
   markAsReadLabel: string;
   onSelect: (n: Notification) => void;
 }) {
+  // Same as the inbox page: render from the payload in the UI language.
+  const { i18n } = useTranslation();
+  const { title, body } = renderFullDetail(notification.payload, i18n.language);
   return (
     <button
       type="button"
       onClick={() => onSelect(notification)}
-      aria-label={`${notification.title} — ${markAsReadLabel}`}
+      aria-label={`${title} — ${markAsReadLabel}`}
       className="w-full text-left px-4 py-2.5 border-b border-ink-800/60 last:border-b-0 hover:bg-ink-850 transition"
     >
-      <div className="text-sm text-ink-100 font-medium truncate">{notification.title}</div>
-      <div className="text-xs text-ink-400 truncate">{notification.body}</div>
+      <div className="text-sm text-ink-100 font-medium truncate">{title}</div>
+      <div className="text-xs text-ink-400 truncate">{body}</div>
     </button>
   );
 }

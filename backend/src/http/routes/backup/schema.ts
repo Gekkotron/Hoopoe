@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 import { LoanBody } from '../loans/schemas.js';
 
 // Versioned envelope. Bump `version` when the shape changes in a non-additive
@@ -32,7 +33,6 @@ const categoryKind = z.enum(['expense', 'income', 'transfer', 'neutral']);
 const signConstraint = z.enum(['positive', 'negative', 'any']);
 const matchMode = z.enum(['word', 'substring', 'regex']);
 const categorySource = z.enum(['manual', 'auto', 'default', 'llm']);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const signedAmount = z.string().regex(/^-?\d+(\.\d{1,2})?$/);
 
 export const BackupBody = z.object({
@@ -43,7 +43,7 @@ export const BackupBody = z.object({
       type: z.string(),
       currency: z.string(),
       openingBalance: z.string(),
-      openingDate: z.string(),
+      openingDate: realIsoDate,
       // Added later; optional so older backups that omit it still validate.
       // Missing displayOrder defaults to 0 on import.
       displayOrder: z.number().int().optional(),
@@ -108,7 +108,7 @@ export const BackupBody = z.object({
   balanceCheckpoints: z.array(
     z.object({
       account: z.string(),
-      checkpointDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      checkpointDate: realIsoDate,
       expectedAmount: z.string(),
       note: z.string().nullable().optional(),
     }),
@@ -116,7 +116,7 @@ export const BackupBody = z.object({
   transactions: z.array(
     z.object({
       account: z.string(),
-      date: z.string(),
+      date: realIsoDate,
       amount: z.string(),
       rawLabel: z.string(),
       normalizedLabel: z.string(),
@@ -194,7 +194,7 @@ export const BackupBody = z.object({
       account: z.string(),
       name: z.string(),
       targetAmount: z.string().regex(/^-?\d+(\.\d{1,2})?$/),
-      targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+      targetDate: realIsoDate.nullable().optional(),
       color: z.string().nullable().optional(),
       closedAt: z.string().nullable().optional(),
     }),
@@ -204,7 +204,7 @@ export const BackupBody = z.object({
       account: z.string(),
       goal: z.string(),
       amount: z.string().regex(/^-?\d+(\.\d{1,2})?$/),
-      eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      eventDate: realIsoDate,
       note: z.string().nullable().optional(),
     }),
   ).optional(),
@@ -214,7 +214,7 @@ export const BackupBody = z.object({
   accountValuations: z.array(
     z.object({
       account: z.string(),
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      date: realIsoDate,
       value: z.string().regex(/^-?\d+(\.\d{1,2})?$/),
       source: z.string().optional(),
     }),
@@ -235,7 +235,7 @@ export const BackupBody = z.object({
     z.object({
       category: z.string(),
       categoryParent: z.string().nullable().optional(),
-      month: isoDate,
+      month: realIsoDate,
       amount: signedAmount,
       currency: z.string().regex(/^[A-Z]{3}$/),
     }),
@@ -245,13 +245,13 @@ export const BackupBody = z.object({
       category: z.string(),
       categoryParent: z.string().nullable().optional(),
       targetAmount: signedAmount.nullable(),
-      targetDate: isoDate.nullable(),
+      targetDate: realIsoDate.nullable(),
       targetKind: z.enum(['save_by_date', 'monthly_recurring', 'save_up_to']).nullable(),
       overspendPolicy: z.enum(['rollover_negative', 'reallocate_manual']),
     }),
   ).optional(),
   envelopeMonthHolds: z.array(
-    z.object({ month: isoDate, amount: signedAmount }),
+    z.object({ month: realIsoDate, amount: signedAmount }),
   ).optional(),
   // Detected recurring series. `transactions` lists the series' member
   // transactions as 0-based indices into this dump's `transactions` array
@@ -264,9 +264,9 @@ export const BackupBody = z.object({
       amountStddev: signedAmount,
       category: z.string().nullable(),
       categoryParent: z.string().nullable().optional(),
-      firstSeenAt: isoDate,
-      lastSeenAt: isoDate,
-      nextDueAt: isoDate,
+      firstSeenAt: realIsoDate,
+      lastSeenAt: realIsoDate,
+      nextDueAt: realIsoDate,
       status: z.enum(['detected', 'confirmed', 'dismissed']),
       essentialness: z.enum(['essential', 'discretionary']).nullable(),
       transactions: z.array(z.number().int().min(0)),
@@ -287,7 +287,7 @@ export const BackupBody = z.object({
     z.object({
       from: z.string().regex(/^[A-Z]{3}$/),
       to: z.string().regex(/^[A-Z]{3}$/),
-      effectiveFrom: isoDate,
+      effectiveFrom: realIsoDate,
       rate: z.string().regex(/^\d+(\.\d{1,10})?$/),
     }),
   ).optional(),

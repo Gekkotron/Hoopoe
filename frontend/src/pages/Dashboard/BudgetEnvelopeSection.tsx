@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useEnvelopeReport } from '../../lib/useEnvelopes';
-import { formatAmount } from '../../lib/format';
+import { formatAmount, currentLocale } from '../../lib/format';
 import { formatSignedMoney } from '../Budgets/envelope-math';
 import type { JSX } from 'react';
 
@@ -41,7 +41,7 @@ export function BudgetEnvelopeSection(): JSX.Element | null {
   // Mirrors Dashboard/insights.ts's monthLabel and Budgets/Enveloppes's
   // formatMonthLabel: locale-name choice, not a translatable string, so no
   // vocabulary entry needed — just the standard CLDR month names.
-  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
 
   return (
     <section className="surface p-6 flex flex-col gap-3">

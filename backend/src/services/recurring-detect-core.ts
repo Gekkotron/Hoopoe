@@ -7,8 +7,8 @@
 // booting env.ts / db/client.ts (which require SESSION_SECRET and a
 // live driver).
 import { tokenize } from '../lib/label-similarity.js';
-import { addDays } from '../domain/transfers/matching.js';
 import { toLocalIso } from '../lib/dates.js';
+import { addCadence } from './recurring-cadence.js';
 
 // Detection knobs. Kept module-scoped so callers can't drift them
 // silently — tune here, not at the callsite.
@@ -81,57 +81,77 @@ function majorityMode<T>(arr: T[]): T | null {
 
 // Greedy clustering: for each transaction, join the first existing cluster
 // (in creation order) whose representative label passes the Jaccard
-// threshold; otherwise start a new cluster. A similarity >= SIMILARITY_THRESHOLD
-// (> 0) needs at least one shared token, so an inverted index from rep token to
-// cluster indices narrows the candidates instead of scanning every cluster for
-// every transaction (the full scan tokenised both labels per pair and took
-// tens of seconds on a 20k-transaction year). Labels with no tokens only
-// match reps with no tokens (similarity 1), tracked separately.
-function clusterByLabel(txs: DetectionInputTx[]): DetectionInputTx[][] {
+// threshold; otherwise start a new cluster. Labels with no tokens only match
+// reps with no tokens (similarity 1), tracked separately.
+//
+// Comparing each transaction with every cluster took tens of seconds on a
+// 20k-transaction year, so candidates come from an index of rep tokens keyed
+// by rep size, probed with only the tokens that can matter. For a label of
+// `a` tokens and a rep of `b`, J >= t needs b in [t*a, a/t] and an overlap of
+// at least alpha = t*(a+b)/(1+t); if they share alpha tokens, the label's
+// first a-alpha+1 tokens must hold one of them. Probing those tokens, rarest
+// first, finds every rep that can pass and skips the ones that can't: a
+// token present in every label ("PAYPAL *X") is probed only against reps
+// small enough for it alone to reach the threshold. The candidate set is a
+// superset of the passing reps, so the result is the same as the full scan.
+export function clusterByLabel(txs: DetectionInputTx[]): DetectionInputTx[][] {
+  const t = SIMILARITY_THRESHOLD;
+  const EPS = 1e-9; // rounding errs toward more candidates, never fewer
   const clusters: { repTokens: Set<string>; members: DetectionInputTx[] }[] = [];
-  const byToken = new Map<string, number[]>();
+  const index = new Map<string, number[]>(); // `${repSize}|${token}` -> cluster indices
   const emptyRepClusters: number[] = [];
+
+  const tokenSets = txs.map((tx) => tokenize(tx.rawLabel));
+  const freq = new Map<string, number>();
+  for (const toks of tokenSets) for (const tok of toks) freq.set(tok, (freq.get(tok) ?? 0) + 1);
+  const rarestFirst = (x: string, y: string): number =>
+    freq.get(x)! - freq.get(y)! || (x < y ? -1 : x > y ? 1 : 0);
 
   const similarity = (a: Set<string>, b: Set<string>): number => {
     if (a.size === 0 && b.size === 0) return 1;
     if (a.size === 0 || b.size === 0) return 0;
     let inter = 0;
-    for (const t of a) if (b.has(t)) inter++;
+    for (const x of a) if (b.has(x)) inter++;
     return inter / (a.size + b.size - inter);
   };
 
-  for (const t of txs) {
-    const tokens = tokenize(t.rawLabel);
+  txs.forEach((tx, i) => {
+    const tokens = tokenSets[i]!;
     let candidates: number[];
     if (tokens.size === 0) {
       candidates = emptyRepClusters;
     } else {
+      const a = tokens.size;
+      const ordered = [...tokens].sort(rarestFirst);
       const seen = new Set<number>();
-      for (const tok of tokens) {
-        for (const idx of byToken.get(tok) ?? []) seen.add(idx);
+      const minB = Math.max(1, Math.ceil(t * a - EPS));
+      const maxB = Math.floor(a / t + EPS);
+      for (let b = minB; b <= maxB; b++) {
+        const alpha = Math.max(1, Math.ceil((t * (a + b)) / (1 + t) - EPS));
+        const probe = Math.min(a, a - alpha + 1);
+        for (let k = 0; k < probe; k++) {
+          for (const idx of index.get(`${b}|${ordered[k]}`) ?? []) seen.add(idx);
+        }
       }
       candidates = [...seen].sort((x, y) => x - y);
     }
-    let landed = false;
     for (const idx of candidates) {
       const c = clusters[idx]!;
-      if (similarity(tokens, c.repTokens) >= SIMILARITY_THRESHOLD) {
-        c.members.push(t);
-        landed = true;
-        break;
+      if (similarity(tokens, c.repTokens) >= t) {
+        c.members.push(tx);
+        return;
       }
     }
-    if (!landed) {
-      const idx = clusters.length;
-      clusters.push({ repTokens: tokens, members: [t] });
-      if (tokens.size === 0) emptyRepClusters.push(idx);
-      for (const tok of tokens) {
-        const list = byToken.get(tok);
-        if (list) list.push(idx);
-        else byToken.set(tok, [idx]);
-      }
+    const idx = clusters.length;
+    clusters.push({ repTokens: tokens, members: [tx] });
+    if (tokens.size === 0) emptyRepClusters.push(idx);
+    for (const tok of tokens) {
+      const key = `${tokens.size}|${tok}`;
+      const list = index.get(key);
+      if (list) list.push(idx);
+      else index.set(key, [idx]);
     }
-  }
+  });
   return clusters.map((c) => c.members);
 }
 
@@ -192,7 +212,7 @@ function fitCadence(cluster: DetectionInputTx[]): DetectedSeries | null {
     categoryId: majorityMode(filtered.map((t) => t.categoryId)),
     firstSeenAt: first,
     lastSeenAt: last,
-    nextDueAt: addDays(last, cadence),
+    nextDueAt: addCadence(last, cadence),
     memberIds: filtered.map((t) => t.id),
   };
 }

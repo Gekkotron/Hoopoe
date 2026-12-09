@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 import { LOAN_KINDS } from '../../../domain/loans/record.js';
 
 const money = z
@@ -13,10 +14,6 @@ const rate = z
   .refine((v) => Number(v) <= 100, 'must be at most 100');
 
 const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'must be YYYY-MM');
-
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'must be ISO date YYYY-MM-DD');
 
 const FixedPeriod = z
   .object({
@@ -48,7 +45,7 @@ const EarlyRepayment = z
 // Engine inputs only — the body of POST /api/loans/simulate.
 export const LoanTermsBody = z.object({
   principal: positiveMoney,
-  startDate: isoDate,
+  startDate: realIsoDate,
   annualRate: rate,
   insuranceRate: rate.default('0'),
   insuranceBasis: z.enum(['initial', 'remaining', 'remaining_annual']).default('initial'),
@@ -72,4 +69,4 @@ export const LoanBody = LoanTermsBody.extend({
 
 export type LoanBodyT = z.infer<typeof LoanBody>;
 
-export const AsOfQuery = z.object({ asOf: isoDate.optional() });
+export const AsOfQuery = z.object({ asOf: realIsoDate.optional() });

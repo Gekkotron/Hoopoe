@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Account } from '../../api/types';
 import { submitPdf, submitPhoto, type PdfImportNeedsTemplate, type PdfImportImported, type PdfImportResponse } from '../../api/pdf-templates';
 import { errorMessage } from '../../api/errorMessage';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import { useImportPreview } from './useImportPreview';
 import { ImportPreviewModal } from './ImportPreviewModal';
 import { runOne, isPdfFile, isImageFile } from './run-import';
@@ -64,11 +65,7 @@ export function UploadForm({
     onFileSelected();
   };
 
-  const invalidateAll = () => {
-    for (const key of ['imports', 'transactions', 'accounts', 'reports', 'tri-groups', 'transaction-duplicates']) {
-      qc.invalidateQueries({ queryKey: [key] });
-    }
-  };
+  const invalidateAll = () => { void invalidateTransactionDerived(qc, ['imports']); };
 
   const previewCtl = useImportPreview({
     onImported: (r) => onOfxCsvSuccess(r),
