@@ -64,6 +64,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `.AppImage`) and the Apple Silicon-only macOS `.dmg`. README and
   CONTRIBUTING say Node 22, and README no longer links to files that
   aren't in the repository.
+- **Impossible dates are refused with a 400.** Transactions, balance
+  checkpoints, loans, goals, FX rates, accounts, envelope targets,
+  reconciliation, import edits and backup restores accepted any
+  `YYYY-MM-DD`, so `2026-13-45` or `2026-02-30` reached Postgres and came
+  back as a 500. Every date field now goes through one shared check and
+  answers 400 "must be a real calendar date".
 - **A savings goal's history is listed by date.** Contributions were shown
   in the order they were typed in, so a backdated one sat at the top. The
   history now runs newest date first, and paging follows the same order.
@@ -159,6 +165,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   reference and label by the availability fields.
 
 ### Security
+- **Server errors no longer leak database details.** An unexpected error
+  (a failed SQL query, for example) used to reach the client with its raw
+  message, which can carry the SQL text, its parameters and table or
+  constraint names. The API now answers a plain `internal server error`
+  500 and writes the details to the backend log only.
 - **Pinned build supply chain.** Every GitHub Action in CI and the release
   workflow is pinned to a commit SHA (Dependabot keeps them current), the
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node

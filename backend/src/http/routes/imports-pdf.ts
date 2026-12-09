@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
+import { isRealIsoDate } from '../../lib/dates.js';
 import { pdfImportDrafts } from '../../db/schema.js';
 import { applyTemplateAndImport, previewTemplate } from '../../domain/imports/pdf/index.js';
 import type { TemplateZones } from '../../domain/imports/pdf/zones.js';
@@ -32,7 +33,7 @@ export async function importsPdfRoutes(app: FastifyInstance): Promise<void> {
       }
       for (const r of body.override_rows) {
         if (
-          typeof r?.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) ||
+          typeof r?.date !== 'string' || !isRealIsoDate(r.date) ||
           typeof r?.label !== 'string' || r.label.length < 1 || r.label.length > 200 ||
           typeof r?.amount !== 'string' || !/^-?\d+([.,]\d{1,2})?$/.test(r.amount)
         ) {

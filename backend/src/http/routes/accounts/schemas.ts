@@ -1,12 +1,9 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 
 export const decimal = z
   .string()
   .regex(/^-?\d+(\.\d{1,2})?$/, 'must be a decimal with up to 2 fraction digits');
-
-export const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be ISO date YYYY-MM-DD');
 
 export const isoCurrency = z
   .string()
@@ -41,9 +38,9 @@ export const CreateBody = z.object({
   type: z.string().trim().min(1).max(64),
   currency: isoCurrency.default('EUR'),
   openingBalance: decimal.default('0'),
-  openingDate: isoDate,
+  openingDate: realIsoDate,
   lockYears: lockYears.optional(),
-  closedAt: isoDate.nullable().optional(),
+  closedAt: realIsoDate.nullable().optional(),
   iban: ibanField.optional(),
 });
 
@@ -53,9 +50,9 @@ export const UpdateBody = z
     type: z.string().trim().min(1).max(64),
     currency: isoCurrency,
     openingBalance: decimal,
-    openingDate: isoDate,
+    openingDate: realIsoDate,
     lockYears: lockYears,
-    closedAt: isoDate.nullable(),
+    closedAt: realIsoDate.nullable(),
     iban: ibanField,
   })
   .partial();
@@ -71,13 +68,6 @@ export const ReorderBody = z.object({
 });
 
 export const SourceIdParam = z.object({ sourceId: z.coerce.number().int().positive() });
-
-// Valuation date must be a real calendar day: the regex alone lets
-// 2026-13-45 through to Postgres, which would answer 500.
-const realIsoDate = isoDate.refine((s) => {
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-}, 'must be a real calendar date');
 
 export const ValuationBody = z.object({
   date: realIsoDate,
