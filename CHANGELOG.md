@@ -52,6 +52,13 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   history on every page. The balances themselves are unchanged.
 
 ### Fixed
+- **A savings goal's history is listed by date.** Contributions were shown
+  in the order they were typed in, so a backdated one sat at the top. The
+  history now runs newest date first, and paging follows the same order.
+- **"Goal reached" fires once when two contributions land together.** Two
+  contributions saved at the same moment could both announce that the goal
+  was reached, or neither could. Contributions to one goal are now recorded
+  one after the other, so exactly one of them reports it.
 - **The transaction form asks before discarding what you typed.** A click
   outside the form or Escape closed it and lost the input. With unsaved
   changes it now asks first; Cancel still closes straight away.
