@@ -15,7 +15,6 @@ export function PdfTemplateWizard({
 }: {
   needsTpl: PdfImportNeedsTemplate | null;
   lastImported: PdfImportImported | null;
-  accountId: number | '';
   onFinalize: (result: PdfImportImported) => void;
   onCancel: () => void;
 }): JSX.Element | null {

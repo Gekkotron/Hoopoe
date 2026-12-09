@@ -20,7 +20,6 @@ export function FiltersBar({
   accounts: Account[];
   categories: Category[];
   showAdvanced: boolean;
-  onToggleAdvanced: () => void;
   onFilterChange: (patch: Partial<Filters>) => void;
   onSearchInputChange: (value: string) => void;
   // Lets the page's `/` shortcut focus the search field.

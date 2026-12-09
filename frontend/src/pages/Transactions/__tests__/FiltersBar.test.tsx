@@ -47,7 +47,6 @@ function renderBar(overrides: Partial<{
       accounts={accs}
       categories={cats}
       showAdvanced={overrides.showAdvanced ?? true}
-      onToggleAdvanced={() => {}}
       onFilterChange={overrides.onFilterChange ?? (() => {})}
       onSearchInputChange={overrides.onSearchInputChange ?? (() => {})}
     />,

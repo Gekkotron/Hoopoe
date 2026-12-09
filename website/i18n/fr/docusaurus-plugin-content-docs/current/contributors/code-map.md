@@ -119,8 +119,8 @@ Pas de Redux, pas de store global.
 
 - **`lib/`** — petits helpers purs : `format.ts` (devise et dates
   françaises), `normalize.ts`, `label-similarity.ts`,
-  `persisted-state.ts`, plus quelques hooks React
-  (`useBudgets.ts`, `useEnvelopes.ts`, `useSettings.ts`). Aucun
+  plus quelques hooks React (`useBudgets.ts`, `useEnvelopes.ts`,
+  `useSettings.ts`). Aucun
   composant ici.
 
 - **`i18n/`** et **`locales/`** — configuration de traduction et

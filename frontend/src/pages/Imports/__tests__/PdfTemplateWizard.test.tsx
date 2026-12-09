@@ -42,7 +42,6 @@ describe('PdfTemplateWizard', () => {
           ocrTotal: 0,
         }}
         lastImported={null}
-        accountId={1}
         onFinalize={() => {}}
         onCancel={() => {}}
       />,
@@ -64,7 +63,6 @@ describe('PdfTemplateWizard', () => {
           result: { fileImportId: 50, insertedCount: 3, dedupSkipped: 0, totalLines: 8 },
           skippedRows: [],
         }}
-        accountId={1}
         onFinalize={() => {}}
         onCancel={() => {}}
       />,
@@ -80,7 +78,7 @@ describe('PdfTemplateWizard', () => {
     const { container } = render(withClient(
       <PdfTemplateWizard
         needsTpl={null} lastImported={null}
-        accountId={1} onFinalize={() => {}} onCancel={() => {}}
+        onFinalize={() => {}} onCancel={() => {}}
       />,
     ));
     expect(container.firstChild).toBeNull();
