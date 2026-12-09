@@ -49,7 +49,6 @@ const config: Config = {
             '**/*.test.{js,jsx,ts,tsx}',
             '**/__tests__/**',
             'superpowers/**',
-            'standalone-app-distribution.md',
           ],
         },
         blog: {

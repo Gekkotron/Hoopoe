@@ -15,11 +15,15 @@ name: Release
 #     notes job fails hard without it).
 #   - desktop/src-tauri/tauri.conf.json `version` must equal 1.2.3 (the
 #     desktop job asserts it — a mismatch is how a stale build ships).
+#   - desktop/src-tauri/Cargo.toml, the backend/, frontend/ and mcp/
+#     package.json files and lockfiles, and the version mcp/src/index.ts
+#     announces must carry that same version: bump them all together
+#     (backend/tests/release-versions.test.ts fails CI otherwise).
 #
 # The legacy split `v*-desktop*` channel is retired; the exclusion below
 # stays so an old-style tag can't half-trigger this workflow. macOS
 # code-signing is still ad-hoc (`signingIdentity: "-"`) — users see the
-# "unidentified developer" dialog; see docs/standalone-app-distribution.md.
+# "unidentified developer" dialog; see docs/users/desktop-install.md.
 
 on:
   push:

@@ -22,9 +22,9 @@ Pick the file for your OS from the latest release:
 
 | OS | File |
 |----|------|
-| macOS (Apple Silicon or Intel) | `Hoopoe_<version>_universal.dmg` |
+| macOS (Apple Silicon) | `Hoopoe_<version>_aarch64.dmg` |
 | Windows 10 / 11 (x64) | `Hoopoe_<version>_x64-setup.exe` |
-| Linux (x64) | `Hoopoe_<version>_amd64.AppImage` |
+| Linux (x64, Debian / Ubuntu) | `Hoopoe_<version>_amd64.deb` |
 
 Each artifact is built by the `Release` GitHub Actions workflow straight
 from a tagged commit on `main` — the same `vX.Y.Z` release also carries
@@ -91,8 +91,10 @@ of this will be needed.
 
 ### Linux
 
-1. Mark the `.AppImage` executable: `chmod +x Hoopoe_*.AppImage`.
-2. Double-click it, or run it from a terminal.
+1. Install the `.deb`: `sudo apt install ./Hoopoe_*_amd64.deb` (apt pulls
+   in any missing runtime libraries; `sudo dpkg -i` works too).
+2. Launch **Hoopoe** from your application menu, or run `hoopoe-desktop`
+   from a terminal.
 
 ### After the window opens
 
@@ -156,7 +158,7 @@ scrapes it. Use a calendar reminder instead.
   your data gone.
 - **Windows** — *Settings → Apps → Hoopoe → Uninstall*, then
   delete `%APPDATA%\Hoopoe\` for the data.
-- **Linux** — delete the `.AppImage`, then delete
+- **Linux** — `sudo apt remove hoopoe`, then delete
   `~/.local/share/Hoopoe/`.
 
 ## MCP from the desktop app

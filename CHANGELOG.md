@@ -50,8 +50,20 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   shown on an account's transaction list is now computed by Postgres for
   the rows on screen, instead of the backend loading the account's whole
   history on every page. The balances themselves are unchanged.
+- **One version number everywhere.** The backend, frontend and MCP
+  packages now carry the release version (they said `1.0.0-desktop-rc1`
+  and `0.1.0`), so the desktop app and the MCP server report the version
+  you installed. A test fails CI when they drift from
+  `tauri.conf.json`.
 
 ### Fixed
+- **Docs that said the wrong thing.** SECURITY.md lists every outbound
+  call, not only OCR: bank sync (Enable Banking), CallMeBot and Discord
+  notifications, and remote (WebDAV/FTP) backups, all opt-in. The desktop
+  install guide describes the Linux `.deb` the release ships (not an
+  `.AppImage`) and the Apple Silicon-only macOS `.dmg`. README and
+  CONTRIBUTING say Node 22, and README no longer links to files that
+  aren't in the repository.
 - **The transaction form asks before discarding what you typed.** A click
   outside the form or Escape closed it and lost the input. With unsaved
   changes it now asks first; Cancel still closes straight away.

@@ -72,10 +72,10 @@ to orient inside `backend/src/domain/` and `frontend/src/pages/`.
 
 | Suite | Command | Needs | Notes |
 |-------|---------|-------|-------|
-| Backend unit + route (no DB) | `cd backend && npm test` | Node 20 | DB-gated tests show as *skipped* — expected. |
+| Backend unit + route (no DB) | `cd backend && npm test` | Node 22 | DB-gated tests show as *skipped* — expected. |
 | Backend DB-integration | `bash backend/scripts/test-db.sh` | Docker | Spins a throwaway Postgres; **never** point at your real DB. |
-| Frontend unit | `cd frontend && npm test` | Node 20 | Vitest, co-located `__tests__/` next to sources. |
-| Playwright — demo | `cd frontend && npx playwright test` | Node 20 | `playwright.config.ts`; runs the browser-only demo build. |
+| Frontend unit | `cd frontend && npm test` | Node 22 | Vitest, co-located `__tests__/` next to sources. |
+| Playwright — demo | `cd frontend && npx playwright test` | Node 22 | `playwright.config.ts`; runs the browser-only demo build. |
 | Playwright — fullstack | `npx playwright test -c playwright.fullstack.config.ts` | Docker | Boots the full server + SPA. |
 | Playwright — installed app | `npx playwright test -c playwright.installed.config.ts` | Built desktop bundle | Layer 2 smoke over the installed Tauri app. |
 

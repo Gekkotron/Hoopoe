@@ -9,7 +9,6 @@ on:
     paths:
       - 'docs/**'
       - '!docs/superpowers/**'
-      - '!docs/standalone-app-distribution.md'
       - 'website/**'
       - 'frontend/**'
       - '.github/workflows/docs.yml'
