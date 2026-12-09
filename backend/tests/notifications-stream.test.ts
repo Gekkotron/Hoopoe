@@ -67,6 +67,18 @@ function connect(withCookie = cookie): Promise<Stream> {
   });
 }
 
+// Connects and waits until the handler has replayed and subscribed to the
+// bus: only then are the keep-alive interval and live delivery in place.
+// Every test connects this way: a client that drops before the handler
+// subscribes leaves the subscription behind (the close listener is only
+// attached after subscribe()), which would stall the afterEach below.
+async function connectSubscribed(): Promise<Stream> {
+  const before = tracked.subscribed.length;
+  const s = await connect();
+  await until(() => tracked.subscribed.length > before, 'subscribe');
+  return s;
+}
+
 async function until(check: () => boolean, label: string, timeoutMs = 10_000): Promise<void> {
   const start = Date.now();
   while (!check()) {
@@ -111,7 +123,7 @@ describe.skipIf(!RUN)('GET /api/notifications/stream (authenticated)', () => {
   afterAll(async () => { await app?.close(); });
 
   it('answers with SSE headers and a reconnect delay', async () => {
-    const s = await connect();
+    const s = await connectSubscribed();
     expect(s.res.statusCode).toBe(200);
     expect(s.res.headers['content-type']).toBe('text/event-stream');
     expect(s.res.headers['cache-control']).toBe('no-cache, no-transform');
@@ -127,8 +139,8 @@ describe.skipIf(!RUN)('GET /api/notifications/stream (authenticated)', () => {
     const old = await insertRow(uid, { createdAt: new Date(Date.now() - 5 * 60_000) });
     const foreign = await insertRow(otherUid);
 
-    const s = await connect();
-    await until(() => tracked.subscribed.length > 0 && s.events().length >= 2, 'replay');
+    const s = await connectSubscribed();
+    await until(() => s.events().length >= 2, 'replay');
 
     const ids = s.events().map((e) => e.id);
     expect(ids.indexOf(first)).toBeGreaterThanOrEqual(0);
@@ -148,8 +160,7 @@ describe.skipIf(!RUN)('GET /api/notifications/stream (authenticated)', () => {
 
   it('pushes new notifications live, and only the caller\'s', async () => {
     const { emitNotification } = await import('../src/domain/notifications/emit.js');
-    const s = await connect();
-    await until(() => tracked.subscribed.includes(uid), 'subscribe');
+    const s = await connectSubscribed();
 
     const foreign = await emitNotification(otherUid, 'test', { kind: 'test' });
     const mine = await emitNotification(uid, 'test', { kind: 'test' });
@@ -163,8 +174,7 @@ describe.skipIf(!RUN)('GET /api/notifications/stream (authenticated)', () => {
 
   it('sends a keep-alive comment every 25 seconds', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const s = await connect();
-    await until(() => tracked.subscribed.includes(uid) && s.text().length > 0, 'subscribe');
+    const s = await connectSubscribed();
     expect(s.text()).not.toContain(': ping');
 
     vi.advanceTimersByTime(25_000);
@@ -174,8 +184,7 @@ describe.skipIf(!RUN)('GET /api/notifications/stream (authenticated)', () => {
 
   it('unsubscribes from the bus when the client disconnects', async () => {
     const before = tracked.unsubscribed.length;
-    const s = await connect();
-    await until(() => tracked.subscribed.length > before, 'subscribe');
+    const s = await connectSubscribed();
 
     s.close();
     open.splice(open.indexOf(s), 1);
