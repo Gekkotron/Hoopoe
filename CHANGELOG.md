@@ -52,6 +52,19 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   history on every page. The balances themselves are unchanged.
 
 ### Fixed
+- **Impossible dates are refused with a 400.** Transactions, balance
+  checkpoints, loans, goals, FX rates, accounts, envelope targets,
+  reconciliation, import edits and backup restores accepted any
+  `YYYY-MM-DD`, so `2026-13-45` or `2026-02-30` reached Postgres and came
+  back as a 500. Every date field now goes through one shared check and
+  answers 400 "must be a real calendar date".
+- **A savings goal's history is listed by date.** Contributions were shown
+  in the order they were typed in, so a backdated one sat at the top. The
+  history now runs newest date first, and paging follows the same order.
+- **"Goal reached" fires once when two contributions land together.** Two
+  contributions saved at the same moment could both announce that the goal
+  was reached, or neither could. Contributions to one goal are now recorded
+  one after the other, so exactly one of them reports it.
 - **Monthly, quarterly and yearly recurring series fall due on the right
   day.** Due dates stepped a fixed 30, 90 or 365 days, so they drifted: a
   series last seen on January 31 came due on March 2. They now step by
@@ -161,6 +174,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   reference and label by the availability fields.
 
 ### Security
+- **Server errors no longer leak database details.** An unexpected error
+  (a failed SQL query, for example) used to reach the client with its raw
+  message, which can carry the SQL text, its parameters and table or
+  constraint names. The API now answers a plain `internal server error`
+  500 and writes the details to the backend log only.
 - **Pinned build supply chain.** Every GitHub Action in CI and the release
   workflow is pinned to a commit SHA (Dependabot keeps them current), the
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node
