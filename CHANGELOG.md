@@ -50,6 +50,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   shown on an account's transaction list is now computed by Postgres for
   the rows on screen, instead of the backend loading the account's whole
   history on every page. The balances themselves are unchanged.
+- **Smoother transaction search.** The search box now waits until you
+  pause typing before it filters, so a word sends one request instead of
+  one per letter. While the next result loads, the list keeps showing the
+  current rows instead of going blank, and typing no longer redraws every
+  row on screen.
 
 ### Fixed
 - **Impossible dates are refused with a 400.** Transactions, balance
