@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { cadenceLabel, monthlyEquivalent, monthlyEquivalentTotal } from '../lib';
+import i18n from '../../../i18n';
+import { pinLocale } from '../../../test/i18n';
+
+pinLocale('recurring');
+const fr = () => i18n.getFixedT('fr', 'recurring');
+const en = () => i18n.getFixedT('en', 'recurring');
 import type { RecurringSeries } from '../../../api/types';
 
 const series = (over: Partial<RecurringSeries>): RecurringSeries =>
@@ -7,16 +13,27 @@ const series = (over: Partial<RecurringSeries>): RecurringSeries =>
 
 describe('cadenceLabel', () => {
   it('maps the four canonical cadences to French labels', () => {
-    expect(cadenceLabel(7)).toBe('Hebdomadaire');
-    expect(cadenceLabel(30)).toBe('Mensuel');
-    expect(cadenceLabel(90)).toBe('Trimestriel');
-    expect(cadenceLabel(365)).toBe('Annuel');
+    expect(cadenceLabel(7, fr())).toBe('Hebdomadaire');
+    expect(cadenceLabel(30, fr())).toBe('Mensuel');
+    expect(cadenceLabel(90, fr())).toBe('Trimestriel');
+    expect(cadenceLabel(365, fr())).toBe('Annuel');
   });
 
   it('falls back to "N jours" for non-standard cadences', () => {
-    expect(cadenceLabel(14)).toBe('14 jours');
-    expect(cadenceLabel(1)).toBe('1 jours');
-    expect(cadenceLabel(999)).toBe('999 jours');
+    expect(cadenceLabel(14, fr())).toBe('14 jours');
+    expect(cadenceLabel(1, fr())).toBe('1 jour');
+    expect(cadenceLabel(999, fr())).toBe('999 jours');
+  });
+});
+
+describe('cadenceLabel in English', () => {
+  it('maps canonical cadences and falls back to "Every N days"', () => {
+    expect(cadenceLabel(7, en())).toBe('Weekly');
+    expect(cadenceLabel(30, en())).toBe('Monthly');
+    expect(cadenceLabel(90, en())).toBe('Quarterly');
+    expect(cadenceLabel(365, en())).toBe('Yearly');
+    expect(cadenceLabel(14, en())).toBe('Every 14 days');
+    expect(cadenceLabel(1, en())).toBe('Every day');
   });
 });
 

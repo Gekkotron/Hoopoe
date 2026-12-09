@@ -6,6 +6,7 @@ import { emitNotification } from './emit.js';
 import { queueBatched, flushBatch } from './batcher.js';
 import { computeEnvelope } from './envelope-check.js';
 import { todayLocalIso } from '../../lib/dates.js';
+import { toCents } from '../../lib/decimal-cents.js';
 import { notificationHookFailuresTotal } from '../../lib/hook-metrics.js';
 
 // Exported for tests that need to spy on the per-batch prefs load and
@@ -50,7 +51,10 @@ export async function computeCurrentBalance(userId: number, accountId: number): 
       eq(transactions.userId, userId),
       gte(transactions.date, account.openingDate),
     ));
-  return Number(account.openingBalance) + Number(sumRow?.sum ?? 0);
+  // Add in integer cents and convert once, so 0.10 + 0.20 is 0.3 and not
+  // 0.30000000000000004.
+  const cents = toCents(account.openingBalance) + toCents(sumRow?.sum ?? '0');
+  return Number(cents) / 100;
 }
 
 // Debits and credits batch separately so a big_transaction summary is never

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import i18n from '../../i18n';
-import { parseDecimal, parseUserDate, formatDate, formatMonth } from '../format';
+import { parseDecimal, parseUserDate, formatDate, formatMonth, currentLocale } from '../format';
 
 describe('parseDecimal', () => {
   it('accepts the French decimal comma', () => {
@@ -103,5 +103,24 @@ describe('formatMonth', () => {
 
   it('passes through non-ISO input', () => {
     expect(formatMonth('garbage')).toBe('garbage');
+  });
+});
+
+describe('currentLocale', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('maps an explicit language to its Intl locale', () => {
+    expect(currentLocale('en')).toBe('en-US');
+    expect(currentLocale('en-GB')).toBe('en-US');
+    expect(currentLocale('fr')).toBe('fr-FR');
+  });
+
+  it('follows the active i18n language by default', async () => {
+    await i18n.changeLanguage('en');
+    expect(currentLocale()).toBe('en-US');
+    await i18n.changeLanguage('fr');
+    expect(currentLocale()).toBe('fr-FR');
   });
 });

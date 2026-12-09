@@ -1,3 +1,5 @@
+import { currentLocale } from '../../lib/format';
+
 // A valuation older than this many days is flagged amber on the account card.
 export const STALE_VALUATION_DAYS = 30;
 
@@ -37,9 +39,8 @@ export function gainToneClass(value: string | number | null | undefined): string
   return 'text-ink-400';
 }
 
-export function numberLocale(language: string | undefined): string {
-  return language?.startsWith('en') ? 'en-US' : 'fr-FR';
-}
+// Same mapping as every other formatter: one source in lib/format.
+export const numberLocale = currentLocale;
 
 // Locked part of an account, mirroring the backend balance report: the
 // book-based locked amount (current − available), plus the valuation

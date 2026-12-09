@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
+import { invalidateTransactionDerived } from '../lib/invalidateTransactionDerived';
 import {
   extractAuthCode,
   type BankConnection,
@@ -89,15 +90,9 @@ export function useBankSyncActions() {
     onSuccess: ({ results }) => {
       const r = results[0];
       if (r) setSyncResults((prev) => ({ ...prev, [r.connectionId]: r }));
-      qc.invalidateQueries({ queryKey: ['bank-sync-connections'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
       // Same refreshes a file import triggers: the sync wrote an audit row,
       // may have created fresh duplicate clusters, and moved every aggregate.
-      qc.invalidateQueries({ queryKey: ['imports'] });
-      qc.invalidateQueries({ queryKey: ['transaction-duplicates'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
+      void invalidateTransactionDerived(qc, ['bank-sync-connections', 'imports']);
     },
     onSettled: () => setSyncingId(null),
   });

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
 import type { Transaction } from '../../api/types';
 import { createCheckpoint, deleteCheckpoint } from '../../api/checkpoints';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 
 type Callbacks = {
   setDeletingTx: (v: Transaction | null) => void;
@@ -18,6 +19,10 @@ type Callbacks = {
 
 export function useTransactionsMutations(cb: Callbacks) {
   const qc = useQueryClient();
+  // Every transaction write below refreshes on success and on error alike:
+  // a failed call may still have changed rows (a bulk call is not atomic
+  // client-side), and the screen must match the server either way.
+  const refresh = () => { void invalidateTransactionDerived(qc); };
 
   const updateCategory = useMutation({
     mutationFn: ({ id, categoryId }: { id: number; categoryId: number | null }) =>
@@ -25,7 +30,7 @@ export function useTransactionsMutations(cb: Callbacks) {
         method: 'PATCH',
         json: { categoryId },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['transactions'] }),
+    onSettled: refresh,
   });
 
   const updateNotes = useMutation({
@@ -34,20 +39,17 @@ export function useTransactionsMutations(cb: Callbacks) {
         method: 'PATCH',
         json: { notes },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['transactions'] }),
+    onSettled: refresh,
   });
 
   const deleteTransaction = useMutation({
     mutationFn: (id: number) => api(`/api/transactions/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
       cb.setDeletingTx(null);
       cb.setDeleteError(null);
     },
     onError: (err: ApiError) => cb.setDeleteError(err.message),
+    onSettled: refresh,
   });
 
   const bulkDelete = useMutation({
@@ -57,15 +59,12 @@ export function useTransactionsMutations(cb: Callbacks) {
         json: { ids },
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
       cb.setConfirmBulkDelete(false);
       cb.setBulkDeleteError(null);
       cb.setSelectedIds(new Set());
     },
     onError: (err: ApiError) => cb.setBulkDeleteError(err.message),
+    onSettled: refresh,
   });
 
   const bulkCategorize = useMutation({
@@ -75,9 +74,6 @@ export function useTransactionsMutations(cb: Callbacks) {
         json: vars,
       }),
     onSuccess: ({ skipped }) => {
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
       cb.setSelectedIds(new Set());
       cb.setBulkSelectValue('');
       cb.setBulkCategorizeError(null);
@@ -87,6 +83,7 @@ export function useTransactionsMutations(cb: Callbacks) {
       cb.setBulkSelectValue('');
       cb.setBulkCategorizeError(err.message);
     },
+    onSettled: refresh,
   });
 
   const createCheckpointM = useMutation({

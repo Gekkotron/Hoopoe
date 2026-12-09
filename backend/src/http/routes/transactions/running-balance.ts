@@ -1,28 +1,52 @@
-export interface BalanceRow {
-  id: number;
-  amount: string;
-}
+import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { db } from '../../../db/client.js';
+import { accounts, transactions } from '../../../db/schema.js';
 
 /**
- * Running balance per transaction for a SINGLE account.
+ * Running balance of ONE account, for the given transaction ids only.
  *
- * `rows` MUST be the account's FULL history, already ordered chronologically
- * by (date asc, id asc) — the caller owns that ordering. Money is summed in
- * integer cents to avoid float drift, then formatted back to a 2-dp string.
+ * Same basis as `currentBalance` (see accounts.ts / reports.ts):
+ * opening_balance + Σ amounts of the account's transactions dated on or after
+ * its opening_date, accumulated in (date asc, id asc) order up to and
+ * including each row. Postgres sums the history with a window function and
+ * returns only the requested rows, so the page never pulls the account's
+ * history into Node. The sum stays in `numeric`, so it is exact, and comes
+ * back as a 2-dp string ("115.50").
  *
- * Returns Map<txId, balanceString>, where the balance is
- * `openingBalance + Σ amounts up to and including that row`.
+ * Keyed by tx id, so the list's filters and sort never change a row's value.
+ * Ids from another account, from before opening_date, or not owned by `uid`
+ * get no entry.
  */
-export function computeRunningBalances(
-  rows: BalanceRow[],
-  openingBalance: string,
-): Map<number, string> {
-  const toCents = (s: string): number => Math.round(Number(s) * 100);
-  let acc = toCents(openingBalance);
+export async function runningBalancesFor(
+  uid: number,
+  accountId: number,
+  ids: number[],
+): Promise<Map<number, string>> {
   const out = new Map<number, string>();
-  for (const r of rows) {
-    acc += toCents(r.amount);
-    out.set(r.id, (acc / 100).toFixed(2));
-  }
+  if (ids.length === 0) return out;
+
+  const history = db
+    .select({
+      id: transactions.id,
+      balance: sql<string>`(${accounts.openingBalance} + SUM(${transactions.amount}) OVER (
+        ORDER BY ${transactions.date}, ${transactions.id}
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+      ))::text`.as('balance'),
+    })
+    .from(transactions)
+    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+    .where(and(
+      eq(transactions.userId, uid),
+      eq(transactions.accountId, accountId),
+      eq(accounts.userId, uid),
+      gte(transactions.date, accounts.openingDate),
+    ))
+    .as('history');
+
+  const rows = await db
+    .select({ id: history.id, balance: history.balance })
+    .from(history)
+    .where(inArray(history.id, ids));
+  for (const r of rows) out.set(r.id, r.balance);
   return out;
 }

@@ -1,0 +1,61 @@
+{
+  "cadence": {
+    "weekly": "Hebdomadaire",
+    "monthly": "Mensuel",
+    "quarterly": "Trimestriel",
+    "yearly": "Annuel",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours"
+  },
+  "series": {
+    "confirmed": "Confirmé",
+    "detected": "Détecté",
+    "essential": "Essentiel",
+    "discretionary": "Discrétionnaire",
+    "mark": "Marquer",
+    "titleEssential": "Marqué comme essentiel. Cliquer pour passer en discrétionnaire.",
+    "titleDiscretionary": "Marqué comme discrétionnaire. Cliquer pour retirer.",
+    "titleMark": "Marquer cette série comme essentielle.",
+    "nextDue": "Prochain le {{date}}",
+    "occurrences_one": "{{count}} occurrence",
+    "occurrences_other": "{{count}} occurrences",
+    "confirm": "Confirmer",
+    "dismiss": "Ignorer",
+    "priceUp": "Prix en hausse : {{from}} → {{to}} ({{pct}})",
+    "priceDown": "Prix en baisse : {{from}} → {{to}} ({{pct}})",
+    "pct": "{{value}} %"
+  },
+  "detected": {
+    "emptyTitle": "Aucune série récurrente détectée pour l'instant.",
+    "emptyHint": "Hoopoe repère automatiquement les prélèvements réguliers après chaque import. Lancez une détection manuelle si vous avez déjà des transactions.",
+    "detecting": "Détection…",
+    "regenerateDetection": "Régénérer la détection",
+    "regenerate": "Régénérer",
+    "intro": "Séries récurrentes détectées dans vos transactions des 12 derniers mois. Confirmez celles qui correspondent à un vrai abonnement, ignorez le reste.",
+    "uncategorized": "Sans catégorie",
+    "monthlyEquivalent": "Équivalent mensuel :",
+    "dismissedCount_one": "{{count}} série ignorée",
+    "dismissedCount_other": "{{count}} séries ignorées",
+    "undo": "Annuler"
+  },
+  "upcoming": {
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "emptyTitle": "Aucune échéance récurrente prévue dans les 30 prochains jours.",
+    "emptyHint": "Confirmez d'abord vos séries récurrentes depuis l'onglet <tablink>Détectés</tablink>.",
+    "late": "En retard",
+    "lateDays_one": "Retard : {{count}} jour",
+    "lateDays_other": "Retard : {{count}} jours"
+  },
+  "forecast": {
+    "title": "Projection du solde ({{currency}})",
+    "basis_one": "Projection basée sur l'épargne moyenne mensuelle du dernier mois complet.",
+    "basis_other": "Projection basée sur l'épargne moyenne mensuelle des {{count}} derniers mois complets.",
+    "notEnough": "Pas encore assez d'historique pour projeter le solde.",
+    "emptyTitle": "Pas encore assez d'historique",
+    "emptyHint": "La projection extrapole vos mois passés (revenus − dépenses). Il faut au moins un mois complet d'historique — hors mois d'ouverture du compte et mois en cours — pour lancer la courbe.",
+    "endBalance": "Solde prévu à J+{{horizon}}",
+    "variation": "Variation prévue",
+    "horizon": "J+{{days}}"
+  }
+}

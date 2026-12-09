@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { Notification, NotificationKind } from '../../../../shared/api-contracts.js';
 import type { JSX } from 'react';
+import { currentLocale } from '../../lib/format';
+import { renderFullDetail } from '../../lib/notifications/render-client';
 
 // Kinds with a dedicated filter chip (and thus a `filter.*` label) — 'test'
 // notifications have no chip and render without a kind label.
@@ -43,9 +45,12 @@ export function NotificationRow({
   onDelete: (id: number) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation('notifications');
-  const locale = i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
+  const locale = currentLocale(i18n.language);
   const kindLabelKey = KIND_LABEL_KEY[notification.kind];
   const isUnread = !notification.readAt;
+  // Rendered from the payload in the UI language; the server's title/body
+  // are in the language last synced to settings, which may lag a switch.
+  const { title, body } = renderFullDetail(notification.payload, i18n.language);
 
   return (
     <div
@@ -61,8 +66,8 @@ export function NotificationRow({
         {kindLabelKey && (
           <div className="text-[10px] uppercase tracking-wider text-ink-500">{t(kindLabelKey)}</div>
         )}
-        <div className="text-sm text-ink-100 font-medium truncate">{notification.title}</div>
-        <div className="text-xs text-ink-400">{notification.body}</div>
+        <div className="text-sm text-ink-100 font-medium truncate">{title}</div>
+        <div className="text-xs text-ink-400">{body}</div>
         <div className="text-[11px] text-ink-500 mt-1">{formatRelativeTime(notification.createdAt, locale)}</div>
       </div>
       <div className="hidden group-hover:flex items-center gap-1 shrink-0">

@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { Imports } from '../Imports';
 import { withTips } from '../../../test/renderWithProviders';
 import { pinLocale } from '../../../test/i18n';
+import i18n from '../../../i18n';
 
 // This route composes UploadForm, FileImportsList, PdfTemplateWizard, etc.,
 // all of which use useTranslation('imports'); PdfTemplateWizard also renders
@@ -125,6 +126,9 @@ describe('Imports page (characterization)', () => {
     await screen.findByText('Dernier import');
     expect(await screen.findAllByText('new.csv')).toHaveLength(2);
     expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('insérées')).toBeInTheDocument();
+    expect(screen.getByText('dédupliquée')).toBeInTheDocument();
+    expect(screen.getByText('lues')).toBeInTheDocument();
   });
 
   it('shows the PDF template wizard when the upload returns needs_template', async () => {
@@ -231,5 +235,24 @@ describe('Imports page (characterization)', () => {
     await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() => expect(screen.queryByText('file-7.csv')).not.toBeInTheDocument());
+  });
+
+  it('renders the header and delete confirmation in English without French', async () => {
+    await i18n.changeLanguage('en');
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/api/accounts') return { accounts: [acc(1, 'Main')] };
+      if (path === '/api/imports') return { imports: [fileImport(7)] };
+      throw new Error(`unexpected: ${path}`);
+    });
+    const user = userEvent.setup();
+    const { container } = renderImports();
+    await screen.findByText('file-7.csv');
+    expect(container.textContent).toContain('bank statement PDF');
+    expect(container.textContent).not.toMatch(/séparateur|relevé bancaire/);
+    await user.click(screen.getAllByRole('button', { name: /delete/i })[0]);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Delete this import?');
+    expect(dialog.textContent).toContain('permanently deleted');
+    expect(dialog.textContent).not.toMatch(/Supprimer|définitivement|transactionnelle/);
   });
 });

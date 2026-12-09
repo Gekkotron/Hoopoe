@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import i18n from '../../../i18n';
 import { renderTitle, renderBody, renderFullDetail } from '../render-client';
 import type { NotificationPayload } from '../../../../../shared/api-contracts';
 
 const OPEN = { hideAmount: false, hideMerchant: false };
 const HIDDEN = { hideAmount: true, hideMerchant: true };
+
+// The renderer follows the active UI language; these suites check English.
+beforeEach(async () => { await i18n.changeLanguage('en'); });
+afterAll(async () => { await i18n.changeLanguage('fr'); });
 
 describe('renderTitle — one per NotificationKind', () => {
   it.each<[NotificationPayload, string]>([
@@ -28,8 +33,7 @@ describe('renderBody — big_transaction', () => {
     );
     expect(body).toContain('Compte courant');
     expect(body).toContain('SNCF');
-    // French-locale currency formatting varies by node/icu; assert on the digits.
-    expect(body).toMatch(/123,45/);
+    expect(body).toMatch(/123\.45/);
   });
 
   it('single, hideAmount=true: amount omitted, merchant still there', () => {
@@ -37,7 +41,7 @@ describe('renderBody — big_transaction', () => {
       { kind: 'big_transaction', single: { txId: 1, accountId: 4, amount: -123.45, merchant: 'Fnac' } },
       { hideAmount: true, hideMerchant: false },
     );
-    expect(body).not.toMatch(/123,45/);
+    expect(body).not.toMatch(/123\.45/);
     expect(body).toContain('Fnac');
   });
 
@@ -74,15 +78,15 @@ describe('renderBody — big_transaction', () => {
       { kind: 'big_transaction', summary: { accountId: 4, count: 3, total: -500 } },
       { hideAmount: true, hideMerchant: false },
     );
-    expect(body).not.toMatch(/500,00/);
+    expect(body).not.toMatch(/500\.00/);
     expect(body).toContain('account #4');
   });
 
   it('summary with a direction: names debit/credit and signs the total', () => {
     expect(renderBody({ kind: 'big_transaction', summary: { accountId: 4, accountName: 'Livret', count: 1, total: 200, direction: 'credit' } }, OPEN))
-      .toMatch(/^1 big credit on Livret \(\+200/);
+      .toMatch(/^1 big credit on Livret \(\+€200/);
     expect(renderBody({ kind: 'big_transaction', summary: { accountId: 4, accountName: 'Livret', count: 2, total: 500, direction: 'debit' } }, OPEN))
-      .toMatch(/^2 big debits on Livret \(−500/);
+      .toMatch(/^2 big debits on Livret \(−€500/);
   });
 });
 
@@ -102,7 +106,7 @@ describe('renderBody — remaining kinds', () => {
       { kind: 'account_low', accountId: 7, balance: 42, floor: 100 },
       HIDDEN,
     );
-    expect(body).not.toMatch(/42,00/);
+    expect(body).not.toMatch(/42\.00/);
     expect(body).toContain('account #7');
   });
 
@@ -120,7 +124,7 @@ describe('renderBody — remaining kinds', () => {
       HIDDEN,
     );
     expect(hidden).toContain('category #3');
-    expect(hidden).not.toMatch(/250,00/);
+    expect(hidden).not.toMatch(/250\.00/);
   });
 
   it('bank_sync_failed shows reason (privacy irrelevant)', () => {
@@ -150,5 +154,26 @@ describe('renderFullDetail', () => {
     expect(detail.body).toContain('X');
     expect(detail.body).toContain('M');
     expect(detail.body).toMatch(/99/);
+  });
+});
+
+describe('language', () => {
+  const single: NotificationPayload = { kind: 'big_transaction', single: { txId: 1, accountId: 4, accountName: 'Compte', amount: -1234.5, merchant: 'Fnac' } };
+
+  it('follows the active UI language: French text and fr-FR amounts', async () => {
+    await i18n.changeLanguage('fr');
+    expect(renderTitle(single, OPEN)).toBe('Gros débit');
+    expect(renderBody(single, OPEN)).toMatch(/^−1\s234,50\s€ sur Compte chez Fnac$/);
+    expect(renderFullDetail({ kind: 'envelope_exceeded', categoryId: 3, categoryName: 'Courses', envelope: 200, spent: 250, month: '2026-09' }).title)
+      .toBe('Budget dépassé');
+  });
+
+  it('uses en-US amounts in English', () => {
+    expect(renderBody(single, OPEN)).toBe('−€1,234.50 on Compte at Fnac');
+  });
+
+  it('accepts an explicit language over the UI one', () => {
+    expect(renderTitle({ kind: 'test' }, OPEN, 'fr')).toBe('Notification de test');
+    expect(renderFullDetail({ kind: 'test' }, 'fr-FR').body).toMatch(/^Ceci est un test/);
   });
 });

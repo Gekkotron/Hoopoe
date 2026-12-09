@@ -4,9 +4,11 @@
 **Environment tested:** Tauri profile (PGlite driver, AUTH_MODE=none), on
 macOS-arm64 host, Node 22, backend at `1.0.0-desktop-beta1`.
 **Environment not tested this pass:** Docker/Postgres — deferred pending
-a live stack. The scripted drill can be re-run against Postgres with
-`DB_DRIVER=postgres DATABASE_URL=…` (untested; the driver factory
-supports it end-to-end via `abstract-the-db-driver-behind-a-factory`).
+a live stack. (Done on 2026-12-08 against PostgreSQL 16 with
+`DRILL_DATABASE_URL`: round-trip MATCH. See
+[live-verification-2026-12-08.md](live-verification-2026-12-08.md).) To
+re-run it against Postgres, set `DRILL_DATABASE_URL` to an empty,
+throwaway database.
 
 Runner: `backend/scripts/backup-drill.ts` (add `test:drill` to
 `backend/package.json` if you want a stable invocation; the raw command

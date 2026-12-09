@@ -46,6 +46,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   the lockfiles and pin their Node and nginx base images by digest
   (Dependabot bumps them weekly). `/health` probes no longer fill the
   backend logs.
+- **Faster transaction pages on long-lived accounts.** The running balance
+  shown on an account's transaction list is now computed by Postgres for
+  the rows on screen, instead of the backend loading the account's whole
+  history on every page. The balances themselves are unchanged.
 
 ### Fixed
 - **Impossible dates are refused with a 400.** Transactions, balance
@@ -54,6 +58,45 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `YYYY-MM-DD`, so `2026-13-45` or `2026-02-30` reached Postgres and came
   back as a 500. Every date field now goes through one shared check and
   answers 400 "must be a real calendar date".
+- **A savings goal's history is listed by date.** Contributions were shown
+  in the order they were typed in, so a backdated one sat at the top. The
+  history now runs newest date first, and paging follows the same order.
+- **"Goal reached" fires once when two contributions land together.** Two
+  contributions saved at the same moment could both announce that the goal
+  was reached, or neither could. Contributions to one goal are now recorded
+  one after the other, so exactly one of them reports it.
+- **The transaction form asks before discarding what you typed.** A click
+  outside the form or Escape closed it and lost the input. With unsaved
+  changes it now asks first; Cancel still closes straight away.
+- **Notifications no longer pop up twice after a reconnect.** The server
+  replays the last minute of unread notifications whenever the live
+  connection reopens, so the same toast or system notification could fire
+  again. Each notification now shows once.
+- **The app loads when browser storage is blocked.** With storage disabled
+  (some private-browsing modes, locked-down browsers) the app failed to
+  start. The idle lock now works in memory instead; it just doesn't
+  survive a reload in that case.
+- **Merging accounts keeps bank sync and duplicate detection working.**
+  A merge left the source's bank-sync link behind: once the source was
+  deleted the bank account showed as unmapped and stopped syncing. The
+  link now moves to the merged account. Moved transactions also kept
+  duplicate-detection keys tied to the deleted account, so re-importing a
+  statement already imported on the source, or adding one of its
+  transactions by hand, created duplicates. Their keys are now recomputed
+  for the merged account. A transaction whose date, amount or label was
+  edited after import is keyed from its current values.
+- **Deleting transactions now deletes their receipts from disk.** Deleting a
+  transaction (one at a time or in bulk), undoing an import or restoring a
+  JSON backup removed the attachment rows but left the files under
+  `DATA_DIR/attachments` forever. The files are now removed once the delete
+  has committed. An account merge that drops a duplicate transaction moves
+  its receipts onto the copy that stays instead of losing them.
+- **The attachments archive no longer needs the whole library in memory.**
+  The export reads one receipt at a time and gzips and encrypts it straight
+  into a temporary file, which is then streamed to the browser or uploaded
+  by the scheduled backup. A receipt whose file is missing on disk is left
+  out instead of failing the whole export. On import, an archive that would
+  inflate past 512 MB is refused with HTTP 413.
 - **Statement reconciliation accepts PDFs up to 10 MB again.** The MCP
   `reconcile_statement` tool refused any PDF over about 580 KB with
   "Payload Too Large": the PDF travels base64-encoded inside JSON (and, from

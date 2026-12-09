@@ -114,6 +114,21 @@ describe.skipIf(!RUN)('notifications routes', () => {
     expect(r.statusCode).toBe(400);
   });
 
+  it('renders inbox text in the language the user synced', async () => {
+    const { emitNotification } = await import('../src/domain/notifications/emit.js');
+    const set = (language: 'fr' | null) =>
+      app.inject({ method: 'PATCH', url: '/api/settings', headers: { cookie }, payload: { language } });
+    expect((await set('fr')).statusCode).toBe(200);
+    const emitted = await emitNotification(uid, 'test', { kind: 'test' }, { idempotency: 'route-lang-fr' });
+    expect(emitted!.title).toBe('Notification de test');
+    const list = await app.inject({ method: 'GET', url: '/api/notifications', headers: { cookie } });
+    expect(list.json().items.find((n: any) => n.id === emitted!.id).title).toBe('Notification de test');
+
+    expect((await set(null)).statusCode).toBe(200);
+    const again = await app.inject({ method: 'GET', url: '/api/notifications', headers: { cookie } });
+    expect(again.json().items.find((n: any) => n.id === emitted!.id).title).toBe('Test notification');
+  });
+
   it('POST /test returns 422 and fires nothing when notifications are disabled', async () => {
     const { db } = await import('../src/db/client.js');
     const { userSettings, notifications } = await import('../src/db/schema.js');

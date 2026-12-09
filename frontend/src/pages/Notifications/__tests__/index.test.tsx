@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { Notifications } from '../index';
 import { pinLocale } from '../../../test/i18n';
+import i18n from '../../../i18n';
 import type { Notification } from '../../../../../shared/api-contracts.js';
 
 vi.mock('../../../api/client', async () => {
@@ -20,9 +21,13 @@ function makeNotification(overrides: Partial<Notification> = {}): Notification {
   return {
     id: 1,
     kind: 'big_transaction',
-    payload: { kind: 'test' },
-    title: 'Grosse transaction',
-    body: '120,00 € chez Carrefour',
+    payload: {
+      kind: 'big_transaction',
+      single: { txId: 9, accountId: 4, accountName: 'Compte', amount: -120, merchant: 'Carrefour' },
+    },
+    // Server text in another language: the row must ignore it.
+    title: 'Big debit',
+    body: '−€120.00 on Compte at Carrefour',
     readAt: null,
     createdAt: '2026-09-01T09:00:00Z',
     ...overrides,
@@ -113,5 +118,24 @@ describe('Notifications inbox page', () => {
         expect.objectContaining({ method: 'POST' }),
       );
     });
+  });
+});
+
+describe('Notifications inbox rows follow the UI language', () => {
+  it('renders title and body from the payload in French', async () => {
+    mockApi([makeNotification()]);
+    renderPage();
+    expect(await screen.findByText('Gros débit')).toBeInTheDocument();
+    expect(screen.getByText(/^−120,00\s€ sur Compte chez Carrefour$/)).toBeInTheDocument();
+    expect(screen.queryByText('Big debit')).not.toBeInTheDocument();
+  });
+
+  it('re-renders in English after a language switch', async () => {
+    mockApi([makeNotification({ title: 'Gros débit', body: '−120,00 € sur Compte chez Carrefour' })]);
+    await i18n.changeLanguage('en');
+    renderPage();
+    expect(await screen.findByText('Big debit')).toBeInTheDocument();
+    expect(screen.getByText('−€120.00 on Compte at Carrefour')).toBeInTheDocument();
+    expect(screen.queryByText('Gros débit')).not.toBeInTheDocument();
   });
 });

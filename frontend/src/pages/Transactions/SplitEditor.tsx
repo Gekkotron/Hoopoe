@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Category, TransactionSplit } from '../../api/types';
 import { formatCategoryPath } from '../../lib/categories';
+import { formatAmount } from '../../lib/format';
 
 export type DraftSplit = {
   key: string;
@@ -248,7 +249,7 @@ export function SplitEditor({
           {t('splitEditor.remainderLabel')}{' '}
           <span className="font-mono">
             {remainderCents !== 0 ? signPrefix : ''}
-            {centsToMag(Math.abs(remainderCents))} €
+            {formatAmount(Math.abs(remainderCents) / 100)}
           </span>
         </span>
         <div className="flex gap-2">

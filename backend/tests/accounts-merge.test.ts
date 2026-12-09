@@ -1,6 +1,8 @@
 // requires Postgres — run with RUN_DB_TESTS=1
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { generateKeyPairSync } from 'node:crypto';
+import { __setEbFetchForTests } from '../src/services/enable-banking/client.js';
 
 const RUN = !!process.env.RUN_DB_TESTS;
 
@@ -377,5 +379,149 @@ describe.skipIf(!RUN)('POST /api/accounts/:sourceId/merge — side tables + fina
       headers: { cookie },
     });
     expect(srcRes.statusCode).toBe(404);
+  });
+});
+
+describe.skipIf(!RUN)('POST /api/accounts/:sourceId/merge — bank sync + dedup keys', () => {
+  let cookie: string;
+  let uid: number;
+
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString().trim();
+  const BANK_FIXTURE = {
+    transactions: [
+      {
+        entry_reference: 'MERGE-REF-1',
+        transaction_amount: { currency: 'EUR', amount: '25.30' },
+        credit_debit_indicator: 'DBIT',
+        status: 'BOOK',
+        booking_date: '2026-07-10',
+        remittance_information: ['CARTE CARREFOUR'],
+      },
+      {
+        entry_reference: 'MERGE-REF-2',
+        transaction_amount: { currency: 'EUR', amount: '1800.00' },
+        credit_debit_indicator: 'CRDT',
+        status: 'BOOK',
+        booking_date: '2026-07-01',
+        debtor: { name: 'EMPLOYEUR SA' },
+      },
+    ],
+    continuation_key: null,
+  };
+
+  beforeAll(async () => {
+    const { buildApp } = await import('./helpers/build-app.js');
+    app = await buildApp();
+    cookie = await setupUser('merge-sync-user', 'merge-sync-1234');
+    const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } });
+    uid = me.json().user.id;
+  });
+
+  afterAll(async () => {
+    __setEbFetchForTests(null);
+    // User-scoped: the CI database is shared across suites.
+    const { db } = await import('../src/db/client.js');
+    const { bankConnections, bankSyncCredentials } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    await db.delete(bankConnections).where(eq(bankConnections.userId, uid));
+    await db.delete(bankSyncCredentials).where(eq(bankSyncCredentials.userId, uid));
+    await app.close();
+  });
+
+  async function sync(connectionId: number) {
+    __setEbFetchForTests((async (url: unknown) => {
+      if (!String(url).includes('/transactions')) throw new Error(`unexpected EB call: ${String(url)}`);
+      return new Response(JSON.stringify(BANK_FIXTURE), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch);
+    const res = await app.inject({
+      method: 'POST', url: '/api/bank-sync/sync',
+      headers: { cookie }, payload: { connectionId },
+    });
+    expect(res.statusCode).toBe(200);
+    return res.json().results[0].accounts[0];
+  }
+
+  it('repoints the bank-sync mapping to the target, and the next sync lands there', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { bankConnections, bankConnectionAccounts, transactions } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const { setCredentials } = await import('../src/domain/bank-sync/store.js');
+    await setCredentials(uid, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', PEM);
+
+    const src = await createAccount(cookie, 'SyncSrc', 'EUR');
+    const tgt = await createAccount(cookie, 'SyncTgt', 'EUR');
+    const [conn] = await db.insert(bankConnections).values({
+      userId: uid, sessionId: 'merge-sess', aspspName: 'CIC', validUntil: '2099-01-01',
+    }).returning();
+    await db.insert(bankConnectionAccounts).values({
+      connectionId: conn!.id, bankAccountUid: 'merge-uid', iban: 'FR761111', accountId: src,
+    });
+
+    expect(await sync(conn!.id)).toMatchObject({ accountId: src, imported: 2 });
+
+    const res = await app.inject({
+      method: 'POST', url: `/api/accounts/${src}/merge`,
+      headers: { cookie }, payload: { targetId: tgt },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().merged.bankMappingsMoved).toBe(1);
+
+    const [bca] = await db.select().from(bankConnectionAccounts)
+      .where(eq(bankConnectionAccounts.connectionId, conn!.id));
+    expect(bca!.accountId).toBe(tgt);
+
+    // Sync still targets the merged account, and the moved rows dedup.
+    expect(await sync(conn!.id)).toMatchObject({
+      accountId: tgt, imported: 0, dedupSkipped: 2, skipped: null,
+    });
+    const rows = await db.select().from(transactions).where(eq(transactions.accountId, tgt));
+    expect(rows).toHaveLength(2);
+  });
+
+  it('re-keys moved rows for the target account, keeping each occurrence', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { transactions } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const { computeDedupKey } = await import('../src/domain/imports/dedup.js');
+
+    const src = await createAccount(cookie, 'KeySrc', 'EUR');
+    const tgt = await createAccount(cookie, 'KeyTgt', 'EUR');
+    const post = (accountId: number, date: string, amount: string, rawLabel: string, force = false) =>
+      app.inject({
+        method: 'POST', url: '/api/transactions',
+        headers: { cookie }, payload: { accountId, date, amount, rawLabel, force },
+      });
+    // Two identical coffees: #1 and, via "add anyway", #2.
+    expect((await post(src, '2026-08-01', '-3.00', 'Cafe')).statusCode).toBe(201);
+    expect((await post(src, '2026-08-01', '-3.00', 'Cafe', true)).statusCode).toBe(201);
+    expect((await post(src, '2026-08-02', '-900.00', 'Loyer')).statusCode).toBe(201);
+    expect((await post(tgt, '2026-08-03', '-12.00', 'Cinema')).statusCode).toBe(201);
+
+    const res = await app.inject({
+      method: 'POST', url: `/api/accounts/${src}/merge`,
+      headers: { cookie }, payload: { targetId: tgt },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().merged.transactionsMoved).toBe(3);
+
+    const rows = await db.select().from(transactions).where(eq(transactions.accountId, tgt));
+    const keys = rows.map((r) => r.dedupKey).sort();
+    const want = (date: string, amount: string, label: string, n: number) =>
+      computeDedupKey({ accountId: tgt, date, amount, normalizedLabel: label }, n);
+    const cafe = rows.find((r) => r.rawLabel === 'Cafe')!.normalizedLabel;
+    const loyer = rows.find((r) => r.rawLabel === 'Loyer')!.normalizedLabel;
+    const cinema = rows.find((r) => r.rawLabel === 'Cinema')!.normalizedLabel;
+    expect(keys).toEqual([
+      want('2026-08-01', '-3.00', cafe, 1),
+      want('2026-08-01', '-3.00', cafe, 2),
+      want('2026-08-02', '-900.00', loyer, 1),
+      want('2026-08-03', '-12.00', cinema, 1),
+    ].sort());
+
+    // Entering a moved row again on the target is caught as a duplicate.
+    expect((await post(tgt, '2026-08-02', '-900.00', 'Loyer')).statusCode).toBe(409);
   });
 });

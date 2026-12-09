@@ -164,6 +164,12 @@
       "addAnyway": "Add anyway",
       "creating": "Creating…",
       "saving": "Saving…"
+    },
+    "discard": {
+      "title": "Discard changes?",
+      "body": "What you typed in this transaction will be lost.",
+      "confirm": "Discard",
+      "keepEditing": "Keep editing"
     }
   },
   "splitEditor": {

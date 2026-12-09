@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { FileImport } from '../../api/types';
 import { useAccounts } from '../../lib/useReferenceData';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -12,7 +13,7 @@ import { PdfTemplateWizard } from '../Imports/PdfTemplateWizard';
 import { FileImportsList } from '../Imports/FileImportsList';
 import { UploadForm } from '../Imports/UploadForm';
 import { ErrorState, LoadingBlock } from '../../components/StateBlocks';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 export function Imports() {
   const qc = useQueryClient();
@@ -68,11 +69,7 @@ export function Imports() {
         { method: 'DELETE' },
       ),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['imports'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['accounts'] });
-      qc.invalidateQueries({ queryKey: ['reports'] });
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
+      void invalidateTransactionDerived(qc, ['imports']);
       setPendingDeleteImport(null);
       setDeleteError(null);
     },
@@ -84,11 +81,11 @@ export function Imports() {
       <div className="page-header">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="page-title">Imports</h1>
+            <h1 className="page-title">{t('page.title')}</h1>
             <TourReplayIcon pageId="imports" />
           </div>
           <p className="page-subtitle">
-            OFX (Latin-1/UTF-8), CSV FR (séparateur « ; », décimale virgule, dates JJ/MM/AAAA) ou PDF relevé bancaire.
+            {t('page.subtitle')}
           </p>
         </div>
       </div>
@@ -118,15 +115,10 @@ export function Imports() {
         onFinalize={(r) => {
           setNeedsTpl(null);
           setLastImported(r);
-          qc.invalidateQueries({ queryKey: ['imports'] });
-          qc.invalidateQueries({ queryKey: ['transactions'] });
-          qc.invalidateQueries({ queryKey: ['accounts'] });
-          qc.invalidateQueries({ queryKey: ['reports'] });
-          qc.invalidateQueries({ queryKey: ['tri-groups'] });
-          // Newly-imported rows can create fresh (account, date, amount)
-          // clusters — refresh the "Possibles doublons" panel so those
-          // show up without a page reload.
-          qc.invalidateQueries({ queryKey: ['transaction-duplicates'] });
+          // Newly-imported rows can also create fresh (account, date,
+          // amount) clusters: the helper refreshes the "Possibles doublons"
+          // panel too, so those show up without a page reload.
+          void invalidateTransactionDerived(qc, ['imports']);
           wizardResolverRef.current?.(true);
           wizardResolverRef.current = null;
         }}
@@ -139,20 +131,20 @@ export function Imports() {
 
       {lastResult && (
         <div className="surface p-5">
-          <div className="label mb-2">Dernier import</div>
+          <div className="label mb-2">{t('lastResult.title')}</div>
           <div className="font-mono text-sm text-ink-100 truncate">{lastResult.filename}</div>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <div>
               <span className="display text-2xl text-ink-100">{lastResult.total}</span>
-              <span className="text-ink-500 ml-2">lue{lastResult.total > 1 ? 's' : ''}</span>
+              <span className="text-ink-500 ml-2">{t('lastResult.read', { count: lastResult.total })}</span>
             </div>
             <div>
               <span className="display text-2xl text-sage-300">{lastResult.inserted}</span>
-              <span className="text-ink-500 ml-2">insérée{lastResult.inserted > 1 ? 's' : ''}</span>
+              <span className="text-ink-500 ml-2">{t('lastResult.inserted', { count: lastResult.inserted })}</span>
             </div>
             <div>
               <span className="display text-2xl text-ink-400">{lastResult.skipped}</span>
-              <span className="text-ink-500 ml-2">dédupliquée{lastResult.skipped > 1 ? 's' : ''}</span>
+              <span className="text-ink-500 ml-2">{t('lastResult.skipped', { count: lastResult.skipped })}</span>
             </div>
           </div>
         </div>
@@ -160,18 +152,22 @@ export function Imports() {
 
       <ConfirmDialog
         open={!!pendingDeleteImport}
-        title="Supprimer cet import ?"
+        title={t('deleteImport.title')}
         description={
           pendingDeleteImport ? (
-            <>
-              <span className="display-italic">{pendingDeleteImport.filename}</span> et les{' '}
-              <span className="display-italic">{pendingDeleteImport.insertedCount}</span>{' '}
-              transaction(s) qui en proviennent seront définitivement supprimées.
-              L'opération est transactionnelle&nbsp;: tout ou rien.
-            </>
+            <Trans
+              t={t}
+              i18nKey="deleteImport.description"
+              count={pendingDeleteImport.insertedCount}
+              values={{ filename: pendingDeleteImport.filename }}
+              components={{
+                f: <span className="display-italic" />,
+                n: <span className="display-italic" />,
+              }}
+            />
           ) : null
         }
-        confirmLabel="Supprimer"
+        confirmLabel={t('deleteImport.confirm')}
         destructive
         busy={deleteImportMut.isPending}
         error={deleteError}

@@ -62,15 +62,15 @@ describe('render', () => {
     const debit  = { kind: 'big_transaction' as const, single: { txId: 2, accountId: 1, accountName: 'Compte', amount: -200, merchant: null } };
     expect(renderTitle(credit, privacyOff)).toBe('Big credit');
     expect(renderTitle(debit, privacyOff)).toBe('Big debit');
-    expect(renderBody(credit, privacyOff)).toMatch(/^\+200/);
-    expect(renderBody(debit, privacyOff)).toMatch(/^−200/);
+    expect(renderBody(credit, privacyOff)).toMatch(/^\+€?200/);
+    expect(renderBody(debit, privacyOff)).toMatch(/^−€?200/);
 
     const sumCredit = { kind: 'big_transaction' as const, summary: { accountId: 1, accountName: 'Compte', count: 1, total: 200, direction: 'credit' as const } };
     const sumDebit  = { kind: 'big_transaction' as const, summary: { accountId: 1, accountName: 'Compte', count: 2, total: 500, direction: 'debit' as const } };
     expect(renderTitle(sumCredit, privacyOff)).toBe('Big credit');
-    expect(renderBody(sumCredit, privacyOff)).toMatch(/^1 big credit on Compte \(\+200/);
+    expect(renderBody(sumCredit, privacyOff)).toMatch(/^1 big credit on Compte \(\+€?200/);
     expect(renderTitle(sumDebit, privacyOff)).toBe('Big debit');
-    expect(renderBody(sumDebit, privacyOff)).toMatch(/^2 big debits on Compte \(−500/);
+    expect(renderBody(sumDebit, privacyOff)).toMatch(/^2 big debits on Compte \(−€?500/);
     // Privacy hides the amount, not the direction.
     expect(renderBody(sumCredit, privacyOn)).toBe('1 big credit on Compte');
   });
@@ -79,5 +79,42 @@ describe('render', () => {
     const p = { kind: 'big_transaction' as const, summary: { accountId: 1, accountName: 'Compte', count: 3, total: 900 } };
     expect(renderTitle(p, privacyOff)).toBe('Big transaction');
     expect(renderBody(p, privacyOff)).toMatch(/^3 big transactions on Compte/);
+  });
+});
+
+describe('render — language', () => {
+  const single = { kind: 'big_transaction' as const, single: { txId: 1, accountId: 4, accountName: 'Compte', amount: -1234.5, merchant: 'Fnac' } };
+
+  it('defaults to English with en-US amounts', () => {
+    expect(renderTitle(single, privacyOff)).toBe('Big debit');
+    expect(renderBody(single, privacyOff)).toBe('−€1,234.50 on Compte at Fnac');
+  });
+
+  it('renders French titles, bodies and fr-FR amounts', () => {
+    expect(renderTitle(single, privacyOff, 'fr')).toBe('Gros débit');
+    const body = renderBody(single, privacyOff, 'fr');
+    expect(body).toMatch(/^−1\s234,50\s€ sur Compte chez Fnac$/);
+  });
+
+  it('pluralises French summaries and keeps privacy', () => {
+    const sum = { kind: 'big_transaction' as const, summary: { accountId: 1, accountName: 'Compte', count: 2, total: 500, direction: 'debit' as const } };
+    expect(renderBody(sum, privacyOn, 'fr')).toBe('2 gros débits sur Compte');
+    const legacy = { kind: 'big_transaction' as const, summary: { accountId: 1, accountName: 'Compte', count: 3, total: 900 } };
+    expect(renderTitle(legacy, privacyOff, 'fr')).toBe('Grosse transaction');
+    expect(renderBody(legacy, privacyOn, 'fr')).toBe('3 grosses transactions sur Compte');
+  });
+
+  it('translates every kind to French', () => {
+    expect(renderTitle({ kind: 'account_low', accountId: 7, balance: 5, floor: 100 }, privacyOff, 'fr')).toBe('Solde du compte bas');
+    expect(renderBody({ kind: 'account_low', accountId: 7, balance: 5, floor: 100 }, privacyOn, 'fr')).toBe('compte n°7 est passé sous son seuil');
+    const env = { kind: 'envelope_exceeded' as const, categoryId: 5, categoryName: 'Courses', envelope: 200, spent: 250, month: '2026-09' };
+    expect(renderTitle(env, privacyOff, 'fr')).toBe('Budget dépassé');
+    expect(renderBody(env, privacyOn, 'fr')).toBe('Courses : budget dépassé pour 2026-09');
+    expect(renderBody(env, privacyOff, 'fr')).toMatch(/250,00\s€ sur 200,00\s€$/);
+    const bank = { kind: 'bank_sync_failed' as const, accountId: 9, accountName: 'BoursoBank', reason: 'auth' };
+    expect(renderTitle(bank, privacyOff, 'fr')).toBe('Échec de la synchronisation bancaire');
+    expect(renderBody(bank, privacyOff, 'fr')).toBe('Échec de la synchronisation pour BoursoBank : auth');
+    expect(renderTitle({ kind: 'test' }, privacyOff, 'fr')).toBe('Notification de test');
+    expect(renderFullDetail({ kind: 'test' }, 'fr').body).toMatch(/^Ceci est un test/);
   });
 });

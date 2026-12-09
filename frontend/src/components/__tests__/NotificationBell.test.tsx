@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { NotificationBell } from '../NotificationBell';
 import { pinLocale } from '../../test/i18n';
+import i18n from '../../i18n';
 import type { Notification } from '../../../../shared/api-contracts.js';
 
 vi.mock('../../api/client', async () => {
@@ -19,10 +20,13 @@ pinLocale('layout');
 function makeNotification(overrides: Partial<Notification> = {}): Notification {
   return {
     id: 1,
-    kind: 'test',
-    payload: { kind: 'test' },
-    title: 'Big transaction',
-    body: '120,00 € at Carrefour',
+    kind: 'big_transaction',
+    payload: {
+      kind: 'big_transaction',
+      single: { txId: 9, accountId: 4, accountName: 'Compte', amount: -120, merchant: 'Carrefour' },
+    },
+    title: 'Big debit',
+    body: '−€120.00 on Compte at Carrefour',
     readAt: null,
     createdAt: '2026-09-01T00:00:00Z',
     ...overrides,
@@ -74,7 +78,8 @@ describe('NotificationBell', () => {
     renderBell();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /notifications/i }));
-    expect(await screen.findByText('Big transaction')).toBeInTheDocument();
+    // Rendered from the payload in the UI language (French is pinned).
+    expect(await screen.findByText('Gros débit')).toBeInTheDocument();
   });
 
   it('marks the row as read with the right id on click', async () => {
@@ -82,7 +87,7 @@ describe('NotificationBell', () => {
     renderBell();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /notifications/i }));
-    const row = await screen.findByText('Big transaction');
+    const row = await screen.findByText('Gros débit');
     await user.click(row);
     await waitFor(() => {
       expect(apiMock).toHaveBeenCalledWith(
@@ -90,5 +95,17 @@ describe('NotificationBell', () => {
         expect.objectContaining({ method: 'POST' }),
       );
     });
+  });
+});
+
+describe('NotificationBell in English', () => {
+  it('renders rows in English from the payload', async () => {
+    await i18n.changeLanguage('en');
+    mockApi(1, [makeNotification({ title: 'Gros débit', body: '−120,00 € sur Compte chez Carrefour' })]);
+    renderBell();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /notifications/i }));
+    expect(await screen.findByText('Big debit')).toBeInTheDocument();
+    expect(screen.getByText('−€120.00 on Compte at Carrefour')).toBeInTheDocument();
   });
 });

@@ -1,7 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ForecastHorizonPicker } from '../ForecastHorizonPicker';
 import { HORIZONS, type Horizon } from '../forecast-lib';
+import { pinLocale } from '../../../test/i18n';
+import i18n from '../../../i18n';
+
+pinLocale('recurring');
 
 describe('ForecastHorizonPicker', () => {
   it('renders one button per canonical horizon, labelled "J+<n>"', () => {
@@ -33,5 +37,18 @@ describe('ForecastHorizonPicker', () => {
       fireEvent.click(screen.getByRole('button', { name: `J+${h}` }));
     }
     expect(onChange.mock.calls.map((c) => c[0])).toEqual(HORIZONS);
+  });
+});
+
+describe('ForecastHorizonPicker in English', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('labels horizons "D+<n>"', () => {
+    render(<ForecastHorizonPicker value={60} onChange={() => {}} />);
+    for (const h of HORIZONS) {
+      expect(screen.getByRole('button', { name: `D+${h}` })).toBeInTheDocument();
+    }
   });
 });

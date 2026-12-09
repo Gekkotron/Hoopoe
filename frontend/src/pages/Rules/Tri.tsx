@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
+import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { TriGroup } from '../../api/types';
 import { useCategories, EMPTY_CATEGORIES } from '../../lib/useReferenceData';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -76,12 +77,10 @@ export function Tri() {
     mutationFn: (input: { groups: { normalizedLabel: string; categoryId: number }[]; createRules: boolean }) =>
       api<{ assigned: number; rulesCreated: number }>('/api/tri/assign', { method: 'POST', json: input }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-      qc.invalidateQueries({ queryKey: ['rules'] });
       setSelected(new Set());
       setPerGroupCategory(new Map());
     },
+    onSettled: () => { void invalidateTransactionDerived(qc, ['rules']); },
   });
 
   const recategorize = useMutation({
@@ -90,10 +89,7 @@ export function Tri() {
         '/api/recategorize',
         { method: 'POST', json: { preserveManual: true } },
       ),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['tri-groups'] });
-      qc.invalidateQueries({ queryKey: ['transactions'] });
-    },
+    onSettled: () => { void invalidateTransactionDerived(qc); },
   });
 
   const assignSingle = (label: string) => {
