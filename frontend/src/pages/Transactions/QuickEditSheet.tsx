@@ -85,7 +85,7 @@ export function QuickEditSheet({
       <button
         type="button"
         aria-label={t('close', { ns: 'common' })}
-        className="absolute inset-0 bg-ink-950/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-ink-950/75 backdrop-blur-xs"
         onClick={onClose}
       />
       <div className="relative w-full max-h-[88vh] rounded-t-3xl bg-ink-900 border-t border-ink-800 shadow-card flex flex-col animate-[slideup_0.22s_cubic-bezier(0.2,0.8,0.2,1)]">
@@ -121,7 +121,7 @@ export function QuickEditSheet({
             <textarea
               id="sheet-notes"
               rows={2}
-              className="w-full bg-transparent border-0 border-b border-ink-800 focus:border-sage-300/60 focus:outline-none text-[15px] text-ink-100 placeholder:text-ink-600 placeholder:display-italic px-0 py-1.5 resize-none transition-colors"
+              className="w-full bg-transparent border-0 border-b border-ink-800 focus:border-sage-300/60 focus:outline-hidden text-[15px] text-ink-100 placeholder:text-ink-600 placeholder:display-italic px-0 py-1.5 resize-none transition-colors"
               placeholder={t('sheetNotesPlaceholder', { defaultValue: 'note…' })}
               value={notesDraft}
               onChange={(e) => setNotesDraft(e.target.value)}

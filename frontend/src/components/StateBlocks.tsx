@@ -177,7 +177,7 @@ export function ChartSkeleton({ height = 'min-h-40' }: { height?: string } = {})
         {CHART_SKELETON_HEIGHTS.map((h, i) => (
           <div
             key={i}
-            className="flex-1 rounded-sm bg-ink-800/70"
+            className="flex-1 rounded-xs bg-ink-800/70"
             style={{ height: `${h}%` }}
           />
         ))}
@@ -200,9 +200,9 @@ export function StatGridSkeleton({ n = 3 }: { n?: number } = {}): JSX.Element {
     >
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="surface p-5 flex flex-col gap-2">
-          <div className="h-2.5 w-24 rounded bg-ink-800/80" />
-          <div className="h-7 w-32 rounded bg-ink-800/80 mt-1" />
-          <div className="h-2 w-40 rounded bg-ink-800/60 mt-2" />
+          <div className="h-2.5 w-24 rounded-sm bg-ink-800/80" />
+          <div className="h-7 w-32 rounded-sm bg-ink-800/80 mt-1" />
+          <div className="h-2 w-40 rounded-sm bg-ink-800/60 mt-2" />
         </div>
       ))}
     </div>
@@ -225,8 +225,8 @@ export function ListSkeleton({ rows = 4 }: { rows?: number } = {}): JSX.Element 
         <div key={i} className="flex items-start gap-3 px-4 py-3">
           <div className="h-5 w-5 rounded-full bg-ink-800/80 shrink-0" />
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className={`h-3 rounded bg-ink-800/80 ${LIST_SKELETON_WIDTHS[i % LIST_SKELETON_WIDTHS.length]}`} />
-            <div className="h-2.5 w-2/5 rounded bg-ink-800/60" />
+            <div className={`h-3 rounded-sm bg-ink-800/80 ${LIST_SKELETON_WIDTHS[i % LIST_SKELETON_WIDTHS.length]}`} />
+            <div className="h-2.5 w-2/5 rounded-sm bg-ink-800/60" />
           </div>
         </div>
       ))}

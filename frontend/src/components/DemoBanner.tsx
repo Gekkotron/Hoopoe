@@ -37,7 +37,7 @@ export function DemoBanner() {
         {flash && <span className="text-sage-200">{t('demoBanner.resetDone')}</span>}
         <button
           onClick={onReset}
-          className="rounded border border-sage-700/70 bg-sage-900/40 hover:bg-sage-800/60 px-2 py-0.5 text-sage-50 transition-colors"
+          className="rounded-sm border border-sage-700/70 bg-sage-900/40 hover:bg-sage-800/60 px-2 py-0.5 text-sage-50 transition-colors"
         >
           {t('demoBanner.reset')}
         </button>

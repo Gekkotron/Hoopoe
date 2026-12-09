@@ -185,7 +185,7 @@ export function PdfTemplatesPanel(): JSX.Element {
                       <input
                         autoFocus
                         aria-label={t('templates.renameInputLabel')}
-                        className="w-full rounded-md border border-ink-700 bg-ink-900/60 px-2 py-1 text-sm text-ink-100 focus:border-sage-600 focus:outline-none disabled:opacity-40"
+                        className="w-full rounded-md border border-ink-700 bg-ink-900/60 px-2 py-1 text-sm text-ink-100 focus:border-sage-600 focus:outline-hidden disabled:opacity-40"
                         value={editing.draft}
                         disabled={renameMut.isPending}
                         onChange={(e) => setEditing({ id: tpl.id, draft: e.target.value })}

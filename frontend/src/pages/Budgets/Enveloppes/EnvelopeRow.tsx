@@ -51,9 +51,9 @@ export function EnvelopeRow(props: {
       </div>
       {progress && (
         <div className="flex items-center gap-2 text-xs text-ink-400">
-          <div className="flex-1 h-1.5 bg-ink-800 rounded">
+          <div className="flex-1 h-1.5 bg-ink-800 rounded-sm">
             <div
-              className="h-full bg-sage-500 rounded"
+              className="h-full bg-sage-500 rounded-sm"
               style={{ width: `${(progress.pct * 100).toFixed(0)}%` }}
             />
           </div>

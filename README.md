@@ -240,7 +240,7 @@ libraries and why each one).
 
 - **Backend:** Node 20 + Fastify 5 + TypeScript + Drizzle ORM
 - **Database:** PostgreSQL 16 (`pg_trgm`, `unaccent`, `pgcrypto`)
-- **Frontend:** React 18 + Vite + Tailwind 3 + TanStack Query
+- **Frontend:** React 19 + Vite + Tailwind 4 + TanStack Query
 - **Packaging (family-server path):** single `docker-compose.yml`
   (postgres + backend + frontend).
 - **Packaging (desktop path):** Tauri 2 shell + directory-based sidecar

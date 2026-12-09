@@ -24,7 +24,7 @@ export function LanguageSwitcher() {
             // to this session.
           }
         }}
-        className="bg-transparent focus:outline-none"
+        className="bg-transparent focus:outline-hidden"
         aria-label="Language"
       >
         {LANGS.map((l) => (

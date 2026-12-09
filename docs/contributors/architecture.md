@@ -108,7 +108,7 @@ is the same.
 - **TanStack Query** — server state on the frontend. Every API call
   is a `useQuery` or `useMutation`; caching and background refetch
   are handled by the library.
-- **Tailwind 3** — utility CSS. No component library; the design
+- **Tailwind 4** — utility CSS, compiled by `@tailwindcss/vite`. No component library; the design
   system lives in `frontend/src/components/`.
 - **PostgreSQL extensions:**
   - `pg_trgm` — trigram indexes for full-text search.
