@@ -34,6 +34,8 @@ export interface DuplicatesResponse {
 // year of history covers the practical case while capping the SQL
 // self-join at O(recent) rather than O(entire history).
 const DEFAULT_WINDOW_MONTHS = 12;
+// Matches the `ids` cap of the bulk transaction endpoints (schemas.ts, bulk.ts).
+const MARK_NOT_DUPLICATE_MAX_IDS = 500;
 const DEFAULT_GROUP_LIMIT = 100;
 const MAX_GROUP_LIMIT = 500;
 
@@ -198,6 +200,13 @@ export function registerDuplicateRoutes(app: FastifyInstance): void {
     const body = req.body as { ids?: unknown };
     if (!body || !Array.isArray(body.ids) || body.ids.length === 0) {
       return reply.code(400).send({ error: 'ids must be a non-empty array of integers' });
+    }
+    // Same ceiling as the bulk endpoints: one request can't make Postgres
+    // plan an IN list of unbounded length.
+    if (body.ids.length > MARK_NOT_DUPLICATE_MAX_IDS) {
+      return reply
+        .code(400)
+        .send({ error: `at most ${MARK_NOT_DUPLICATE_MAX_IDS} ids per request` });
     }
     const ids: number[] = [];
     for (const v of body.ids) {

@@ -195,7 +195,12 @@ Practical conventions:
   skips applied files, so this is belt-and-braces.
 - Keep `backend/src/db/schema.ts` in sync in the same commit. The
   Drizzle types are the API layer's source of truth; drift between
-  the two shows up as runtime errors.
+  the two shows up as runtime errors. `backend/tests/db-schema-drift.test.ts`
+  (DB-gated) fails when a table, a column's NOT NULL, an index or a
+  UNIQUE constraint differs between `schema.ts` and the migrated
+  database, and names the difference. Declare an index or constraint
+  under the exact name the migration gives it (Postgres names an inline
+  `UNIQUE (a, b)` `<table>_a_b_key`).
 - Prefer plain SQL over Drizzle Kit generation. Every migration in
   this tree is hand-written.
 
