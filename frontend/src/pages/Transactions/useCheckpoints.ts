@@ -39,19 +39,23 @@ export function useCheckpoints({
     [checkpointsQ.data],
   );
 
+  // Depend on the stable `.mutate` functions, not the useMutation results,
+  // which are new objects every render.
+  const createCheckpoint = createCheckpointM.mutate;
+  const removeCheckpoint = removeCheckpointM.mutate;
   const onToggleCheckpoint = useCallback(
     (tx: Transaction, checked: boolean) => {
       if (accountId == null || tx.runningBalance == null) return;
       setPendingCheckpointDate(tx.date);
       if (checked) {
-        createCheckpointM.mutate({ accountId, date: tx.date, amount: tx.runningBalance });
+        createCheckpoint({ accountId, date: tx.date, amount: tx.runningBalance });
       } else {
         const cp = checkpointByDate.get(tx.date);
-        if (cp) removeCheckpointM.mutate({ accountId, cpId: cp.id });
+        if (cp) removeCheckpoint({ accountId, cpId: cp.id });
         else setPendingCheckpointDate(null);
       }
     },
-    [accountId, checkpointByDate, createCheckpointM, removeCheckpointM, setPendingCheckpointDate],
+    [accountId, checkpointByDate, createCheckpoint, removeCheckpoint, setPendingCheckpointDate],
   );
 
   return { checkpointByDate, onToggleCheckpoint };

@@ -55,6 +55,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   and `0.1.0`), so the desktop app and the MCP server report the version
   you installed. A test fails CI when they drift from
   `tauri.conf.json`.
+- **Smoother transaction search.** The search box now waits until you
+  pause typing before it filters, so a word sends one request instead of
+  one per letter. While the next result loads, the list keeps showing the
+  current rows instead of going blank, and typing no longer redraws every
+  row on screen.
 
 ### Fixed
 - **Docs that said the wrong thing.** SECURITY.md lists every outbound
@@ -77,6 +82,27 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   contributions saved at the same moment could both announce that the goal
   was reached, or neither could. Contributions to one goal are now recorded
   one after the other, so exactly one of them reports it.
+- **Monthly, quarterly and yearly recurring series fall due on the right
+  day.** Due dates stepped a fixed 30, 90 or 365 days, so they drifted: a
+  series last seen on January 31 came due on March 2. They now step by
+  calendar months, clamped to the month's end (January 31, then February 28,
+  then March 31). The Upcoming tab's "late" count uses the same dates.
+- **A dismissed recurring series stays dismissed when the bank respells the
+  merchant.** A series is keyed by its most frequent label, so a new
+  spelling brought it back as a fresh suggestion (and a confirmed one came
+  back twice). The new pattern now keeps the old series when they share
+  transactions.
+- **Budget suggestions average over the whole window.** The "unbudgeted
+  categories" suggestion averaged only the months with spending, so a
+  category hit once for 90 over three months showed 90 instead of 30. It
+  now divides by every month (or year) of the window, leaving out those
+  before your first transaction.
+- **The budget report refuses years before 1000.** `year=0050` (or
+  `month=0050-06`) used to report 1950; it now answers 400.
+- **Recurring detection stays fast when one word is in every label.** With
+  a shared prefix such as "PAYPAL" on every transaction it compared each
+  one with every series: about 20 seconds for 20,000 transactions, now
+  under a tenth of a second. The series it finds are unchanged.
 - **The transaction form asks before discarding what you typed.** A click
   outside the form or Escape closed it and lost the input. With unsaved
   changes it now asks first; Cancel still closes straight away.
@@ -116,6 +142,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `POST /api/reconcile` and `POST /api/mcp/rpc` still had the server's 1 MiB
   default body limit. Both routes now size their limit from the 10 MB PDF
   cap, so a larger PDF gets the "PDF exceeds 10MB limit" error.
+- **A release tag can no longer ship a red tree.** The release workflow now
+  runs the full CI suites (backend with Postgres, frontend, both e2e) on the
+  tagged commit, and no Docker image or GitHub release is published unless
+  they pass.
 - **A stuck bank or a failing user no longer stops the scheduled bank sync.**
   Every Enable Banking request now gives up after 30 seconds (reported as an
   upstream 504) instead of waiting forever and blocking all later scheduled

@@ -3,17 +3,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Integrity guarantees of the tag-triggered release: every release carries a
-// SHA256SUMS file for its installers, and every installer and GHCR image has
-// a signed build provenance attestation (`gh attestation verify`). The
+// Integrity guarantees of the tag-triggered release: nothing is published
+// before the CI test suites pass on the tagged commit, every release carries
+// a SHA256SUMS file for its installers, and every installer and GHCR image
+// has a signed build provenance attestation (`gh attestation verify`). The
 // workflow only runs on a tag, so these checks are what keep a refactor from
 // silently dropping either one. Same line-based reading as
 // workflow-permissions.test.ts: release.yml keeps a fixed 2-space layout.
 
-const releaseYml = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows', 'release.yml'),
-  'utf8',
-);
+const workflowsDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows');
+const releaseYml = readFileSync(join(workflowsDir, 'release.yml'), 'utf8');
+const ciYml = readFileSync(join(workflowsDir, 'ci.yml'), 'utf8');
 
 /** The text of one job, from its `  name:` line up to the next job. */
 function jobBlock(name: string): string {
@@ -31,9 +31,45 @@ function steps(job: string): string[] {
   return job.split(/\n(?= {6}- )/).slice(1);
 }
 
+/** The job ids listed in a job's `needs:` (inline list or single id). */
+function needs(job: string): string[] {
+  const m = /^ {4}needs:\s*(.+?)\s*$/m.exec(job);
+  if (!m) return [];
+  return m[1].replace(/^\[|\]$/g, '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/** Every job reachable through `needs:`, transitively. */
+function allNeeds(name: string, seen = new Set<string>()): Set<string> {
+  for (const dep of needs(jobBlock(name))) {
+    if (!seen.has(dep)) {
+      seen.add(dep);
+      allNeeds(dep, seen);
+    }
+  }
+  return seen;
+}
+
 const ATTEST = /uses:\s*actions\/attest-build-provenance@/;
 
 describe('release.yml integrity', () => {
+  // A tag must never ship a red tree: the release runs the same suites as
+  // CI (backend with Postgres, frontend, both e2e) by calling ci.yml, and
+  // every job that publishes something waits for them.
+  describe('test gate', () => {
+    it('runs the CI workflow as a job', () => {
+      expect(jobBlock('tests')).toMatch(/^ {4}uses:\s*\.\/\.github\/workflows\/ci\.yml\s*$/m);
+    });
+
+    it('lets ci.yml be called from another workflow', () => {
+      const on = /^on:\n([\s\S]*?)\n(?=\S)/m.exec(ciYml)?.[1] ?? '';
+      expect(on).toMatch(/^ {2}workflow_call:/m);
+    });
+
+    it.each(['docker-images', 'release'])('%s waits for the test suites', (name) => {
+      expect([...allNeeds(name)]).toContain('tests');
+    });
+  });
+
   describe('release job', () => {
     const job = jobBlock('release');
     const jobSteps = steps(job);

@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml calls this whole workflow on a tag, so a release runs the
+  # exact suites a PR does before anything is published.
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
 
 # Every job here only reads the repo; the Codecov upload uses its own
 # CODECOV_TOKEN, and caches/artifacts use the runner's internal token.

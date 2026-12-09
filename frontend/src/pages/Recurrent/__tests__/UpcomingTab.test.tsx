@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -163,10 +163,10 @@ describe('UpcomingTab', () => {
         series({
           id: 1,
           label: 'Loyer',
-          cadenceDays: 30,
-          // Expected 10 days ago → daysLate = 10, tolerance = 0.2 * 30 = 6.
-          // 10 > 6 → falls in the late bucket.
-          lastSeenAt: isoDaysFromToday(-40),
+          cadenceDays: 7,
+          // Expected 10 days ago → daysLate = 10, tolerance = 0.2 * 7 = 1.4.
+          // 10 > 1.4 → falls in the late bucket.
+          lastSeenAt: isoDaysFromToday(-17),
           nextDueAt: todayIsoUtc(),
         }),
       ],
@@ -176,6 +176,22 @@ describe('UpcomingTab', () => {
     expect(await screen.findByText('En retard')).toBeInTheDocument();
     expect(screen.getByText('Loyer')).toBeInTheDocument();
     expect(screen.getByText(/Retard : 10 jours/)).toBeInTheDocument();
+  });
+
+  describe('with a pinned clock', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-03-10T12:00:00Z')); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('measures a monthly series against the same day next month', async () => {
+      // Last seen Jan 31 → expected Feb 28 (not Mar 2): 10 days late on Mar 10.
+      mockApi({
+        recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 30, lastSeenAt: '2026-01-31', nextDueAt: '2026-03-31' })],
+        categories: [],
+      });
+      render(wrap(<UpcomingTab />));
+      expect(await screen.findByText('En retard')).toBeInTheDocument();
+      expect(screen.getByText(/Retard : 10 jours/)).toBeInTheDocument();
+    });
   });
 
   it('shows the "Confirmé" pill for confirmed series and "Détecté" for detected', async () => {
@@ -278,7 +294,7 @@ describe('UpcomingTab in English', () => {
 
   it('shows the late bucket in English', async () => {
     mockApi({
-      recurring: [series({ id: 1, label: 'Loyer', lastSeenAt: isoDaysFromToday(-40), nextDueAt: todayIsoUtc() })],
+      recurring: [series({ id: 1, label: 'Loyer', cadenceDays: 7, lastSeenAt: isoDaysFromToday(-17), nextDueAt: todayIsoUtc() })],
       categories: [],
     });
     render(wrap(<UpcomingTab />));

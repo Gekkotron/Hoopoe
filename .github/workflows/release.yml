@@ -4,8 +4,10 @@ name: Release
 # three desktop installers (.dmg / .deb / .exe) as attached assets with a
 # SHA256SUMS file, and release notes extracted from CHANGELOG.md. Every
 # installer and image also gets a signed build provenance attestation
-# (`gh attestation verify`). backend/tests/release-workflow.test.ts guards
-# both, since this workflow only runs on a tag.
+# (`gh attestation verify`). Nothing is published until the CI suites
+# (ci.yml, called as the `tests` job) pass on the tagged commit.
+# backend/tests/release-workflow.test.ts guards all three, since this
+# workflow only runs on a tag.
 #
 # Trigger with:
 #   git tag v1.2.3 && git push origin v1.2.3
@@ -40,6 +42,15 @@ permissions:
   contents: read
 
 jobs:
+  # The whole CI workflow (backend + Postgres, frontend, both e2e suites) on
+  # the tagged commit. A tag can point at a commit CI never saw, so the
+  # release reruns it instead of trusting an earlier run.
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
   verify-build:
     name: Verify build
     runs-on: ubuntu-latest
@@ -74,7 +85,8 @@ jobs:
   docker-images:
     name: Docker image — ${{ matrix.image }}
     runs-on: ubuntu-latest
-    needs: verify-build
+    # Pushes to GHCR, so it waits for the test suites.
+    needs: [verify-build, tests]
     permissions:
       contents: read
       # Lets this job push to ghcr.io with the workflow's GITHUB_TOKEN — no
@@ -398,8 +410,9 @@ jobs:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
     # Gated on every deliverable: the release page must never advertise
-    # images that failed to push or installers that failed their smoke.
-    needs: [verify-build, docker-images, desktop]
+    # images that failed to push, installers that failed their smoke, or a
+    # commit whose test suites are red.
+    needs: [verify-build, tests, docker-images, desktop]
     permissions:
       # Creates the GitHub Release and uploads the installers to it.
       contents: write
