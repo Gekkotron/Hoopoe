@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { docsUrlFor } from './docsUrl';
-import { useShortcuts } from '../ShortcutsCheatsheet';
+import { useShortcuts } from '../useShortcuts';
 import { DonateMenu } from './DonateMenu';
 
 function KeyboardIcon() {

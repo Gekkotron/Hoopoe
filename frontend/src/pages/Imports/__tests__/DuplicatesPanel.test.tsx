@@ -17,6 +17,7 @@ vi.mock('../../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import type { ApiInit } from '../../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderPanel() {
@@ -110,8 +111,8 @@ describe('DuplicatesPanel', () => {
   });
 
   it('bulk-delete fires POST /api/transactions/delete-bulk with the selected ids', async () => {
-    const postCalls: Array<{ path: string; init: any }> = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const postCalls: Array<{ path: string; init: ApiInit | undefined }> = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/settings') return {
         settings: {
           dashboardRange: '3m', dashboardChartScope: 'all',
@@ -146,13 +147,13 @@ describe('DuplicatesPanel', () => {
     await user.click(screen.getByRole('button', { name: /^supprimer$/i }));
 
     await waitFor(() => expect(postCalls).toHaveLength(1));
-    expect(postCalls[0].init.method).toBe('POST');
-    expect(postCalls[0].init.json).toEqual({ ids: [100] });
+    expect(postCalls[0]?.init?.method).toBe('POST');
+    expect(postCalls[0]?.init?.json).toEqual({ ids: [100] });
   });
 
   it('mark-not-duplicate fires POST /api/transactions/mark-not-duplicate with { ids }', async () => {
-    const postCalls: Array<{ path: string; init: any }> = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const postCalls: Array<{ path: string; init: ApiInit | undefined }> = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/settings') return {
         settings: {
           dashboardRange: '3m', dashboardChartScope: 'all',
@@ -183,9 +184,9 @@ describe('DuplicatesPanel', () => {
     await screen.findByText('X');
     await user.click(screen.getByRole('button', { name: /pas un doublon/i }));
     await waitFor(() => expect(postCalls).toHaveLength(1));
-    expect(postCalls[0].init.method).toBe('POST');
-    expect(Object.keys(postCalls[0].init.json)).toEqual(['ids']);
-    expect(postCalls[0].init.json).toEqual({ ids: [100] });
+    expect(postCalls[0]?.init?.method).toBe('POST');
+    expect(Object.keys(postCalls[0]?.init?.json ?? {})).toEqual(['ids']);
+    expect(postCalls[0]?.init?.json).toEqual({ ids: [100] });
   });
 
   it('clicking the refresh button re-fetches /api/transactions/duplicates', async () => {

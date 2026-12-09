@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { pinLocale } from '../../test/i18n';
 import { TipsProvider } from '../../contexts/TipsContext';
-import { TourProvider, useTour } from '../../contexts/TourContext';
+import { TourProvider } from '../../contexts/TourContext';
+import { useTour } from '../../contexts/useTour';
 import { TourReplayIcon } from '../TourReplayIcon';
 
 pinLocale('tips');

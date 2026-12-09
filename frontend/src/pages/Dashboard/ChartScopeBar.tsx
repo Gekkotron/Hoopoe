@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Account } from '../../api/types';
 import { AccountSelect } from './AccountSelect';
-import type { ChartRange } from '../../components/RangePicker';
+import type { ChartRange } from '../../components/rangeUtils';
 import { PeriodPicker } from '../../components/PeriodPicker';
 import type { JSX } from 'react';
 

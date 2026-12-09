@@ -20,17 +20,19 @@ vi.mock('../../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import { jsonBody, type ApiInit } from '../../../test/apiInit';
+import type { DndContextProps } from '@dnd-kit/core';
 const apiMock = vi.mocked(api);
 
 // jsdom can't drive real pointer drags, so we mock DndContext to capture its
 // onDragEnd prop and invoke it directly to simulate a drag.
-let capturedOnDragEnd: ((e: any) => void) | null = null;
+let capturedOnDragEnd: ((e: unknown) => void) | null = null;
 vi.mock('@dnd-kit/core', async () => {
   const actual = await vi.importActual<typeof import('@dnd-kit/core')>('@dnd-kit/core');
   return {
     ...actual,
-    DndContext: (props: any) => {
-      capturedOnDragEnd = props.onDragEnd;
+    DndContext: (props: DndContextProps) => {
+      capturedOnDragEnd = props.onDragEnd as unknown as (e: unknown) => void;
       return <actual.DndContext {...props} />;
     },
   };
@@ -54,7 +56,7 @@ function withProviders({ children }: { children: ReactNode }) {
   );
 }
 
-const cat = (id: number, name: string, kind: 'expense' | 'income' | 'neutral' = 'expense', overrides: any = {}) =>
+const cat = (id: number, name: string, kind: 'expense' | 'income' | 'neutral' = 'expense', overrides: Record<string, unknown> = {}) =>
   ({ id, name, kind, color: null, parentId: null, isDefault: false, ...overrides });
 
 // Nested pair used by the grouped-rows tests: Courses (root) + Alimentation (child).
@@ -116,13 +118,13 @@ describe('Categories page', () => {
   });
 
   it('POSTs a new category when the create form is submitted', async () => {
-    const posted: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) return { categories: [] };
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories' && init?.method === 'POST') {
-        posted.push(init.json);
-        return { category: { ...init.json, id: 99 } };
+        posted.push(jsonBody(init));
+        return { category: { ...jsonBody(init), id: 99 } };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
     });
@@ -141,15 +143,15 @@ describe('Categories page', () => {
   });
 
   it('PUTs a rename when a category name is edited and blurred', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) {
         return { categories: [cat(1, 'Old')] };
       }
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/1' && init?.method === 'PUT') {
-        puts.push(init.json);
-        return { category: { ...cat(1, 'Old'), ...init.json } };
+        puts.push(jsonBody(init));
+        return { category: { ...cat(1, 'Old'), ...jsonBody(init) } };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
     });
@@ -166,7 +168,7 @@ describe('Categories page', () => {
 
   it('opens the confirm dialog on delete and DELETEs on confirm', async () => {
     let deleted = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) {
         return { categories: deleted ? [] : [cat(7, 'Deletable')] };
       }
@@ -302,8 +304,8 @@ describe('Categories page', () => {
   });
 
   it('drop of a childless root onto another root fires PUT with the new parentId', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) {
         return {
           categories: [
@@ -314,7 +316,7 @@ describe('Categories page', () => {
       }
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/1' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -333,12 +335,12 @@ describe('Categories page', () => {
   // + delta.x) is < 0 counts as "outside the table" for the promote check.
 
   it('promotes a child back to root when the pointer ends up LEFT of the table', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) return { categories: nestedCats() };
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/21' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -362,12 +364,12 @@ describe('Categories page', () => {
   });
 
   it('does NOT promote when the pointer stays inside the table', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) return { categories: nestedCats() };
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/21' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -402,14 +404,14 @@ describe('Categories page', () => {
   });
 
   it('opens the color picker dialog when the color swatch is clicked, and PUTs on preset selection', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) {
         return { categories: [cat(1, 'Loisirs', 'expense')] };
       }
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/1' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -437,14 +439,14 @@ describe('Categories page', () => {
   });
 
   it('clears the color when "Aucune couleur" is clicked in the picker', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) {
         return { categories: [cat(1, 'Loisirs', 'expense', { color: '#7dd3c0' })] };
       }
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/1' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -479,12 +481,12 @@ describe('Categories page', () => {
   });
 
   it('does NOT promote a root that is left-dragged outside (it has no parent)', async () => {
-    const puts: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories' && !init) return { categories: nestedCats() };
       if (path === '/api/reports/categories') return { rows: [] };
       if (path === '/api/categories/20' && init?.method === 'PUT') {
-        puts.push(init.json);
+        puts.push(jsonBody(init));
         return { category: {} };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);

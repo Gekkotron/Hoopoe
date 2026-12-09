@@ -25,6 +25,7 @@ vi.mock('../../../api/client', async () => {
   };
 });
 import { api, apiUpload } from '../../../api/client';
+import type { ApiInit } from '../../../test/apiInit';
 const apiMock = vi.mocked(api);
 const uploadMock = vi.mocked(apiUpload);
 
@@ -59,7 +60,7 @@ const acc = (id: number, name: string) => ({
   openingBalance: '0.00', openingDate: '2025-01-01',
 });
 
-const fileImport = (id: number, overrides: Partial<any> = {}) => ({
+const fileImport = (id: number, overrides: Record<string, unknown> = {}) => ({
   id, filename: `file-${id}.csv`, accountId: 1, format: 'csv',
   importedAt: '2026-06-15T00:00:00Z', totalLines: 10, insertedCount: 8,
   dedupSkipped: 2, statedBalance: null, statedBalanceDate: null,
@@ -215,7 +216,7 @@ describe('Imports page (characterization)', () => {
 
   it('deletes a file-import after confirmation', async () => {
     let deleted = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'Compte')] };
       if (path === '/api/imports') return { imports: deleted ? [] : [fileImport(7)] };
       if (path === '/api/imports/7' && init?.method === 'DELETE') {

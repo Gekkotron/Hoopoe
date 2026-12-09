@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { ToastProvider, useToast } from '../../../components/Toast';
+import { ToastProvider } from '../../../components/Toast';
+import { useToast } from '../../../components/useToast';
 import { showToast } from '../channels/toast.js';
 import { renderBody, renderTitle } from '../render-client.js';
 import type { Notification } from '../../../../../shared/api-contracts.js';

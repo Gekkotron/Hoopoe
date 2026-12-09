@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next';
 import type { Account } from '../../api/types';
 import { getInvestmentsTimeseries } from '../../api/investments';
 import { formatAmount } from '../../lib/format';
-import { formatGainPct, lockedAmount, numberLocale } from '../Accounts/valuation-lib';
+import { formatGainPct, numberLocale } from '../Accounts/valuation-lib';
 import { todayLocalIso } from '../../lib/dates';
-import { fromDateFor, RangePicker, type RangeKey } from '../../components/RangePicker';
+import { RangePicker } from '../../components/RangePicker';
+import { fromDateFor, type RangeKey } from '../../components/rangeUtils';
 import { SectionRule } from '../../components/SectionRule';
 import { ChartSkeleton, ErrorState } from '../../components/StateBlocks';
 import { AccountSelect } from './AccountSelect';
 import { PlacementsChart } from './placements/PlacementsChart';
-import { signedAmount } from './placements/PlacementsTooltip';
+import { signedAmount } from './placements/signedAmount';
+import { isPlacementAccount } from './isPlacementAccount';
 import type { ZoomState } from '../../components/BalanceChart/useBalanceChartInteractions';
 import { granularityFor, pickPlacementSeries, rebasePlacements, summarizePlacements, visibleWindow } from './placements/series';
 
@@ -21,13 +23,6 @@ interface Props {
   primaryCurrency?: string;
   defaultRange: RangeKey;
 }
-
-// An account belongs on the Placements chart iff it shows a "Placé" or
-// "Bloqué" line on its card: investment-type accounts (Placé) and any
-// account with locked funds (Bloqué). Plain unlocked savings — e.g. a
-// Livret A — carry neither label and are excluded.
-export const isPlacementAccount = (a: Account, today: string): boolean =>
-  a.type === 'investment' || Math.abs(lockedAmount(a, today)) >= 0.005;
 
 // Dashboard "Placements" section: Valeur vs Versé over time for investment
 // and locked accounts. Owns its account + range controls (the page-wide

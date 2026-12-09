@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
 import type { Transaction } from '../../api/types';
 import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
-import { parseMagnitudeCents, type DraftSplit } from './SplitEditor';
+import { parseMagnitudeCents, type DraftSplit } from './splitUtils';
 import type { TxPatch } from './transaction-modal-lib';
 
 export interface CreateInput {

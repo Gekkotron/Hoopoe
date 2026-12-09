@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { PdfTemplateBuilder } from '../index';
-import type { PdfImportNeedsTemplate } from '../../../api/pdf-templates';
+import type { PdfImportNeedsTemplate, PreviewResult } from '../../../api/pdf-templates';
 import { pinLocale } from '../../../test/i18n';
 
 // PdfTemplateBuilder renders French strings by default (the app's current UI
@@ -26,7 +26,7 @@ pinLocale('pdf-template', 'imports');
 // explicitly instead of racing the wizard's step-auto-advance behavior
 // against an async setTimeout paint.
 vi.mock('../ZoneCanvas', () => ({
-  ZoneCanvas: (props: any) => (
+  ZoneCanvas: (props: ComponentProps<typeof ZoneCanvasType>) => (
     <button
       type="button"
       data-testid={`paint-${props.paintLabel ?? 'zone'}`}
@@ -42,6 +42,8 @@ vi.mock('../../../api/pdf-templates', async () => {
   return { ...actual, previewZones: vi.fn() };
 });
 import { previewZones } from '../../../api/pdf-templates';
+import type { ComponentProps } from 'react';
+import type { ZoneCanvas as ZoneCanvasType } from '../ZoneCanvas';
 const previewMock = vi.mocked(previewZones);
 
 const draftId = 42;
@@ -151,7 +153,7 @@ describe('PdfTemplateBuilder — preview button', () => {
     // A deferred promise the test controls by hand, so we can trigger the
     // re-paint (and the reset effect it fires) *before* the response lands
     // — reproducing the request-race the reset useEffect alone can't catch.
-    let resolvePreview!: (v: { rows: any[]; skippedRows: any[] }) => void;
+    let resolvePreview!: (v: PreviewResult) => void;
     previewMock.mockImplementation(
       () => new Promise((resolve) => { resolvePreview = resolve; }),
     );

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatAmount, formatDate, formatMonth } from '../../../lib/format';
 import type { WindowPoint } from './series';
+import { signedAmount } from './signedAmount';
 import type { JSX } from 'react';
 
 interface Props {
@@ -14,10 +15,6 @@ interface Props {
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-
-export function signedAmount(n: number, currency: string): string {
-  return `${n > 0 ? '+' : ''}${formatAmount(n, currency)}`;
-}
 
 export function PlacementsTooltip({ point, currency, x, y, containerWidth, granularity, period }: Props): JSX.Element {
   const { t } = useTranslation('dashboard');

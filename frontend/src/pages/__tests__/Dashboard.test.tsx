@@ -35,9 +35,10 @@ vi.mock('../../components/CategoryBreakdown', () => ({
 }));
 
 import { api } from '../../api/client';
+import type { ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
-const acc = (id: number, name: string, overrides: any = {}) => ({
+const acc = (id: number, name: string, overrides: Record<string, unknown> = {}) => ({
   id, name, type: 'checking', currency: 'EUR',
   openingBalance: '0', openingDate: '2025-01-01',
   currentBalance: '100', availableBalance: '100',
@@ -161,8 +162,8 @@ describe('Dashboard', () => {
   });
 
   it('local changes to the chart selector do NOT PATCH /api/settings', async () => {
-    const patchCalls: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const patchCalls: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') { patchCalls.push({ path, init }); return { settings: {} }; }
       if (path === '/api/settings') return {
         settings: {

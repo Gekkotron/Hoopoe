@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DEMO_UNAVAILABLE_EVENT as EVENT } from './demoUnavailable';
 
 // Global "not available in demo" modal. Any code that catches an
 // ApiError with { demoStub: true } can dispatch the event below and
@@ -8,13 +9,6 @@ import { useTranslation } from 'react-i18next';
 // pages of the app that never see the demo bundle at runtime.
 //
 // Event name: 'demo:show-unavailable'. Payload: { feature?: string }.
-
-const EVENT = 'demo:show-unavailable';
-
-export function showDemoUnavailable(feature?: string): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: { feature } }));
-}
 
 export function DemoUnavailableModal() {
   const { t } = useTranslation('common');

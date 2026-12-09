@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { previewImport, commitImport, type ImportPreview } from '../../api/imports';
 import { ApiError } from '../../api/client';
 
-interface OfxCsvSuccess {
+export interface OfxCsvSuccess {
   filename: string;
   inserted: number;
   skipped: number;

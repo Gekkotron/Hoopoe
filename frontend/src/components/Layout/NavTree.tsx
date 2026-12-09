@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { navIcons } from '../NavIcons';
+import { navIcons } from '../navIconMap';
 import { navLinkClass, type NavSection } from './nav-config';
 import { useNavBadgeCounts } from '../../lib/useNavBadgeCounts';
 

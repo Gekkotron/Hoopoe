@@ -16,6 +16,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderProfile(username = 'julien') {
@@ -51,11 +52,11 @@ describe('Profile', () => {
   });
 
   it('sends a rename PATCH when the username changed and current password is provided', async () => {
-    const patches: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const patches: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/auth/me') {
-        patches.push(init.json);
-        return { user: { id: 1, username: init.json.username ?? 'julien' } };
+        patches.push(jsonBody(init));
+        return { user: { id: 1, username: jsonBody(init).username ?? 'julien' } };
       }
       throw new Error(`unexpected: ${path}`);
     });

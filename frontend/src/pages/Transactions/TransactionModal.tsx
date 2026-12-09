@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction } from '../../api/types';
 import { parseDecimal } from '../../lib/format';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { SplitEditor, type DraftSplit, parseMagnitudeCents, fromInitial } from './SplitEditor';
+import { SplitEditor } from './SplitEditor';
+import { type DraftSplit, parseMagnitudeCents, fromInitial } from './splitUtils';
 import { TransactionModalFields } from './TransactionModalFields';
 import { TransactionAttachments } from './TransactionAttachments';
 import {

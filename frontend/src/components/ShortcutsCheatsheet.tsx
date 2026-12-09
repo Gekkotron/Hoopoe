@@ -1,16 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionRule } from './SectionRule';
-
-interface ShortcutsCtx {
-  open: () => void;
-}
-
-const Ctx = createContext<ShortcutsCtx>({ open: () => {} });
-
-export function useShortcuts(): ShortcutsCtx {
-  return useContext(Ctx);
-}
+import { Ctx } from './useShortcuts';
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;

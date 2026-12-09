@@ -4,12 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import type { CategoryReportRow } from '../../api/types';
 import { useCategories } from '../../lib/useReferenceData';
-import {
-  fromDateFor,
-  toDateFor,
-  rangeSuffixLabel,
-  type ChartRange,
-} from '../../components/RangePicker';
+import { fromDateFor, toDateFor, rangeSuffixLabel, type ChartRange } from '../../components/rangeUtils';
 import { buildSankeyModel } from './sankey';
 import { Sankey } from '../../components/Sankey';
 import { SectionRule } from '../../components/SectionRule';

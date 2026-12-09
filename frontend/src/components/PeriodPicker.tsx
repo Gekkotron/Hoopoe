@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { JSX } from 'react';
 import { todayLocalIso } from '../lib/dates';
-import {
-  RangePicker, fromDateFor, isCustomRange, type ChartRange,
-} from './RangePicker';
+import { RangePicker } from './RangePicker';
+import { fromDateFor, isCustomRange, type ChartRange } from './rangeUtils';
 
 interface Props {
   value: ChartRange;

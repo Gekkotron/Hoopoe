@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PeriodPicker } from '../PeriodPicker';
-import type { ChartRange } from '../RangePicker';
+import type { ChartRange } from '../rangeUtils';
 import { pinLocale } from '../../test/i18n';
 
 pinLocale('charts');

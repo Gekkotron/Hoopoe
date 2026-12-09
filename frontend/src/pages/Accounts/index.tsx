@@ -3,7 +3,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccounts } from '../../lib/useReferenceData';
 import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
-import { useTour } from '../../contexts/TourContext';
+import { useTour } from '../../contexts/useTour';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import type { Account } from '../../api/types';

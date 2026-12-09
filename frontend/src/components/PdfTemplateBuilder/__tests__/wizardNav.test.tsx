@@ -7,7 +7,7 @@ import { pinLocale } from '../../../test/i18n';
 pinLocale('pdf-template', 'imports');
 
 vi.mock('../ZoneCanvas', () => ({
-  ZoneCanvas: (props: any) => (
+  ZoneCanvas: (props: ComponentProps<typeof ZoneCanvasType>) => (
     <button
       type="button"
       data-testid={`paint-${props.paintLabel ?? 'zone'}`}
@@ -25,6 +25,8 @@ vi.mock('../../../api/pdf-templates', async () => {
   return { ...actual, saveTemplateZones: vi.fn(), previewZones: vi.fn() };
 });
 import { saveTemplateZones } from '../../../api/pdf-templates';
+import type { ComponentProps } from 'react';
+import type { ZoneCanvas as ZoneCanvasType } from '../ZoneCanvas';
 const saveMock = vi.mocked(saveTemplateZones);
 
 const page = (i: number) => ({ pageIndex: i, pngBase64: `PNG${i}`, widthPt: 595, heightPt: 842 });
@@ -39,7 +41,7 @@ const next = () => screen.getByRole('button', { name: /suivant/i });
 const prev = () => screen.getByRole('button', { name: /précédent/i });
 const stepBtn = (re: RegExp) => screen.getByRole('button', { name: re });
 
-function renderIt(nt: PdfImportNeedsTemplate, extra: Record<string, any> = {}) {
+function renderIt(nt: PdfImportNeedsTemplate, extra: Partial<ComponentProps<typeof PdfTemplateBuilder>> = {}) {
   const onClose = vi.fn();
   render(<PdfTemplateBuilder needsTemplate={nt} onClose={onClose} onImported={vi.fn()} {...extra} />);
   return onClose;

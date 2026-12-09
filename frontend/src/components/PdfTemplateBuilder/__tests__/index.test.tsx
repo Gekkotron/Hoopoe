@@ -16,7 +16,7 @@ pinLocale('pdf-template', 'imports');
 // Same rationale as PdfTemplateBuilder.preview.test.tsx: a static vi.mock so
 // it's hoisted above the (also static) import of PdfTemplateBuilder above.
 vi.mock('../ZoneCanvas', () => ({
-  ZoneCanvas: (props: any) => (
+  ZoneCanvas: (props: ComponentProps<typeof ZoneCanvasType>) => (
     <button
       type="button"
       data-testid={`paint-${props.paintLabel ?? 'zone'}`}
@@ -32,6 +32,8 @@ vi.mock('../../../api/pdf-templates', async () => {
   return { ...actual, getOcrStatus: vi.fn(), getDraft: vi.fn() };
 });
 import { getOcrStatus, getDraft } from '../../../api/pdf-templates';
+import type { ComponentProps } from 'react';
+import type { ZoneCanvas as ZoneCanvasType } from '../ZoneCanvas';
 const getOcrStatusMock = vi.mocked(getOcrStatus);
 const getDraftMock = vi.mocked(getDraft);
 
@@ -90,7 +92,7 @@ describe('PdfTemplateBuilder — OCR wiring', () => {
       ocrTotal: 1,
     };
     getOcrStatusMock.mockResolvedValue({ status: 'ready', progress: 1, total: 1, meanConfidence: 0.9 });
-    getDraftMock.mockResolvedValue({ textItems: [], ocrStatus: 'ready' as any });
+    getDraftMock.mockResolvedValue({ textItems: [], ocrStatus: 'ready' as const });
 
     render(withProviders(
       <PdfTemplateBuilder needsTemplate={needsTemplate} onClose={vi.fn()} onImported={vi.fn()} />,

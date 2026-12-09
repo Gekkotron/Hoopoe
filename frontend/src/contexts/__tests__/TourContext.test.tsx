@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { TourProvider, useTour } from '../TourContext';
+import { TourProvider } from '../TourContext';
+import { useTour } from '../useTour';
 import { TipsProvider } from '../TipsContext';
 
 // Wire fetch mock so TipsProvider hydrates to ready=true with no dismissals.

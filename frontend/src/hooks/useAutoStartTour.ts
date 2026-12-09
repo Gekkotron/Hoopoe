@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useTips } from '../contexts/TipsContext';
-import { useTour } from '../contexts/TourContext';
+import { useTips } from '../contexts/useTips';
+import { useTour } from '../contexts/useTour';
 import { tipIdFor, type PageId } from '../tips/tours';
 
 export interface UseAutoStartTourOptions {

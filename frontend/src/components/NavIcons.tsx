@@ -113,16 +113,3 @@ export function IconLoans({ className, size = 16 }: IconProps) {
     </svg>
   );
 }
-
-export const navIcons = {
-  dashboard: IconDashboard,
-  transactions: IconTransactions,
-  budgets: IconBudgets,
-  rules: IconRules,
-  accounts: IconAccounts,
-  imports: IconImports,
-  recurrent: IconRecurrent,
-  goals: IconGoals,
-  loans: IconLoans,
-} as const;
-export type NavIconName = keyof typeof navIcons;

@@ -1,6 +1,7 @@
 import { useMemo, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RangePicker, type RangeKey } from '../../components/RangePicker';
+import { RangePicker } from '../../components/RangePicker';
+import { type RangeKey } from '../../components/rangeUtils';
 import { SectionRule } from '../../components/SectionRule';
 import { NumberField, SelectField, SavedChip, type SelectOption } from '../Settings-fields';
 import { useSettingsFlash } from './useSettingsFlash';

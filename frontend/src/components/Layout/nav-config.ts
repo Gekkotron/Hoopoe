@@ -1,4 +1,4 @@
-import type { NavIconName } from '../NavIcons';
+import type { NavIconName } from '../navIconMap';
 
 export type NavChild = { to: string; labelKey: string; end?: boolean };
 export type NavItem = {

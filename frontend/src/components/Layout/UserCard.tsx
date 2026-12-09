@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { User } from '../../api/types';
-import { useLock } from '../../contexts/LockContext';
+import { useLock } from '../../contexts/useLock';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 
 function EyeClosedIcon() {

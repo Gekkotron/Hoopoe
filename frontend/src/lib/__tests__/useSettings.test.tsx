@@ -9,6 +9,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import type { ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function wrap() {
@@ -34,7 +35,7 @@ describe('useSettings', () => {
 
   it('applies optimistic update immediately', async () => {
     let resolvePatch: (v: unknown) => void = () => {};
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') return new Promise((res) => { resolvePatch = res; });
       return Promise.resolve({ settings: DEFAULTS });
     });
@@ -48,7 +49,7 @@ describe('useSettings', () => {
 
   it('rolls back on mutation error', async () => {
     let rejectPatch: (e: unknown) => void = () => {};
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') return new Promise((_res, rej) => { rejectPatch = rej; });
       return Promise.resolve({ settings: DEFAULTS });
     });
@@ -65,7 +66,7 @@ describe('useSettings', () => {
     // sibling notification fields (channels/privacy/other triggers) via a
     // shallow spread, then NotificationsTriggersCard threw on
     // `triggers.accountLow.enabled` — no ErrorBoundary → black screen.
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       // Never resolves: we want to observe the optimistic state, not the
       // eventual refetch's server-merged state.
       if (init?.method === 'PATCH') return new Promise(() => {});
@@ -100,7 +101,7 @@ describe('useSettings', () => {
         },
       },
     };
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') return new Promise(() => {});
       return Promise.resolve({ settings: withDiscord });
     });
@@ -117,14 +118,14 @@ describe('useSettings', () => {
   });
 
   it('invalidates on settle so a fresh GET is refetched', async () => {
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') return Promise.resolve({ settings: { ...DEFAULTS, dashboardRange: '6m' } });
       return Promise.resolve({ settings: DEFAULTS });
     });
     const { result } = renderHook(() => useSettings(), { wrapper: wrap() });
     await waitFor(() => expect(result.current.isReady).toBe(true));
     apiMock.mockClear();
-    apiMock.mockImplementation((_path: string, init?: any) => {
+    apiMock.mockImplementation((_path: string, init?: ApiInit) => {
       if (init?.method === 'PATCH') return Promise.resolve({ settings: { ...DEFAULTS, dashboardRange: '6m' } });
       return Promise.resolve({ settings: { ...DEFAULTS, dashboardRange: '6m' } });
     });
@@ -133,7 +134,7 @@ describe('useSettings', () => {
     await waitFor(() => expect(result.current.mutation.isSuccess).toBe(true));
     // On settle → invalidate → refetch → GET runs again.
     await waitFor(() => {
-      const gets = apiMock.mock.calls.filter(([, init]) => (init as any)?.method !== 'PATCH');
+      const gets = apiMock.mock.calls.filter(([, init]) => init?.method !== 'PATCH');
       expect(gets.length).toBeGreaterThanOrEqual(1);
     });
   });

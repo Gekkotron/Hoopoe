@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useTour } from '../contexts/TourContext';
+import { useTour } from '../contexts/useTour';
 import type { AnchorId } from '../tips/tours';
 
 // Ref-callback hook: target elements attach it via <div ref={useTourAnchor('foo:bar')} />

@@ -139,7 +139,6 @@ describe('App router + auth gate', () => {
     // still exercises the lazy loader per route change.
     // 1: navigate to /transactions
     apiMock.mockResolvedValue({ user: { id: 1, username: 'julien' } });
-    (await import('react-router-dom')).useNavigate;
     // Simplest: assert two additional routes render fresh under new
     // renders (each exercises a fresh lazy() resolution).
     renderApp('/transactions');

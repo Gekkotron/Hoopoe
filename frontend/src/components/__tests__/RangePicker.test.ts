@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fromDateFor, isCustomRange, toDateFor } from '../RangePicker';
+import { fromDateFor, isCustomRange, toDateFor } from '../rangeUtils';
 
 // Month-labeled ranges must cover the last N COMPLETE calendar months —
 // [1st of the month N months back, last day of the previous month] — the

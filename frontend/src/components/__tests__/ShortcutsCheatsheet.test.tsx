@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ShortcutsProvider, useShortcuts } from '../ShortcutsCheatsheet';
+import { ShortcutsProvider } from '../ShortcutsCheatsheet';
+import { useShortcuts } from '../useShortcuts';
 import { pinLocale } from '../../test/i18n';
 
 pinLocale('common');

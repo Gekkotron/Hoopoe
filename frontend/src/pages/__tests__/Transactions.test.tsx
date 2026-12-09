@@ -20,6 +20,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderTransactions() {
@@ -53,7 +54,7 @@ function mockPage(
   settingsOverride: Partial<{ transactionsDefaultAccount: unknown }> = {},
 ) {
   const queries: Record<string, unknown>[] = [];
-  apiMock.mockImplementation(async (path: string, init?: any) => {
+  apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
     if (path === '/api/accounts') return { accounts };
     if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
     if (path === '/api/settings') return {
@@ -86,7 +87,7 @@ const cat = (id: number, name: string) => ({
   color: null, parentId: null, isDefault: false,
 });
 
-const tx = (id: number, extras: Partial<any> = {}) => ({
+const tx = (id: number, extras: Record<string, unknown> = {}) => ({
   id, accountId: 1, date: '2026-06-15', amount: '-42.30',
   rawLabel: 'CB CARREFOUR', normalizedLabel: 'carrefour',
   memo: null, notes: null, fitid: null,
@@ -163,7 +164,7 @@ describe('Transactions page (characterization)', () => {
 
   it('refetches when the account filter changes', async () => {
     const queries: Record<string, unknown>[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A'), acc(2, 'B')] };
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/transactions') {
@@ -193,7 +194,7 @@ describe('Transactions page (characterization)', () => {
 
   it('applies the search filter immediately, with no debounce', async () => {
     const queries: Record<string, unknown>[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
       if (path === '/api/categories') return { categories: [] };
       if (path === '/api/transactions') {
@@ -222,7 +223,7 @@ describe('Transactions page (characterization)', () => {
 
   it('advances offset when the next-page control is clicked', async () => {
     const queries: Record<string, unknown>[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
       if (path === '/api/categories') return { categories: [] };
       if (path === '/api/transactions') {
@@ -249,16 +250,16 @@ describe('Transactions page (characterization)', () => {
   it('inline-edits a transaction category via PATCH with only the changed field', async () => {
     const original = tx(1, { categoryId: null });
     const updated = { ...original, categoryId: 10 };
-    const patchBodies: any[] = [];
+    const patchBodies: unknown[] = [];
     let edited = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path.startsWith('/api/transactions') && !path.includes('/api/transactions/')) {
         return { transactions: [edited ? updated : original], pagination: { total: 1, limit: 50, offset: 0 } };
       }
       if (path === '/api/transactions/1' && init?.method === 'PATCH') {
-        patchBodies.push(init.json);
+        patchBodies.push(jsonBody(init));
         edited = true;
         return { transaction: updated };
       }
@@ -281,16 +282,16 @@ describe('Transactions page (characterization)', () => {
   it('inline-edits notes via PATCH with only the changed field', async () => {
     const original = tx(1);
     const updated = { ...original, notes: 'new note' };
-    const patchBodies: any[] = [];
+    const patchBodies: unknown[] = [];
     let edited = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
       if (path === '/api/categories') return { categories: [] };
       if (path.startsWith('/api/transactions') && !path.includes('/api/transactions/')) {
         return { transactions: [edited ? updated : original], pagination: { total: 1, limit: 50, offset: 0 } };
       }
       if (path === '/api/transactions/1' && init?.method === 'PATCH') {
-        patchBodies.push(init.json);
+        patchBodies.push(jsonBody(init));
         edited = true;
         return { transaction: updated };
       }
@@ -313,7 +314,7 @@ describe('Transactions page (characterization)', () => {
 
   it('deletes a transaction after confirming', async () => {
     let deleted = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [acc(1, 'A')] };
       if (path === '/api/categories') return { categories: [] };
       if (path.startsWith('/api/transactions') && !path.includes('/api/transactions/')) {

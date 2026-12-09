@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../lib/useSettings';
 import { DEFAULTS } from '../../lib/settings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { useTips } from '../../contexts/TipsContext';
+import { useTips } from '../../contexts/useTips';
 import { SectionRule } from '../../components/SectionRule';
 import { SettingsSkeleton } from './_shared';
 import { ThemePicker } from './ThemePicker';

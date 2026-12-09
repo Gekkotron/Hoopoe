@@ -5,7 +5,7 @@ import type { Account } from '../../api/types';
 import { submitPdf, submitPhoto, type PdfImportNeedsTemplate, type PdfImportImported, type PdfImportResponse } from '../../api/pdf-templates';
 import { errorMessage } from '../../api/errorMessage';
 import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
-import { useImportPreview } from './useImportPreview';
+import { useImportPreview, type OfxCsvSuccess } from './useImportPreview';
 import { ImportPreviewModal } from './ImportPreviewModal';
 import { runOne, isPdfFile, isImageFile } from './run-import';
 import { collectDroppedFiles } from './drop-utils';
@@ -25,7 +25,7 @@ export function UploadForm({
     ctx?: { resolve: (success: boolean) => void },
   ) => void;
   onPdfImported: (payload: PdfImportImported) => void;
-  onOfxCsvSuccess: (result: any) => void;
+  onOfxCsvSuccess: (result: OfxCsvSuccess) => void;
   onFileSelected: () => void;
 }): JSX.Element {
   const { t } = useTranslation('imports');

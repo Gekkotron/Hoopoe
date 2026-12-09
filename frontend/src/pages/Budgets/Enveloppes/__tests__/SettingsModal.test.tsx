@@ -2,13 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SettingsModal } from '../SettingsModal';
 import { pinLocale } from '../../../../test/i18n';
+import type { EnvelopeReportRow } from '../../../../api/types';
 
 pinLocale('budgets');
 
 const row = {
   categoryId: 1, categoryName: 'Vacances', target: null,
   overspendPolicy: 'rollover_negative' as const,
-} as any;
+} as unknown as EnvelopeReportRow;
 
 describe('SettingsModal', () => {
   it('saves save_by_date target with amount and date', () => {
@@ -29,7 +30,7 @@ describe('SettingsModal', () => {
   });
 
   it('deletes target when the delete button is clicked, preserving overspend policy', () => {
-    const rowWithTarget = { ...row, target: { amount: '500.00', date: null, kind: 'monthly_recurring' } };
+    const rowWithTarget = { ...row, target: { amount: '500.00', date: null, kind: 'monthly_recurring' as const } };
     const spy = vi.fn();
     render(<SettingsModal open row={rowWithTarget} onClose={vi.fn()} onSave={spy} />);
     fireEvent.click(screen.getByRole('button', { name: /Supprimer l'objectif/i }));
