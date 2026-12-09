@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -52,7 +52,7 @@ export function Transactions() {
     bulkCategorizeError, setBulkCategorizeError,
     pendingCheckpointDate, setPendingCheckpointDate,
     checkpointError, setCheckpointError,
-    onSearchChange, onEditTx, onDeleteTx, onToggleSelect, onToggleExpanded, makeOnToggleSelectAll,
+    onSearchChange, onEditTx, onDeleteTx, onToggleSelect: toggleSelect, onToggleExpanded, makeOnToggleSelectAll,
   } = state;
   // Mobile swaps the <table> for a card list. `max-width: 767px` matches
   // "below Tailwind's md breakpoint" and returns false when
@@ -76,12 +76,27 @@ export function Transactions() {
       api<{
         transactions: Transaction[];
         pagination: { total: number; limit: number; offset: number };
-      }>('/api/transactions', { query: { ...filters, limit: PAGE, offset } }),
+      }>('/api/transactions', { query: { ...filters, limit: PAGE, offset } })
+        // Stamp the result with the filters it was fetched for (see rowsFilters).
+        .then((res) => ({ ...res, filters })),
     enabled: defaultResolved,
     // A new search, filter or page keeps the current rows on screen until
     // its result lands, instead of blanking the table to "Loading…".
     placeholderData: keepPreviousData,
   });
+  // While the next result loads, the rows on screen still belong to the
+  // previous filters/page. Two things must follow the rows, not the new
+  // filters:
+  //  - the balance column and its checkpoints (rowsFilters): otherwise
+  //    account A's running balances would be pinned to account B;
+  //  - the selection: it was just reset for the new filters, so ticking a
+  //    row that is about to leave the screen would leave a hidden id behind
+  //    for bulk delete/categorize. Selecting is refused until the rows are
+  //    current again. A ref keeps the row handlers reference-stable.
+  const rowsStale = txQ.isPlaceholderData;
+  const rowsFilters = txQ.data?.filters ?? filters;
+  const rowsStaleRef = useRef(rowsStale);
+  useLayoutEffect(() => { rowsStaleRef.current = rowsStale; });
 
   useAutoStartTour('transactions', {
     requireData: () => (txQ.data?.transactions?.length ?? 0) > 0,
@@ -118,7 +133,7 @@ export function Transactions() {
   });
 
   const { checkpointByDate, onToggleCheckpoint } = useCheckpoints({
-    accountId: filters.accountId, createCheckpointM, removeCheckpointM, setPendingCheckpointDate,
+    accountId: rowsFilters.accountId, createCheckpointM, removeCheckpointM, setPendingCheckpointDate,
   });
 
   // Row-action handlers — useCallback so React.memo'd TransactionRow can
@@ -130,7 +145,13 @@ export function Transactions() {
   const updateNotesMutate = updateNotes.mutate;
   const onUpdateCategory = useCallback((id: number, patch: { categoryId: number | null }) => updateCategoryMutate({ id, ...patch }), [updateCategoryMutate]);
   const onUpdateNotes = useCallback((id: number, patch: { notes: string | null }) => updateNotesMutate({ id, ...patch }), [updateNotesMutate]);
-  const onToggleSelectAll = useMemo(() => makeOnToggleSelectAll(visibleTxs), [makeOnToggleSelectAll, visibleTxs]);
+  const onToggleSelect = useCallback((id: number, checked: boolean) => {
+    if (!rowsStaleRef.current) toggleSelect(id, checked);
+  }, [toggleSelect]);
+  const onToggleSelectAll = useMemo(() => {
+    const toggleAll = makeOnToggleSelectAll(visibleTxs);
+    return (checked: boolean) => { if (!rowsStaleRef.current) toggleAll(checked); };
+  }, [makeOnToggleSelectAll, visibleTxs]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -192,6 +213,7 @@ export function Transactions() {
           checkpointByDate={checkpointByDate} pendingCheckpointDate={pendingCheckpointDate}
           onToggleCheckpoint={onToggleCheckpoint} isLoading={txQ.isLoading}
           filters={filters} setFilters={setFilters} setOffset={setOffset}
+          rowsFilters={rowsFilters} rowsStale={rowsStale}
           selectedIds={selectedIds}
           onToggleSelect={onToggleSelect} onToggleSelectAll={onToggleSelectAll}
           onUpdateCategory={onUpdateCategory} onUpdateNotes={onUpdateNotes}

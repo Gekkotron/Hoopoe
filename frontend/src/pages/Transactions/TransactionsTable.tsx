@@ -16,6 +16,8 @@ export function TransactionsTable({
   filters,
   setFilters,
   setOffset,
+  rowsFilters = filters,
+  rowsStale = false,
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
@@ -40,6 +42,12 @@ export function TransactionsTable({
   filters: Filters;
   setFilters: (fn: (f: Filters) => Filters) => void;
   setOffset: (n: number) => void;
+  // While the next page/filter loads, `transactions` are still the previous
+  // result (rowsStale) and were fetched for `rowsFilters`, not `filters`.
+  // The balance column and checkpoint pins describe the rows, so they follow
+  // rowsFilters; the sort headers follow the filters the user just chose.
+  rowsFilters?: Filters;
+  rowsStale?: boolean;
   selectedIds: Set<number>;
   onToggleSelect: (id: number, checked: boolean) => void;
   onToggleSelectAll: (checked: boolean) => void;
@@ -64,13 +72,13 @@ export function TransactionsTable({
   const visibleSelected = transactions.filter((tx) => selectedIds.has(tx.id)).length;
   const allSelected = transactions.length > 0 && visibleSelected === transactions.length;
   const partiallySelected = visibleSelected > 0 && !allSelected;
-  const showBalance = filters.accountId != null && filters.sort === 'date';
+  const showBalance = rowsFilters.accountId != null && rowsFilters.sort === 'date';
   // Checkpoint pins + drift indicators only when the visible days are
   // complete (see hasCompleteDays) — the SOLDE column itself stays, its
   // values are computed server-side over the full history and remain true
   // under any filter.
   const endOfDayIds =
-    showBalance && hasCompleteDays(filters) ? endOfDayRowIds(transactions) : new Set<number>();
+    showBalance && hasCompleteDays(rowsFilters) ? endOfDayRowIds(transactions) : new Set<number>();
 
   const headerCheckbox = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -80,7 +88,7 @@ export function TransactionsTable({
   return (
     <div className="surface overflow-hidden">
       <div className="table-scroll">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" aria-busy={rowsStale}>
           <thead className="text-left">
             <tr className="border-b border-ink-800/70">
               <th ref={multiSelectRef} className="px-2 py-3 text-center">
@@ -91,7 +99,7 @@ export function TransactionsTable({
                   checked={allSelected}
                   onChange={(e) => onToggleSelectAll(e.target.checked)}
                   aria-label={t('table.selectAllAriaLabel')}
-                  disabled={transactions.length === 0}
+                  disabled={transactions.length === 0 || rowsStale}
                 />
               </th>
               <Th sort="date" filters={filters} setFilters={setFilters} setOffset={setOffset}>{t('table.columns.date')}</Th>
