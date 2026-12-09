@@ -65,6 +65,27 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   contributions saved at the same moment could both announce that the goal
   was reached, or neither could. Contributions to one goal are now recorded
   one after the other, so exactly one of them reports it.
+- **Monthly, quarterly and yearly recurring series fall due on the right
+  day.** Due dates stepped a fixed 30, 90 or 365 days, so they drifted: a
+  series last seen on January 31 came due on March 2. They now step by
+  calendar months, clamped to the month's end (January 31, then February 28,
+  then March 31). The Upcoming tab's "late" count uses the same dates.
+- **A dismissed recurring series stays dismissed when the bank respells the
+  merchant.** A series is keyed by its most frequent label, so a new
+  spelling brought it back as a fresh suggestion (and a confirmed one came
+  back twice). The new pattern now keeps the old series when they share
+  transactions.
+- **Budget suggestions average over the whole window.** The "unbudgeted
+  categories" suggestion averaged only the months with spending, so a
+  category hit once for 90 over three months showed 90 instead of 30. It
+  now divides by every month (or year) of the window, leaving out those
+  before your first transaction.
+- **The budget report refuses years before 1000.** `year=0050` (or
+  `month=0050-06`) used to report 1950; it now answers 400.
+- **Recurring detection stays fast when one word is in every label.** With
+  a shared prefix such as "PAYPAL" on every transaction it compared each
+  one with every series: about 20 seconds for 20,000 transactions, now
+  under a tenth of a second. The series it finds are unchanged.
 - **The transaction form asks before discarding what you typed.** A click
   outside the form or Escape closed it and lost the input. With unsaved
   changes it now asks first; Cancel still closes straight away.

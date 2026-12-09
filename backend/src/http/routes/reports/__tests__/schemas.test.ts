@@ -25,3 +25,16 @@ describe('BudgetQuery month', () => {
     expect(BudgetQuery.safeParse({ month: m }).success).toBe(false);
   });
 });
+
+describe('BudgetQuery year range', () => {
+  // Date.UTC maps years 0..99 to 1900..1999, so year=0050 used to report 1950.
+  it.each(['0000', '0050', '0099', '0999'])('rejects year %s', (y) => {
+    expect(BudgetQuery.safeParse({ year: y }).success).toBe(false);
+    expect(BudgetQuery.safeParse({ month: `${y}-06` }).success).toBe(false);
+  });
+
+  it.each(['1000', '2026', '9999'])('accepts year %s', (y) => {
+    expect(BudgetQuery.safeParse({ year: y }).success).toBe(true);
+    expect(BudgetQuery.safeParse({ month: `${y}-06` }).success).toBe(true);
+  });
+});
