@@ -34,7 +34,7 @@ export async function transcodeHeicToJpeg(buf: Buffer, mime: string): Promise<Bu
   if (mime !== 'image/heic') return buf;
   try {
     return await sharp(buf).jpeg().toBuffer();
-  } catch (err) {
+  } catch {
     // sharp without libheif throws a cryptic "unsupported image format" here.
     // Surface it as our own typed error so the route can map it to 400 with
     // a French user-facing message.

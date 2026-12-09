@@ -15,9 +15,9 @@ describe('mergeSettings', () => {
   it('drops unknown keys in stored and keeps the known ones', () => {
     // Stored blobs parse non-strict, so a key from a removed setting (like
     // the reverted showUnrealizedGains) can't reset every other setting.
-    const out = mergeSettings({ dashboardRange: '6m', showUnrealizedGains: true, bogus: 'x' } as any, {});
+    const out = mergeSettings({ dashboardRange: '6m', showUnrealizedGains: true, bogus: 'x' } as Parameters<typeof mergeSettings>[0], {});
     expect(out).toEqual({ ...DEFAULTS, dashboardRange: '6m' });
-    expect((out as any).bogus).toBeUndefined();
+    expect(out).not.toHaveProperty('bogus');
     expect(out).not.toHaveProperty('showUnrealizedGains');
   });
 

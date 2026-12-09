@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "test:db": "bash scripts/test-db.sh",
     "test:drill": "tsx scripts/backup-drill.ts",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {

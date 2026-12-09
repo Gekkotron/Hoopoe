@@ -29,12 +29,30 @@ async function importDump(dump: unknown) {
   return res.json();
 }
 
-async function rawSettings(): Promise<Record<string, any>> {
+// The raw JSONB settings blob as stored: the fields these tests read,
+// including the encrypted *Enc secrets the public schema never exposes.
+type RawBlob = {
+  showForecast?: boolean;
+  transactionsDefaultAccount?: number;
+  notifications: {
+    privacy: { hideAmount?: boolean };
+    triggers: {
+      bigTransaction: { thresholds?: Record<string, number> };
+      accountLow: { floors?: Record<string, number> };
+    };
+    channels: {
+      discord: Record<string, unknown>;
+      callmebot: Record<string, unknown>;
+    };
+  };
+};
+
+async function rawSettings(): Promise<RawBlob> {
   const { db } = await import('../src/db/client.js');
   const { userSettings } = await import('../src/db/schema.js');
   const { eq } = await import('drizzle-orm');
   const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, uid));
-  return (row?.settings ?? {}) as Record<string, any>;
+  return (row?.settings ?? {}) as RawBlob;
 }
 
 async function accountIdByName(name: string): Promise<number> {

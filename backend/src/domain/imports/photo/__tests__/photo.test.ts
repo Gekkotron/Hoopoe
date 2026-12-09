@@ -42,7 +42,7 @@ describe('transcodeHeicToJpeg', () => {
   // it's known to be available.
   it.skipIf(!process.env.CAN_HEIC)('transcodes HEIC input to a JPEG buffer', async () => {
     const heic = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#fff' } })
-      .toFormat('heif' as any).toBuffer();
+      .toFormat('heif').toBuffer();
     const out = await transcodeHeicToJpeg(heic, 'image/heic');
     const meta = await sharp(out).metadata();
     expect(meta.format).toBe('jpeg');

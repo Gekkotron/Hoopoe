@@ -12,7 +12,7 @@ export interface HeuristicResult {
 }
 
 const ROW_Y_TOLERANCE_PT = 2;        // group items into a row when their yTop differs by ≤ this
-const DATE_RE = /^\d{1,2}[\/\-.]\d{1,2}[\/\-.](?:\d{2}|\d{4})$/;
+const DATE_RE = /^\d{1,2}[/\-.]\d{1,2}[/\-.](?:\d{2}|\d{4})$/;
 const AMOUNT_RE = /^-?\d{1,3}(?:[  ]\d{3})*,\d{2}$/;
 
 interface Row {
@@ -58,12 +58,6 @@ function clusterColumns(rows: Row[]): ColumnCluster[] {
       return inCol.map((i) => i.str).join(' ').trim();
     }),
   }));
-}
-
-function fractionMatching(values: string[], re: RegExp): number {
-  if (values.length === 0) return 0;
-  const matches = values.filter((v) => re.test(v.trim())).length;
-  return matches / values.length;
 }
 
 function inferColumnRoles(cols: ColumnCluster[]): Array<{ xStart: number; xEnd: number; role: ColumnRole }> | null {

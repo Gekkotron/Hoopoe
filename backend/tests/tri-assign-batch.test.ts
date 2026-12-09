@@ -88,7 +88,7 @@ d('POST /api/tri/assign — batched write path', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const origTx = (db as any).transaction.bind(db);
-    let counts = { insert: 0, update: 0, delete: 0, execute: 0 };
+    const counts = { insert: 0, update: 0, delete: 0, execute: 0 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any).transaction = async (cb: (tx: any) => Promise<unknown>) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

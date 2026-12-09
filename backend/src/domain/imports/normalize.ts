@@ -14,7 +14,7 @@ const PREFIX_RE =
   /^(cb|carte|paiement|paiment|achat|vir(ement)?(\s+(inst(antan[eé])?|sepa))?|prlv|prelvt|prelevement|cheque|chq|tip|retrait|dab)\s+/i;
 
 // dd, dd/mm, dd/mm/yy, dd/mm/yyyy with / . or - as separators
-const DATE_RE = /\b\d{1,2}([\/.\-]\d{1,2}([\/.\-]\d{2,4})?)?\b/g;
+const DATE_RE = /\b\d{1,2}([/.-]\d{1,2}([/.-]\d{2,4})?)?\b/g;
 
 // runs of 6+ digits — card numbers, reference IDs, etc.
 const LONG_DIGITS_RE = /\b\d{6,}\b/g;

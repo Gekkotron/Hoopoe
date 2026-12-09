@@ -133,6 +133,7 @@ l'équivalent local d'une exécution CI de la base.
 ```bash
 cd backend
 npm run typecheck
+npm run lint
 ```
 
 ```bash
@@ -141,7 +142,9 @@ npm run typecheck
 npm run lint
 ```
 
-Les deux doivent passer avant tout commit.
+Les deux doivent passer avant tout commit. Le lint tourne avec
+`--max-warnings 0` : un seul nouvel avertissement fait échouer la CI et
+le hook pre-push.
 
 ## Conventions de commit et de PR
 

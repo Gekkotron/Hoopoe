@@ -92,7 +92,6 @@ describe('snapshotStore', () => {
       const second = Buffer.from('second content');
 
       await writeSnapshot(dir, first);
-      const curPath = snapshotPath(dir);
       const bakPath = path.join(dir, 'hoopoe.db.enc.bak');
 
       expect(existsSync(bakPath)).toBe(false);

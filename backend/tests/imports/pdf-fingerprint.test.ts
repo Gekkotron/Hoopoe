@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   fingerprintHeader,
-  fingerprintFromZone,
   defaultHeaderZone,
 } from '../../src/domain/imports/pdf/fingerprint.js';
 import type { PdfPageText, PdfTextItem } from '../../src/domain/imports/pdf/text-extract.js';

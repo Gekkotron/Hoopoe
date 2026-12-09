@@ -1,11 +1,12 @@
 export function parseFrenchDate(s: string): string {
-  const m = s.trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/);
+  const m = s.trim().match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2}|\d{4})$/);
   if (!m) throw new Error(`invalid French date: ${JSON.stringify(s)}`);
-  let [, d, mo, y] = m;
+  const [, d, mo, yRaw] = m;
   const day = Number(d), month = Number(mo);
   if (month < 1 || month > 12) throw new Error(`invalid French date: ${JSON.stringify(s)}`);
   if (day < 1 || day > 31) throw new Error(`invalid French date: ${JSON.stringify(s)}`);
-  if (y!.length === 2) y = (Number(y) >= 70 ? '19' : '20') + y;
+  let y = yRaw!;
+  if (y.length === 2) y = (Number(y) >= 70 ? '19' : '20') + y;
   // Day <= 31 alone lets "31/02/2026" through; check the real month length.
   if (day > new Date(Date.UTC(Number(y), month, 0)).getUTCDate()) {
     throw new Error(`invalid French date: ${JSON.stringify(s)}`);

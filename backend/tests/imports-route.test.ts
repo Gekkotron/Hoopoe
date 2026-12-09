@@ -551,7 +551,7 @@ describe.skipIf(!RUN)('/api/imports', () => {
   });
 
   describe('POST /api/imports/pdf/templates/preview', () => {
-    async function insertDraft(zones: unknown = null, opts: { expired?: boolean; foreignUser?: boolean } = {}): Promise<number> {
+    async function insertDraft(opts: { expired?: boolean; foreignUser?: boolean } = {}): Promise<number> {
       const PDFDocument = (await import('pdfkit')).default;
       const buf: Buffer = await new Promise((resolve) => {
         const doc = new PDFDocument({ size: 'A4', margin: 0 });
@@ -640,7 +640,7 @@ describe.skipIf(!RUN)('/api/imports', () => {
     });
 
     it('returns 410 draft_expired when the draft is past its expiry', async () => {
-      const draftId = await insertDraft(null, { expired: true });
+      const draftId = await insertDraft({ expired: true });
       const res = await app.inject({
         method: 'POST', url: '/api/imports/pdf/templates/preview',
         headers: { cookie, 'content-type': 'application/json' },
@@ -651,7 +651,7 @@ describe.skipIf(!RUN)('/api/imports', () => {
     });
 
     it('returns 410 draft_expired when the draft belongs to another user', async () => {
-      const draftId = await insertDraft(null, { foreignUser: true });
+      const draftId = await insertDraft({ foreignUser: true });
       const res = await app.inject({
         method: 'POST', url: '/api/imports/pdf/templates/preview',
         headers: { cookie, 'content-type': 'application/json' },

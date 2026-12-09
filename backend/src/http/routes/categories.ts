@@ -83,7 +83,7 @@ export async function categoriesRoutes(app: FastifyInstance): Promise<void> {
     if (!current) return reply.code(404).send({ error: 'not found' });
 
     const touchesParent = Object.prototype.hasOwnProperty.call(parsed.data, 'parentId');
-    let payload = { ...parsed.data };
+    const payload = { ...parsed.data };
 
     if (touchesParent) {
       const nextParentId = parsed.data.parentId ?? null;

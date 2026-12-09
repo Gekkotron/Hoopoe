@@ -126,6 +126,7 @@ of a CI database run.
 ```bash
 cd backend
 npm run typecheck
+npm run lint
 ```
 
 ```bash
@@ -134,7 +135,8 @@ npm run typecheck
 npm run lint
 ```
 
-Both must pass before you commit.
+Both must pass before you commit. Lint runs with `--max-warnings 0`, so
+a single new warning fails CI and the pre-push hook.
 
 ## Commit and PR conventions
 

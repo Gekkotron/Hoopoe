@@ -183,7 +183,6 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     // fires soon in the upcoming window.
     const soonDate = new Date();
     soonDate.setUTCDate(soonDate.getUTCDate() - 2); // 2 days ago
-    const soonIso = soonDate.toISOString().slice(0, 10);
     const soonRows = [];
     for (let i = 3; i >= 0; i--) {
       const d = new Date(soonDate);
