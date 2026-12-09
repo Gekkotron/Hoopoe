@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 
 // Comma-separated list of positive ints, e.g. "1,3,7". Empty string is
 // rejected so callers don't smuggle an unfiltered request through the
@@ -12,19 +13,9 @@ const AccountIdsCsv = z
     message: 'each id must be a positive integer',
   });
 
-// The regex alone lets 2026-02-30 / 2026-13-45 through to Postgres, which
-// answers 500 ("date/time field value out of range").
-const RealIsoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((s) => {
-    const d = new Date(`${s}T00:00:00Z`);
-    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-  }, 'must be a real calendar date');
-
 export const RangeQuery = z.object({
-  fromDate: RealIsoDate.optional(),
-  toDate: RealIsoDate.optional(),
+  fromDate: realIsoDate.optional(),
+  toDate: realIsoDate.optional(),
   granularity: z.enum(['day', 'month']).default('day'),
   // Optional per-account filter. Applied to the categories report so the
   // Dashboard donut can follow the currently-scoped account. Not applied to

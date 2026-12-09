@@ -7,10 +7,10 @@ import {
   MergeBody,
   ReorderBody,
   decimal,
-  isoDate,
   isoCurrency,
   lockYears,
 } from '../src/http/routes/accounts/schemas.js';
+import { realIsoDate } from '../src/lib/dates.js';
 
 describe('pgError', () => {
   it('returns objects with a string `code` property', () => {
@@ -48,14 +48,14 @@ describe('decimal schema', () => {
   });
 });
 
-describe('isoDate schema', () => {
+describe('realIsoDate schema (accounts dates)', () => {
   it('accepts YYYY-MM-DD', () => {
-    expect(isoDate.safeParse('2026-07-20').success).toBe(true);
+    expect(realIsoDate.safeParse('2026-07-20').success).toBe(true);
   });
 
   it('rejects everything else', () => {
-    for (const v of ['2026-7-20', '20-07-2026', '2026/07/20', '2026-07-20T00:00:00', '', 'today']) {
-      expect(isoDate.safeParse(v).success).toBe(false);
+    for (const v of ['2026-7-20', '20-07-2026', '2026/07/20', '2026-07-20T00:00:00', '', 'today', '2026-13-45', '2026-02-30']) {
+      expect(realIsoDate.safeParse(v).success).toBe(false);
     }
   });
 });

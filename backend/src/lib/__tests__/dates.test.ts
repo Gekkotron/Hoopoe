@@ -25,3 +25,33 @@ describe('todayLocalIso', () => {
     expect(iso).toBe(expected);
   });
 });
+
+describe('realIsoDate', () => {
+  it('accepts real calendar days, leap days included', async () => {
+    const { realIsoDate } = await import('../dates.js');
+    for (const s of ['2026-01-01', '2026-12-31', '2024-02-29', '2000-02-29']) {
+      expect(realIsoDate.safeParse(s).success, s).toBe(true);
+    }
+  });
+
+  it('rejects impossible dates that the YYYY-MM-DD regex alone lets through', async () => {
+    const { realIsoDate } = await import('../dates.js');
+    for (const s of ['2026-13-45', '2026-02-30', '2026-00-10', '2026-04-31', '2025-02-29', '1900-02-29', '2026-01-00']) {
+      expect(realIsoDate.safeParse(s).success, s).toBe(false);
+    }
+  });
+
+  it('rejects anything not shaped YYYY-MM-DD', async () => {
+    const { realIsoDate } = await import('../dates.js');
+    for (const s of ['2026-1-01', '26-01-01', '2026-01-01T00:00:00Z', '', 'tomorrow']) {
+      expect(realIsoDate.safeParse(s).success, s).toBe(false);
+    }
+  });
+
+  it('isRealIsoDate is the same check as a plain predicate', async () => {
+    const { isRealIsoDate } = await import('../dates.js');
+    expect(isRealIsoDate('2026-03-15')).toBe(true);
+    expect(isRealIsoDate('2026-13-45')).toBe(false);
+    expect(isRealIsoDate('nope')).toBe(false);
+  });
+});

@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { realIsoDate } from '../../lib/dates.js';
 import { db } from '../../db/client.js';
 import { fxRates } from '../../db/schema.js';
 import { pgError, parseId } from '../../lib/http.js';
 import { userId } from '../plugins/auth.js';
 
 const CcyCode = z.string().regex(/^[A-Z]{3}$/);
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Rate = z
   .string()
   .regex(/^\d+(\.\d{1,10})?$/)
@@ -16,13 +16,13 @@ const Rate = z
 export const CreateBody = z.object({
   from: CcyCode,
   to: CcyCode,
-  effectiveFrom: IsoDate,
+  effectiveFrom: realIsoDate,
   rate: Rate,
 }).refine((v) => v.from !== v.to, { path: ['to'], message: 'from and to must differ' });
 
 export const PatchBody = z.object({
   rate: Rate.optional(),
-  effectiveFrom: IsoDate.optional(),
+  effectiveFrom: realIsoDate.optional(),
 }).refine((v) => v.rate !== undefined || v.effectiveFrom !== undefined, {
   message: 'nothing to update',
 });

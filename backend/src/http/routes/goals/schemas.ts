@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 
 const decimal = z
   .string()
@@ -14,10 +15,6 @@ const nonZeroDecimal = decimal.refine(
   'must be non-zero',
 );
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be ISO date YYYY-MM-DD');
-
 const color = z
   .string()
   .regex(/^#[0-9a-fA-F]{3,8}$/, 'must be a hex color like #RRGGBB or #RRGGBBAA');
@@ -26,7 +23,7 @@ export const CreateGoalBody = z.object({
   accountId: z.number().int().positive(),
   name: z.string().trim().min(1).max(128),
   targetAmount: positiveDecimal,
-  targetDate: isoDate.nullable().optional(),
+  targetDate: realIsoDate.nullable().optional(),
   color: color.nullable().optional(),
 });
 
@@ -34,21 +31,21 @@ export const UpdateGoalBody = z
   .object({
     name: z.string().trim().min(1).max(128),
     targetAmount: positiveDecimal,
-    targetDate: isoDate.nullable(),
+    targetDate: realIsoDate.nullable(),
     color: color.nullable(),
   })
   .partial();
 
 export const CreateEventBody = z.object({
   amount: nonZeroDecimal,
-  eventDate: isoDate,
+  eventDate: realIsoDate,
   note: z.string().max(500).nullable().optional(),
 });
 
 export const UpdateEventBody = z
   .object({
     amount: nonZeroDecimal,
-    eventDate: isoDate,
+    eventDate: realIsoDate,
     note: z.string().max(500).nullable(),
   })
   .partial();
