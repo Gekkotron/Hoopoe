@@ -66,6 +66,13 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   row on screen.
 
 ### Fixed
+- **`update.sh` no longer reports a failed boot as a successful update.**
+  It now brings the stack up with `docker compose up -d --wait` and exits
+  non-zero when the backend or frontend isn't healthy within
+  `HOOPOE_WAIT_TIMEOUT` seconds (default 300). Before the new containers
+  start migrating, it writes a timestamped `pg_dump` into `./backups/`
+  (owner-only), like `update-release.sh` does; `HOOPOE_NO_BACKUP=1` or
+  `--no-backup` skips it.
 - **Docs that said the wrong thing.** SECURITY.md lists every outbound
   call, not only OCR: bank sync (Enable Banking), CallMeBot and Discord
   notifications, and remote (WebDAV/FTP) backups, all opt-in. The desktop
