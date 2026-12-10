@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BalanceChart } from '../index';
 import { pinLocale } from '../../../test/i18n';
+import type { BalancePoint } from '../../../api/types';
 
 pinLocale('charts');
 
@@ -11,7 +12,7 @@ describe('BalanceChart gapThresholdDays', () => {
     { account_id: 1, currency: 'EUR', bucket: '2026-01-01', cumulative: '100.00' },
     { account_id: 1, currency: 'EUR', bucket: '2026-01-05', cumulative: '110.00' }, // 4-day gap
     { account_id: 1, currency: 'EUR', bucket: '2026-01-15', cumulative: '120.00' }, // 10-day gap
-  ] as any;
+  ] as unknown as BalancePoint[];
 
   it('with gapThresholdDays=3, both segments are dashed', () => {
     const { container } = render(<BalanceChart points={points} currency="EUR" gapThresholdDays={3} />);
@@ -41,7 +42,7 @@ describe('BalanceChart consolidated series', () => {
     { account_id: 1, currency: 'EUR', bucket: '2026-01-01', cumulative: '100.00' },
     { account_id: 1, currency: 'EUR', bucket: '2026-01-05', cumulative: '110.00' },
     { account_id: 1, currency: 'EUR', bucket: '2026-01-15', cumulative: '120.00' },
-  ] as any;
+  ] as unknown as BalancePoint[];
 
   const consolidated = {
     display: 'USD',

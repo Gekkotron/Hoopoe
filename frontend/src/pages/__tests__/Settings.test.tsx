@@ -23,6 +23,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderPage(page: ReactElement) {
@@ -46,13 +47,13 @@ describe('Settings — Dashboard sub-page', () => {
   });
 
   it('clicking a range in the picker sends a PATCH with the new range', async () => {
-    const calls: Array<{ path: string; init: any }> = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const calls: Array<{ path: string; init: ApiInit | undefined }> = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       calls.push({ path, init });
       if (path === '/api/accounts') return { accounts: [] };
       if (path === '/api/settings' && (!init || init.method !== 'PATCH')) return { settings: DEFAULTS };
       if (path === '/api/settings' && init?.method === 'PATCH') {
-        return { settings: { ...DEFAULTS, ...init.json } };
+        return { settings: { ...DEFAULTS, ...jsonBody(init) } };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
     });
@@ -63,17 +64,17 @@ describe('Settings — Dashboard sub-page', () => {
     await waitFor(() => {
       const patch = calls.find((c) => c.init?.method === 'PATCH');
       expect(patch).toBeTruthy();
-      expect(patch!.init.json).toEqual({ dashboardRange: '6m' });
+      expect(patch!.init?.json).toEqual({ dashboardRange: '6m' });
     });
   });
 
   it('number inputs commit on blur, not on every keystroke', async () => {
-    const patchCalls: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const patchCalls: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [] };
       if (path === '/api/settings' && init?.method === 'PATCH') {
-        patchCalls.push(init.json);
-        return { settings: { ...DEFAULTS, ...init.json } };
+        patchCalls.push(jsonBody(init));
+        return { settings: { ...DEFAULTS, ...jsonBody(init) } };
       }
       if (path === '/api/settings') return { settings: DEFAULTS };
       throw new Error(`unexpected: ${path}`);
@@ -91,7 +92,7 @@ describe('Settings — Dashboard sub-page', () => {
   });
 
   it('does not leave the "Enregistré" chip visible when the PATCH fails', async () => {
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [] };
       if (path === '/api/settings' && init?.method === 'PATCH') {
         throw new Error('boom');
@@ -112,12 +113,12 @@ describe('Settings — Dashboard sub-page', () => {
 
 describe('Settings — Transactions sub-page', () => {
   it('changing the default account sends a PATCH', async () => {
-    const patchCalls: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const patchCalls: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [{ id: 3, name: 'Courant', type: 'checking', currency: 'EUR', openingBalance: '0.00', openingDate: '2025-01-01' }] };
       if (path === '/api/settings' && init?.method === 'PATCH') {
-        patchCalls.push(init.json);
-        return { settings: { ...DEFAULTS, ...init.json } };
+        patchCalls.push(jsonBody(init));
+        return { settings: { ...DEFAULTS, ...jsonBody(init) } };
       }
       if (path === '/api/settings') return { settings: DEFAULTS };
       throw new Error(`unexpected: ${path}`);
@@ -134,11 +135,11 @@ describe('Settings — Transactions sub-page', () => {
 
 describe('Settings — General sub-page', () => {
   it('"Réinitialiser" confirms then sends a PATCH with every default', async () => {
-    const patchCalls: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const patchCalls: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts') return { accounts: [] };
       if (path === '/api/settings' && init?.method === 'PATCH') {
-        patchCalls.push(init.json);
+        patchCalls.push(jsonBody(init));
         return { settings: DEFAULTS };
       }
       if (path === '/api/settings') return { settings: { ...DEFAULTS, dashboardRange: '12m' } };

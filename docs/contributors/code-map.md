@@ -114,8 +114,8 @@ global store.
 
 - **`lib/`** — small pure helpers: `format.ts` (French currency and
   dates), `normalize.ts`, `label-similarity.ts`,
-  `persisted-state.ts`, plus a few React hooks (`useBudgets.ts`,
-  `useEnvelopes.ts`, `useSettings.ts`). No components here.
+  plus a few React hooks (`useBudgets.ts`, `useEnvelopes.ts`,
+  `useSettings.ts`). No components here.
 
 - **`i18n/`** and **`locales/`** — translation setup and JSON string
   bundles (French is the default; English is present).

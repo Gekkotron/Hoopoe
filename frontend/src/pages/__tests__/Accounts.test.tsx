@@ -23,6 +23,7 @@ vi.mock('../../api/client', async () => {
   };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderAccounts() {
@@ -54,7 +55,7 @@ function seedRoutes(map: Record<string, unknown | ((body: unknown) => unknown)>)
   apiMock.mockImplementation(async (path: string, init?: { json?: unknown; method?: string }) => {
     const key = `${init?.method ?? 'GET'} ${path}`;
     const hit = map[key] ?? map[path];
-    if (typeof hit === 'function') return (hit as (b: unknown) => unknown)(init?.json);
+    if (typeof hit === 'function') return (hit as (b: unknown) => unknown)(jsonBody(init));
     if (hit instanceof Error) throw hit;
     if (hit === undefined) throw new Error(`unexpected api call: ${key}`);
     return hit;
@@ -125,15 +126,15 @@ describe('Accounts page (characterization)', () => {
       currentBalance: '0.00', transactionCount: 0, countedTransactionCount: 0,
       displayOrder: 0 };
     const after = { ...before, name: 'New' };
-    let putBody: any = null;
+    let putBody: unknown = null;
     let edited = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts' && !init?.method) {
         return { accounts: [edited ? after : before] };
       }
       if (path === '/api/account-filename-patterns') return { patterns: [] };
       if (path === '/api/accounts/1' && init?.method === 'PUT') {
-        putBody = init.json;
+        putBody = jsonBody(init);
         edited = true;
         return { account: after };
       }
@@ -158,7 +159,7 @@ describe('Accounts page (characterization)', () => {
       currentBalance: '0.00', transactionCount: 0, countedTransactionCount: 0,
       displayOrder: 0 };
     let deleted = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts' && !init?.method) {
         return { accounts: deleted ? [] : [acc] };
       }
@@ -187,8 +188,8 @@ describe('Accounts page (characterization)', () => {
       currentBalance: '0.00', transactionCount: 0, countedTransactionCount: 0,
       displayOrder: 0 };
     let firstCreated = false;
-    const postBodies: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const postBodies: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/accounts' && !init?.method) return { accounts: [acc] };
       if (path === '/api/account-filename-patterns') return { patterns: [] };
       if (path === '/api/accounts/1/balance-checkpoints' && !init?.method) {
@@ -198,7 +199,7 @@ describe('Accounts page (characterization)', () => {
           : [] };
       }
       if (path === '/api/accounts/1/balance-checkpoints' && init?.method === 'POST') {
-        postBodies.push(init.json);
+        postBodies.push(jsonBody(init));
         if (!firstCreated) {
           firstCreated = true;
           return { checkpoint: { id: 100, accountId: 1, checkpointDate: '2025-06-01',

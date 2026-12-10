@@ -214,7 +214,6 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     // fires soon in the upcoming window.
     const soonDate = new Date();
     soonDate.setDate(soonDate.getDate() - 2); // 2 days ago
-    const soonIso = toLocalIso(soonDate);
     const soonRows = [];
     for (let i = 3; i >= 0; i--) {
       const d = new Date(soonDate);

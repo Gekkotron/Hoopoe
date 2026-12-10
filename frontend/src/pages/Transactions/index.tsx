@@ -166,7 +166,6 @@ export function Transactions() {
           filters={filters} searchInput={searchInput}
           accounts={accounts} categories={categories}
           showAdvanced={showFilters}
-          onToggleAdvanced={() => setShowFilters((s) => !s)}
           onFilterChange={(patch) => { setOffset(0); setFilters((f) => ({ ...f, ...patch })); }}
           onSearchInputChange={onSearchChange}
           searchInputRef={searchInputRef}

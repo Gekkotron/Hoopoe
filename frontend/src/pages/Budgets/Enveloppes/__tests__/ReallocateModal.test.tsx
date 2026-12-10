@@ -2,13 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ReallocateModal } from '../ReallocateModal';
 import { pinLocale } from '../../../../test/i18n';
+import type { EnvelopeReportRow } from '../../../../api/types';
 
 pinLocale('budgets');
 
 const rows = [
   { categoryId: 1, categoryName: 'A', assignment: '100.00', balance: '100.00' },
   { categoryId: 2, categoryName: 'B', assignment: '50.00', balance: '50.00' },
-] as any;
+] as unknown as EnvelopeReportRow[];
 
 describe('ReallocateModal', () => {
   it('does not confirm when source == dest', () => {

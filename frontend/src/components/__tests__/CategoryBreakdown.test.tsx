@@ -2,7 +2,7 @@ import { it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CategoryBreakdown } from '../CategoryBreakdown';
-import { fromDateFor, toDateFor, type RangeKey } from '../RangePicker';
+import { fromDateFor, toDateFor, type RangeKey } from '../rangeUtils';
 import { pinLocale } from '../../test/i18n';
 
 vi.mock('../../api/client', async () => {
@@ -17,8 +17,8 @@ pinLocale('charts');
 beforeEach(() => {
   apiMock.mockReset();
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
 });
 
@@ -53,12 +53,12 @@ it('excludes internal-transfer categories from both donut modes', async () => {
       return { categories: [
         { id: 1, name: 'Salaire', kind: 'income', color: null, parentId: null, isDefault: false, isInternalTransfer: false },
         { id: 2, name: 'Épargne interne', kind: 'income', color: null, parentId: null, isDefault: false, isInternalTransfer: true },
-      ] } as any;
+      ] };
     }
     return { rows: [
       { category_id: 1, category_name: 'Salaire', category_kind: 'income', category_is_internal_transfer: false, month: '2026-06', total: '2500', transaction_count: 1 },
       { category_id: 2, category_name: 'Épargne interne', category_kind: 'income', category_is_internal_transfer: true, month: '2026-06', total: '1000', transaction_count: 1 },
-    ] } as any;
+    ] };
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { queryByText, findByText } = render(
@@ -82,7 +82,7 @@ it('sends neither fromDate nor toDate for the "all" range', async () => {
 
 it('shows an ErrorState with retry when the report query fails', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
     throw new Error('boom');
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

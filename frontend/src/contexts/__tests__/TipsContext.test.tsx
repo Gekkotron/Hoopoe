@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { TipsProvider, useTips } from '../TipsContext';
+import { TipsProvider } from '../TipsContext';
+import { useTips } from '../useTips';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

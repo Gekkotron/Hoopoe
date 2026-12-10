@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import type { PageId } from '../../tips/tours';
 import { TipsProvider } from '../../contexts/TipsContext';
-import { TourProvider, useTour } from '../../contexts/TourContext';
+import { TourProvider } from '../../contexts/TourContext';
+import { useTour } from '../../contexts/useTour';
 import { useAutoStartTour } from '../useAutoStartTour';
 
 type Dismissed = Record<string, string>;
@@ -19,7 +21,7 @@ function stubTips(dismissed: Dismissed = {}) {
 }
 
 function Harness({ pageId, requireData, onTour }: {
-  pageId: any; requireData?: () => boolean; onTour: (activePageId: string | null) => void;
+  pageId: PageId; requireData?: () => boolean; onTour: (activePageId: string | null) => void;
 }) {
   useAutoStartTour(pageId, requireData ? { requireData } : undefined);
   const tour = useTour();

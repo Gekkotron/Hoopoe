@@ -48,7 +48,6 @@ describe('elapsedIn', () => {
 });
 
 describe('computeProjected', () => {
-  const start = UTC(2026, 7, 1);
   const end = UTC(2026, 8, 1);
 
   it('past period locks to spent', () => {

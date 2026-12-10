@@ -52,10 +52,10 @@ printf '%spre-push gate — tsc + lint + vitest (both sides).%s\n' "$C_DIM" "$C_
 printf '%sSkip in an emergency with: git push --no-verify%s\n\n' "$C_DIM" "$C_RST" >&2
 
 run "backend : tsc"    bash -c 'cd backend  && npx tsc --noEmit'
-run "backend : lint"   bash -c 'cd backend  && npx eslint .'
+run "backend : lint"   bash -c 'cd backend  && npm run lint --silent'
 run "backend : tests"  bash -c 'cd backend  && npx vitest run'
 run "frontend: tsc"    bash -c 'cd frontend && npx tsc --noEmit'
-run "frontend: lint"   bash -c 'cd frontend && npx eslint .'
+run "frontend: lint"   bash -c 'cd frontend && npm run lint --silent'
 run "frontend: tests"  bash -c 'cd frontend && npx vitest run'
 
 printf '\n%sall green — pushing.%s\n' "$C_OK" "$C_RST" >&2

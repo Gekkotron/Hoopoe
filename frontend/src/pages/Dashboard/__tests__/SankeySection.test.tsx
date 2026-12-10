@@ -1,7 +1,7 @@
 import { it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fromDateFor, toDateFor, type RangeKey } from '../../../components/RangePicker';
+import { fromDateFor, toDateFor, type RangeKey } from '../../../components/rangeUtils';
 import { SankeySection } from '../SankeySection';
 import { pinLocale } from '../../../test/i18n';
 
@@ -46,12 +46,12 @@ it('renders the flow once data arrives', async () => {
       return { categories: [
         { id: 1, name: 'Salaire', kind: 'income', color: null, parentId: null, isDefault: false, isInternalTransfer: false },
         { id: 2, name: 'Courses', kind: 'expense', color: null, parentId: null, isDefault: false, isInternalTransfer: false },
-      ] } as any;
+      ] };
     }
     return { rows: [
       { category_id: 1, category_name: 'Salaire', category_kind: 'income', category_is_internal_transfer: false, month: '2026-06', total: '3000', transaction_count: 1 },
       { category_id: 2, category_name: 'Courses', category_kind: 'expense', category_is_internal_transfer: false, month: '2026-06', total: '-800', transaction_count: 1 },
-    ] } as any;
+    ] };
   });
   renderSection();
   await waitFor(() => expect(screen.getByText('Revenus')).toBeInTheDocument());
@@ -60,8 +60,8 @@ it('renders the flow once data arrives', async () => {
 
 it('shows an empty state when there is no income', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection();
   await waitFor(() => expect(screen.getByText(/Pas de revenus/i)).toBeInTheDocument());
@@ -69,8 +69,8 @@ it('shows an empty state when there is no income', async () => {
 
 it('renders the header suffix based on the range prop', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection({ range: '1m' });
   expect(await screen.findByText(/le mois dernier/i)).toBeInTheDocument();
@@ -78,8 +78,8 @@ it('renders the header suffix based on the range prop', async () => {
 
 it('forwards accountId to /api/reports/categories when a specific account is scoped', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection({ accountId: 42 });
   await waitFor(() => {
@@ -91,8 +91,8 @@ it('forwards accountId to /api/reports/categories when a specific account is sco
 
 it('omits accountId when scope is "all"', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection({ accountId: 'all' });
   await waitFor(() => {
@@ -104,8 +104,8 @@ it('omits accountId when scope is "all"', async () => {
 
 it('bounds the report window with both fromDate and toDate for month ranges', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection({ range: '6m' });
   await waitFor(() => {
@@ -120,8 +120,8 @@ it('bounds the report window with both fromDate and toDate for month ranges', as
 
 it('does not render its own account picker or range picker — those live in the shared ChartScopeBar', async () => {
   apiMock.mockImplementation(async (path: string) => {
-    if (path === '/api/categories') return { categories: [] } as any;
-    return { rows: [] } as any;
+    if (path === '/api/categories') return { categories: [] };
+    return { rows: [] };
   });
   renderSection();
   // The account dropdown's accessible name was 'compte affiché'; the range

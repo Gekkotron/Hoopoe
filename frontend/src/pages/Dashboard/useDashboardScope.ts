@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Account, BalanceCheckpoint, BalancePoint, TimeseriesConsolidatedBlock } from '../../api/types';
 import { listCheckpoints } from '../../api/checkpoints';
 import type { Settings } from '../../lib/settings';
-import { fromDateFor, isCustomRange, type ChartRange } from '../../components/RangePicker';
+import { fromDateFor, isCustomRange, type ChartRange } from '../../components/rangeUtils';
 import { withCarriedBaselines } from '../../components/BalanceChart/series';
 import { isAccountAvailable, filterToAvailableOverTime } from './helpers';
 

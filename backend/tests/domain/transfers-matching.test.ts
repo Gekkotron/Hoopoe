@@ -1,29 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addDays, fold, negate } from '../../src/domain/transfers/matching.js';
-
-describe('fold', () => {
-  it('lowercases the input', () => {
-    expect(fold('VIREMENT')).toBe('virement');
-    expect(fold('Virement')).toBe('virement');
-  });
-
-  it('strips diacritics (à, é, ç, …)', () => {
-    expect(fold('épargne')).toBe('epargne');
-    expect(fold('café')).toBe('cafe');
-    expect(fold('Française')).toBe('francaise');
-    expect(fold('naïve')).toBe('naive');
-  });
-
-  it('preserves non-latin characters that carry no combining marks', () => {
-    expect(fold('π')).toBe('π');
-    expect(fold('日本')).toBe('日本');
-  });
-
-  it('is idempotent', () => {
-    const s = 'Éléonore';
-    expect(fold(fold(s))).toBe(fold(s));
-  });
-});
+import { addDays } from '../../src/domain/transfers/matching.js';
 
 describe('addDays', () => {
   it('adds a positive number of days', () => {
@@ -58,30 +34,5 @@ describe('addDays', () => {
     // not shift the answer to 03-28.
     expect(addDays('2026-03-28', 1)).toBe('2026-03-29');
     expect(addDays('2026-03-29', 1)).toBe('2026-03-30');
-  });
-});
-
-describe('negate', () => {
-  it('flips a positive amount to negative', () => {
-    expect(negate('12.34')).toBe('-12.34');
-    expect(negate('0.00')).toBe('-0.00');
-  });
-
-  it('flips a negative amount to positive', () => {
-    expect(negate('-12.34')).toBe('12.34');
-    expect(negate('-1')).toBe('1');
-  });
-
-  it('preserves the string form (no re-formatting)', () => {
-    // Keeps the exact digit sequence so drizzle equality checks against a
-    // stringly-typed decimal column don't miss due to a "12.3" ≠ "12.30" cast.
-    expect(negate('12.3')).toBe('-12.3');
-    expect(negate('-100')).toBe('100');
-  });
-
-  it('is its own inverse', () => {
-    for (const s of ['12.34', '-12.34', '0.01', '-9999.99']) {
-      expect(negate(negate(s))).toBe(s);
-    }
   });
 });

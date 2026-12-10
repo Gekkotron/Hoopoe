@@ -1,10 +1,7 @@
-import { createContext, useCallback, useContext, useState, type JSX } from 'react';
-
-type ToastItem = { id: number; title: string; body: string };
+import { useCallback, useState, type JSX } from 'react';
+import { ToastContext, type ToastItem } from './useToast';
 
 const AUTO_DISMISS_MS = 5000;
-
-const ToastContext = createContext<{ push: (t: Omit<ToastItem, 'id'>) => void } | null>(null);
 
 // Minimal in-app transient notification host. Mounted once inside the
 // authenticated tree (App.tsx); channel adapters stay hook-free by calling
@@ -34,10 +31,4 @@ export function ToastProvider({ children }: { children: React.ReactNode }): JSX.
       </div>
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): { push: (t: Omit<ToastItem, 'id'>) => void } {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast requires <ToastProvider>');
-  return ctx;
 }

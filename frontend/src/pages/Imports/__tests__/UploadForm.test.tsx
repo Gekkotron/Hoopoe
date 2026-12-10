@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -25,6 +26,7 @@ vi.mock('../../../api/pdf-templates', async () => {
   return { ...actual, submitPdf: vi.fn(), submitPhoto: vi.fn() };
 });
 import { submitPdf, submitPhoto } from '../../../api/pdf-templates';
+import type { PdfImportNeedsTemplate } from '../../../api/pdf-templates';
 const submitPdfMock = vi.mocked(submitPdf);
 const submitPhotoMock = vi.mocked(submitPhoto);
 
@@ -38,7 +40,7 @@ const accs: Account[] = [
     openingBalance: '0', openingDate: '2025-01-01' },
 ];
 
-function renderForm(overrides: Partial<any> = {}) {
+function renderForm(overrides: Partial<ComponentProps<typeof UploadForm>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const props = {
     accounts: accs,
@@ -149,7 +151,7 @@ describe('UploadForm', () => {
       kind: 'imported',
       result: { fileImportId: 1, insertedCount: 1, dedupSkipped: 0, totalLines: 1 },
       skippedRows: [],
-    } as any);
+    });
     const user = userEvent.setup();
     renderForm();
     const fileInput = fieldFor(/^Fichier/) as HTMLInputElement;
@@ -426,7 +428,7 @@ describe('UploadForm', () => {
 
   it('PDF without a text layer opens the wizard on the OCR draft, never the photo endpoint', async () => {
     // The backend OCRs the scanned PDF's pages inside this draft itself.
-    const ocrDraft = {
+    const ocrDraft: PdfImportNeedsTemplate = {
       kind: 'needs_template',
       draftId: 9,
       fingerprint: 'f',
@@ -437,7 +439,7 @@ describe('UploadForm', () => {
       sourceKind: 'pdf',
       ocrStatus: 'pending',
       ocrTotal: 1,
-    } as any;
+    };
     submitPdfMock.mockResolvedValue(ocrDraft);
 
     const user = userEvent.setup();

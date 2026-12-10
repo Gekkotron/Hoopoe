@@ -41,9 +41,9 @@ export async function extractText(buf: Buffer): Promise<PdfPageText[]> {
   let doc;
   try {
     doc = await loadingTask.promise;
-  } catch (err: any) {
+  } catch (err) {
     await loadingTask.destroy().catch(() => {});
-    if (err?.name === 'PasswordException') throw new PdfEncryptedError('PDF is password-protected');
+    if ((err as { name?: unknown } | null)?.name === 'PasswordException') throw new PdfEncryptedError('PDF is password-protected');
     throw err;
   }
 

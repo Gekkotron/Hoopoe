@@ -5,10 +5,11 @@ import { api } from '../api/client';
 import type { CategoryReportRow } from '../api/types';
 import { useCategories } from '../lib/useReferenceData';
 import { CategoryDonut, type CategorySegment } from './CategoryDonut';
-import { RangePicker, fromDateFor, toDateFor, type ChartRange, type RangeKey } from './RangePicker';
+import { RangePicker } from './RangePicker';
+import { fromDateFor, toDateFor, type ChartRange, type RangeKey } from './rangeUtils';
 import { ErrorState } from './StateBlocks';
 
-export type { RangeKey } from './RangePicker';
+export type { RangeKey } from './rangeUtils';
 export type DonutMode = 'expense' | 'income';
 
 interface Props {

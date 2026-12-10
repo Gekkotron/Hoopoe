@@ -51,7 +51,6 @@ export async function ocrPngPages(
   // ("Third-party network calls") for the operator-facing checklist.
   if (!process.env.OCR_LANG_PATH && !warnedAboutMissingLangPath) {
     warnedAboutMissingLangPath = true;
-    // eslint-disable-next-line no-console
     console.warn(
       '[ocr] OCR_LANG_PATH is unset — tesseract.js will fetch fra.traineddata / eng.traineddata from a CDN on first use. Set OCR_LANG_PATH to keep OCR fully offline (see SECURITY.md).',
     );

@@ -34,7 +34,7 @@ describe.skipIf(!RUN)('/metrics endpoint', () => {
   });
 
   it('exposes app.metrics decoration', () => {
-    expect((app as any).metrics).toBeDefined();
+    expect(app.metrics).toBeDefined();
   });
 
   it('counts HTTP requests to business routes with route template + status_class', async () => {
@@ -197,7 +197,7 @@ describe.skipIf(!RUN)('/metrics endpoint', () => {
     expect(observed).toBe(deleted);
 
     // Simulate the wiring that startDraftSweeper does at runtime.
-    (app as any).metrics.importsTotal.inc(
+    app.metrics.importsTotal.inc(
       { kind: 'pdf', outcome: 'aborted' },
       deleted,
     );

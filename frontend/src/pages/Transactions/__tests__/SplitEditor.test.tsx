@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SplitEditor, type DraftSplit } from '../SplitEditor';
+import { SplitEditor } from '../SplitEditor';
+import { type DraftSplit } from '../splitUtils';
 import type { Category } from '../../../api/types';
 import { pinLocale } from '../../../test/i18n';
 import i18n from '../../../i18n';

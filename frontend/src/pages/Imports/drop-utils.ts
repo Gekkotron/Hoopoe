@@ -1,3 +1,14 @@
+// Minimal shape of the non-standard webkit FileSystem entry API (not in lib.dom).
+interface FsEntry {
+  isFile: boolean;
+  isDirectory: boolean;
+  file: (ok: (file: File) => void, err: () => void) => void;
+  createReader: () => {
+    readEntries: (ok: (entries: FsEntry[]) => void, err: () => void) => void;
+  };
+}
+type EntryItem = Omit<DataTransferItem, 'webkitGetAsEntry'> & { webkitGetAsEntry?: () => FsEntry | null };
+
 // Recursively collects all File objects from a drag-and-drop DataTransfer,
 // walking into any subdirectories via the webkit entry API. Files that never
 // resolve (e.g. permissions errors) are silently dropped — the caller sees
@@ -6,10 +17,10 @@ export async function collectDroppedFiles(dt: DataTransfer): Promise<File[]> {
   const collected: File[] = [];
   const items = dt.items;
   const hasItemsApi = items && items.length > 0 &&
-    typeof (items[0] as any)?.webkitGetAsEntry === 'function';
+    typeof (items[0] as EntryItem | undefined)?.webkitGetAsEntry === 'function';
 
   if (hasItemsApi) {
-    const walk = async (entry: any): Promise<void> => {
+    const walk = async (entry: FsEntry | null | undefined): Promise<void> => {
       if (!entry) return;
       if (entry.isFile) {
         await new Promise<void>((resolve) => {
@@ -23,7 +34,7 @@ export async function collectDroppedFiles(dt: DataTransfer): Promise<File[]> {
         await new Promise<void>((resolve) => {
           const readBatch = () => {
             reader.readEntries(
-              async (entries: any[]) => {
+              async (entries: FsEntry[]) => {
                 if (entries.length === 0) return resolve();
                 for (const child of entries) await walk(child);
                 readBatch();
@@ -36,7 +47,7 @@ export async function collectDroppedFiles(dt: DataTransfer): Promise<File[]> {
       }
     };
     for (let i = 0; i < items.length; i++) {
-      await walk((items[i] as any).webkitGetAsEntry?.());
+      await walk((items[i] as EntryItem).webkitGetAsEntry?.());
     }
   }
 

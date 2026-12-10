@@ -8,7 +8,7 @@ import {
 } from '../transaction-modal-lib';
 import type { Transaction } from '../../../api/types';
 import { formatDate } from '../../../lib/format';
-import type { DraftSplit } from '../SplitEditor';
+import type { DraftSplit } from '../splitUtils';
 
 const originalTx = (over: Partial<Transaction> = {}): Transaction =>
   ({

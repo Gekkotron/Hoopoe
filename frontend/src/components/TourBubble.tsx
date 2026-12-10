@@ -14,7 +14,7 @@ import {
   type Placement,
 } from '@floating-ui/react';
 import { useTranslation } from 'react-i18next';
-import { useTour } from '../contexts/TourContext';
+import { useTour } from '../contexts/useTour';
 import { TOURS } from '../tips/tours';
 
 const MOBILE_BREAKPOINT = 640;

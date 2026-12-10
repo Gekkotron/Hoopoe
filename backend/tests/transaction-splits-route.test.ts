@@ -10,7 +10,6 @@ let accountId: number;
 let categoryBooksId: number;
 let categoryElectroId: number;
 let categoryDiversId: number;
-let transferAccountId: number;
 
 async function makeTx(payload: Record<string, unknown>): Promise<number> {
   const res = await app.inject({
@@ -43,11 +42,6 @@ describe.skipIf(!RUN)('transaction_splits DB layer', () => {
       payload: { name: 'Compte', type: 'current', currency: 'EUR', openingBalance: '0', openingDate: '2025-01-01' },
     });
     accountId = acc.json().account.id;
-    const acc2 = await app.inject({
-      method: 'POST', url: '/api/accounts', headers: { cookie },
-      payload: { name: 'Compte2', type: 'current', currency: 'EUR', openingBalance: '0', openingDate: '2025-01-01' },
-    });
-    transferAccountId = acc2.json().account.id;
 
     const mkCat = async (name: string, kind: string) => {
       const c = await app.inject({

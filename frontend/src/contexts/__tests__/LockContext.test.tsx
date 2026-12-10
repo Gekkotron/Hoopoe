@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { LockProvider, useLock, LOCK_FLAG_KEY } from '../LockContext';
+import { LockProvider, LOCK_FLAG_KEY } from '../LockContext';
+import { useLock } from '../useLock';
 import { api } from '../../api/client';
 
 vi.mock('../../api/client', async (importOriginal) => ({

@@ -18,6 +18,7 @@ vi.mock('../../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../../api/client';
+import { jsonBody, type ApiInit } from '../../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 const group = (label: string, count: number, category_id: number | null = null) => ({
@@ -114,8 +115,8 @@ describe('Tri page', () => {
   });
 
   it('assign flow: pick a bulk category, select groups, apply → POST /api/tri/assign', async () => {
-    const posted: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const posted: Array<{ groups: Array<{ categoryId: number }>; createRules: boolean }> = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/tri/groups') {
         return {
           groups: [group('alpha', 3), group('beta', 2)],
@@ -126,7 +127,7 @@ describe('Tri page', () => {
         return { categories: [{ id: 10, name: 'Courses', kind: 'expense', color: null, parentId: null, isDefault: false }] };
       }
       if (path === '/api/tri/assign' && init?.method === 'POST') {
-        posted.push(init.json);
+        posted.push(jsonBody(init) as (typeof posted)[number]);
         return { assigned: 3, rulesCreated: 1 };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
@@ -153,12 +154,12 @@ describe('Tri page', () => {
   });
 
   it('recategorize dialog → POST /api/recategorize on confirm', async () => {
-    const posted: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/tri/groups') return { groups: [], pagination: { total: 0, limit: 200, offset: 0 } };
       if (path === '/api/categories') return { categories: [] };
       if (path === '/api/recategorize' && init?.method === 'POST') {
-        posted.push(init.json);
+        posted.push(jsonBody(init));
         return { total: 10, recategorized: 7, unknown: 2, preserved: 1 };
       }
       throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);

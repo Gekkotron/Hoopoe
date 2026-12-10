@@ -49,7 +49,7 @@ d('POST /api/transactions/:id/attachments — streaming write path', () => {
       form.append('file', bigPayload, { filename: 'big.png', contentType: 'image/png' });
 
       // Spy on db.insert/update/delete for the DURATION of the upload only.
-      let counts = { insert: 0, update: 0, delete: 0 };
+      const counts = { insert: 0, update: 0, delete: 0 };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const origInsert = (db as any).insert.bind(db);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

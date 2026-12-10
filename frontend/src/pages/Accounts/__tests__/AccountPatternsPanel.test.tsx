@@ -14,7 +14,7 @@ vi.mock('../../../api/client', async () => {
 import { api } from '../../../api/client';
 const apiMock = vi.mocked(api);
 
-function renderPanel(accountId: number, patterns: any[] = []) {
+function renderPanel(accountId: number, patterns: unknown[] = []) {
   apiMock.mockImplementation(async (path: string) => {
     if (path === '/api/account-filename-patterns') return { patterns };
     throw new Error(`unexpected: ${path}`);

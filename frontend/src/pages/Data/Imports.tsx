@@ -111,7 +111,6 @@ export function Imports() {
       <PdfTemplateWizard
         needsTpl={needsTpl}
         lastImported={lastImported}
-        accountId={''}
         onFinalize={(r) => {
           setNeedsTpl(null);
           setLastImported(r);

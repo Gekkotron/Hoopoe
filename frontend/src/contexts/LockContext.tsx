@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -10,6 +8,7 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
+import { LockCtx, type LockContextValue } from './useLock';
 
 const IDLE_MS = 5 * 60 * 1000; // 5 minutes
 export const LOCK_FLAG_KEY = 'athena.locked';
@@ -18,15 +17,6 @@ export interface LockStatus {
   mode: 'session' | 'none';
   lockConfigured: boolean;
 }
-
-interface LockContextValue {
-  locked: boolean;
-  lockAvailable: boolean;
-  lockNow: () => void;
-  unlock: (password: string) => Promise<void>;
-}
-
-const LockCtx = createContext<LockContextValue | null>(null);
 
 // localStorage can throw (Safari private mode, storage disabled by policy,
 // sandboxed frames). The provider wraps the whole app, so a throw must not
@@ -41,12 +31,6 @@ function writeLockFlag(locked: boolean): void {
     if (locked) localStorage.setItem(LOCK_FLAG_KEY, '1');
     else localStorage.removeItem(LOCK_FLAG_KEY);
   } catch { /* storage unavailable: keep the in-memory state */ }
-}
-
-export function useLock() {
-  const ctx = useContext(LockCtx);
-  if (!ctx) throw new Error('useLock() used outside <LockProvider>');
-  return ctx;
 }
 
 // Tracks user inactivity and, after IDLE_MS, locks the app behind a

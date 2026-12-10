@@ -19,6 +19,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderRules() {
@@ -52,7 +53,7 @@ const cat = (id: number, name: string, kind: 'expense' | 'income' | 'neutral' = 
   id, name, kind, color: null, parentId: null, isDefault: false,
 });
 
-const rule = (id: number, categoryId: number, keyword: string, extras: Partial<any> = {}) => ({
+const rule = (id: number, categoryId: number, keyword: string, extras: Record<string, unknown> = {}) => ({
   id, categoryId, keyword,
   signConstraint: 'any', matchMode: 'word', priority: 0, enabled: true,
   createdAt: '2026-01-01T00:00:00Z',
@@ -122,8 +123,8 @@ describe('Rules page (characterization)', () => {
 
   it('creates a rule via the top form', async () => {
     let created = false;
-    const postedBodies: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const postedBodies: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/rules' && !init?.method) {
         return { rules: created
@@ -131,7 +132,7 @@ describe('Rules page (characterization)', () => {
           : [] };
       }
       if (path === '/api/rules' && init?.method === 'POST') {
-        postedBodies.push(init.json);
+        postedBodies.push(jsonBody(init));
         created = true;
         return { rule: rule(1, 10, 'new-kw') };
       }
@@ -160,12 +161,12 @@ describe('Rules page (characterization)', () => {
     const original = rule(1, 10, 'oldkw', { priority: 0 });
     const updated = { ...original, keyword: 'newkw' };
     let edited = false;
-    const putBodies: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const putBodies: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/rules' && !init?.method) return { rules: [edited ? updated : original] };
       if (path === '/api/rules/1' && init?.method === 'PUT') {
-        putBodies.push(init.json);
+        putBodies.push(jsonBody(init));
         edited = true;
         return { rule: updated };
       }
@@ -192,7 +193,7 @@ describe('Rules page (characterization)', () => {
 
   it('deletes a rule after confirming', async () => {
     let deleted = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/rules' && !init?.method) return { rules: deleted ? [] : [rule(1, 10, 'doomed')] };
       if (path === '/api/rules/1' && init?.method === 'DELETE') {
@@ -220,7 +221,7 @@ describe('Rules page (characterization)', () => {
 
   it('bulk-recategorizes after confirming', async () => {
     let recategorized = false;
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/rules' && !init?.method) return { rules: [rule(1, 10, 'carrefour')] };
       if (path === '/api/recategorize' && init?.method === 'POST') {

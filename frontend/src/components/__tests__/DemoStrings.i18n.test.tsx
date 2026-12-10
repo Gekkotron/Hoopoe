@@ -3,7 +3,8 @@ import { render, screen, act } from '@testing-library/react';
 import i18n from '../../i18n';
 import { pinLocale } from '../../test/i18n';
 import { DemoUnavailableState } from '../StateBlocks';
-import { DemoUnavailableModal, showDemoUnavailable } from '../DemoUnavailableModal';
+import { DemoUnavailableModal } from '../DemoUnavailableModal';
+import { showDemoUnavailable } from '../demoUnavailable';
 
 pinLocale('common');
 

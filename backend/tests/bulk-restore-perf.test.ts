@@ -64,7 +64,7 @@ d('backup restore — bulk-insert perf', () => {
     // Wrap db.transaction so the callback receives a counting Proxy
     // over the real tx. `restore.ts` opens exactly one db.transaction
     // per POST, so we can attribute every write to this run.
-    let counts = { insert: 0, update: 0, delete: 0 };
+    const counts = { insert: 0, update: 0, delete: 0 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const origTx = (db as any).transaction.bind(db);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

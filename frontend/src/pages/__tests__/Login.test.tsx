@@ -17,6 +17,7 @@ vi.mock('../../api/client', async () => {
   return { ...actual, api: vi.fn() };
 });
 import { api } from '../../api/client';
+import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
 function renderLogin() {
@@ -60,12 +61,12 @@ describe('Login', () => {
   });
 
   it('POSTs /api/auth/login on submit', async () => {
-    const posted: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/onboarding/status') return { needsOnboarding: false };
       if (path === '/api/auth/login') {
-        posted.push(init.json);
-        return { user: { id: 1, username: init.json.username } };
+        posted.push(jsonBody(init));
+        return { user: { id: 1, username: jsonBody(init).username } };
       }
       throw new Error(`unexpected: ${path}`);
     });
@@ -197,11 +198,11 @@ describe('Login', () => {
 
   it('POSTs the 6-digit code to /api/auth/2fa/verify on submit', async () => {
     const posted: unknown[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/onboarding/status') return { needsOnboarding: false };
       if (path === '/api/auth/login') return { requiresTotp: true };
       if (path === '/api/auth/2fa/verify') {
-        posted.push(init.json);
+        posted.push(jsonBody(init));
         return { user: { id: 1, username: 'julien' } };
       }
       throw new Error(`unexpected: ${path}`);
@@ -272,12 +273,12 @@ describe('Login', () => {
   });
 
   it('POSTs /api/onboarding/create on successful register', async () => {
-    const posted: any[] = [];
-    apiMock.mockImplementation(async (path: string, init?: any) => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/onboarding/status') return { needsOnboarding: true };
       if (path === '/api/onboarding/create') {
-        posted.push(init.json);
-        return { user: { id: 1, username: init.json.username } };
+        posted.push(jsonBody(init));
+        return { user: { id: 1, username: jsonBody(init).username } };
       }
       throw new Error(`unexpected: ${path}`);
     });

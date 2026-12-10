@@ -1,36 +1,16 @@
-import { createContext,
+import {
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode, type JSX } from 'react';
+  type ReactNode,
+  type JSX,
+} from 'react';
 import { useLocation } from 'react-router-dom';
-import { useTips } from './TipsContext';
+import { useTips } from './useTips';
+import { TourCtx, type TourContextValue } from './useTour';
 import { TOURS, tipIdFor, type AnchorId, type PageId } from '../tips/tours';
-
-interface TourContextValue {
-  activePageId: PageId | null;
-  stepIdx: number;
-  registerAnchor: (id: AnchorId, el: HTMLElement | null) => void;
-  getAnchor: (id: AnchorId) => HTMLElement | null;
-  anchorVersion: number;
-  startTour: (pageId: PageId) => void;
-  nextStep: () => void;
-  prevStep: () => void;
-  finishTour: () => void;
-  skipTour: () => void;
-  abortTour: () => void;
-}
-
-const TourCtx = createContext<TourContextValue | null>(null);
-
-export function useTour(): TourContextValue {
-  const ctx = useContext(TourCtx);
-  if (!ctx) throw new Error('useTour() must be used inside <TourProvider>');
-  return ctx;
-}
 
 const MISSING_ANCHOR_TIMEOUT_MS = 2_000;
 

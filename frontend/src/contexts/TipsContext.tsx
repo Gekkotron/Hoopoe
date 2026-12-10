@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -10,23 +8,7 @@ import {
 } from 'react';
 import { api } from '../api/client';
 import type { TipId } from '../tips/content';
-
-interface TipsContextValue {
-  dismissed: Record<string, string>;
-  isDismissed: (id: TipId) => boolean;
-  dismiss: (id: TipId) => Promise<void>;
-  undismiss: (id: TipId) => Promise<void>;
-  reset: () => Promise<void>;
-  ready: boolean;
-}
-
-const TipsCtx = createContext<TipsContextValue | null>(null);
-
-export function useTips(): TipsContextValue {
-  const ctx = useContext(TipsCtx);
-  if (!ctx) throw new Error('useTips() must be used inside <TipsProvider>');
-  return ctx;
-}
+import { TipsCtx, type TipsContextValue } from './useTips';
 
 // Fails closed on network errors: if hydration errors we still set ready
 // to true with dismissed={}, so the UI does not stall on a broken

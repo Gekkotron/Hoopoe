@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { TipsProvider } from '../../contexts/TipsContext';
-import { TourProvider, useTour } from '../../contexts/TourContext';
+import { TourProvider } from '../../contexts/TourContext';
+import { useTour } from '../../contexts/useTour';
 import { useTourAnchor } from '../useTourAnchor';
 
 beforeEach(() => {

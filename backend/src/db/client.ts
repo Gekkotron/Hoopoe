@@ -8,7 +8,6 @@ import * as schema from './schema.js';
 // of `pg.Pool` used outside Drizzle (metrics.ts, migrate.ts). PGlite's native
 // `.query()` already returns `{ rows }` with the same row shape, so wrapping
 // is a thin shim rather than a translation layer.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface QueryPool {
   // `any` default keeps the untyped call site (`const { rows } = await pool.query('...')`)
   // usable without a generic, matching how `pg.Pool.query` behaves today.

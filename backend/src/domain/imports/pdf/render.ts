@@ -4,9 +4,9 @@ import { assertCanvasSize, assertPageCount } from './limits.js';
 // pdfjs-dist v4 auto-polyfills these globals via CJS require(), but that can
 // fail silently in some ESM environments (e.g. vitest). Ensure they are set
 // before the lazy pdfjs import runs.
-if (!globalThis.Path2D) (globalThis as any).Path2D = Path2D;
-if (!globalThis.DOMMatrix) (globalThis as any).DOMMatrix = DOMMatrix;
-if (!globalThis.ImageData) (globalThis as any).ImageData = ImageData;
+if (!globalThis.Path2D) Object.assign(globalThis, { Path2D });
+if (!globalThis.DOMMatrix) Object.assign(globalThis, { DOMMatrix });
+if (!globalThis.ImageData) Object.assign(globalThis, { ImageData });
 
 export interface RenderedPage {
   pageIndex: number;
@@ -52,7 +52,9 @@ export async function renderPagesToPng(buf: Buffer): Promise<RenderedPage[]> {
       const viewport = page.getViewport({ scale: SCALE });
       const canvas = createCanvas(viewport.width, viewport.height);
       const ctx = canvas.getContext('2d');
-      await page.render({ canvas: canvas as any, canvasContext: ctx as any, viewport }).promise;
+      // @napi-rs/canvas is API-compatible with the DOM canvas pdfjs expects.
+      const renderParams = { canvas, canvasContext: ctx, viewport } as unknown as Parameters<typeof page.render>[0];
+      await page.render(renderParams).promise;
       const pngBuf = await canvas.encode('png');
       out.push({
         pageIndex,

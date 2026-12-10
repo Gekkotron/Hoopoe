@@ -18,6 +18,7 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import type { EarlyRepayment, FinalPeriod, FixedPeriod } from '../domain/loans/engine/types.js';
 
@@ -187,7 +188,7 @@ export const categories = pgTable(
     name: text('name').notNull(),
     kind: categoryKindEnum('kind').notNull(),
     color: varchar('color', { length: 9 }),
-    parentId: integer('parent_id').references((): any => categories.id, {
+    parentId: integer('parent_id').references((): AnyPgColumn => categories.id, {
       onDelete: 'set null',
     }),
     isDefault: boolean('is_default').notNull().default(false),
@@ -912,8 +913,8 @@ export const loans = pgTable(
     name: text('name').notNull(),
     kind: text('kind').notNull().default('other'),
     isSimulation: boolean('is_simulation').notNull().default(false),
-    // Self-reference — same `(): any` escape hatch as categories.parentId.
-    sourceLoanId: integer('source_loan_id').references((): any => loans.id, { onDelete: 'set null' }),
+    // Self-reference — same `(): AnyPgColumn` annotation as categories.parentId.
+    sourceLoanId: integer('source_loan_id').references((): AnyPgColumn => loans.id, { onDelete: 'set null' }),
     currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
     principal: numeric('principal', { precision: 14, scale: 2 }).notNull(),
     startDate: date('start_date').notNull(),

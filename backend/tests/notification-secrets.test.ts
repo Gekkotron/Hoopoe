@@ -41,11 +41,18 @@ const RUN = !!process.env.RUN_DB_TESTS;
 describe.skipIf(!RUN)('notification secrets (db)', () => {
   let uid: number;
 
-  async function rawSettings(): Promise<any> {
+  // The raw JSONB settings blob as stored, encrypted *Enc secrets included.
+  type RawBlob = {
+    notifications: {
+      channels: { discord: Record<string, unknown>; callmebot: Record<string, unknown> };
+    };
+  };
+
+  async function rawSettings(): Promise<RawBlob> {
     const { db } = await import('../src/db/client.js');
     const { userSettings } = await import('../src/db/schema.js');
     const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, uid));
-    return row?.settings;
+    return row?.settings as RawBlob;
   }
 
   async function setRaw(settings: unknown): Promise<void> {

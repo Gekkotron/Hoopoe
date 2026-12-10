@@ -52,7 +52,7 @@ describe.skipIf(!RUN)('notifications routes', () => {
     const r = await app.inject({ method: 'POST', url: `/api/notifications/${emitted!.id}/read`, headers: { cookie } });
     expect(r.statusCode).toBe(204);
     const list = await app.inject({ method: 'GET', url: '/api/notifications?unread=1', headers: { cookie } });
-    expect(list.json().items.find((n: any) => n.id === emitted!.id)).toBeUndefined();
+    expect(list.json().items.find((n: { id: number }) => n.id === emitted!.id)).toBeUndefined();
   });
 
   it('POST /read-all clears the unread count', async () => {
@@ -70,7 +70,7 @@ describe.skipIf(!RUN)('notifications routes', () => {
     const r = await app.inject({ method: 'DELETE', url: `/api/notifications/${emitted!.id}`, headers: { cookie } });
     expect(r.statusCode).toBe(204);
     const list = await app.inject({ method: 'GET', url: '/api/notifications', headers: { cookie } });
-    expect(list.json().items.find((n: any) => n.id === emitted!.id)).toBeUndefined();
+    expect(list.json().items.find((n: { id: number }) => n.id === emitted!.id)).toBeUndefined();
   });
 
   it('POST /test creates a real inbox row', async () => {
@@ -122,11 +122,11 @@ describe.skipIf(!RUN)('notifications routes', () => {
     const emitted = await emitNotification(uid, 'test', { kind: 'test' }, { idempotency: 'route-lang-fr' });
     expect(emitted!.title).toBe('Notification de test');
     const list = await app.inject({ method: 'GET', url: '/api/notifications', headers: { cookie } });
-    expect(list.json().items.find((n: any) => n.id === emitted!.id).title).toBe('Notification de test');
+    expect(list.json().items.find((n: { id: number }) => n.id === emitted!.id).title).toBe('Notification de test');
 
     expect((await set(null)).statusCode).toBe(200);
     const again = await app.inject({ method: 'GET', url: '/api/notifications', headers: { cookie } });
-    expect(again.json().items.find((n: any) => n.id === emitted!.id).title).toBe('Test notification');
+    expect(again.json().items.find((n: { id: number }) => n.id === emitted!.id).title).toBe('Test notification');
   });
 
   it('POST /test returns 422 and fires nothing when notifications are disabled', async () => {

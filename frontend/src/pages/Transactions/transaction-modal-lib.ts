@@ -1,6 +1,6 @@
 import type { Transaction } from '../../api/types';
 import { formatDate, parseDecimal, parseUserDate } from '../../lib/format';
-import { parseMagnitudeCents, type DraftSplit } from './SplitEditor';
+import { parseMagnitudeCents, type DraftSplit } from './splitUtils';
 
 export type TxPatch = Partial<{
   accountId: number;

@@ -57,8 +57,8 @@ export async function reconcileRoutes(app: FastifyInstance): Promise<void> {
     let pages;
     try {
       pages = await extractText(buffer);
-    } catch (err: any) {
-      if (err?.code === 'pdf_encrypted') return reply.code(400).send({ code: 'pdf_encrypted', error: 'PDF is password-protected' });
+    } catch (err) {
+      if ((err as { code?: unknown } | null)?.code === 'pdf_encrypted') return reply.code(400).send({ code: 'pdf_encrypted', error: 'PDF is password-protected' });
       const limit = pdfLimitBody(err);
       if (limit) return reply.code(413).send(limit);
       return reply.code(400).send({ error: 'could not read PDF', message: err instanceof Error ? err.message : String(err) });

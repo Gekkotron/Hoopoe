@@ -18,7 +18,7 @@ describe.skipIf(!RUN)('POST /api/mcp/rpc', () => {
     const res = await app.inject({ method: 'POST', url: '/api/mcp/rpc', payload: { user: USER, v: 1, nonce, ct } });
     return res;
   }
-  function decode(res: { json: () => any }) {
+  function decode(res: { json: () => { nonce: string; ct: string } }) {
     const body = res.json();
     return JSON.parse(decryptEnvelope(key, aad('res'), body.nonce, body.ct));
   }
@@ -53,7 +53,7 @@ describe.skipIf(!RUN)('POST /api/mcp/rpc', () => {
 
     const found = decode(await call('search_transactions', { search: 'Coffee' }));
     expect(found.status).toBe(200);
-    expect(found.body.transactions.some((t: any) => t.id === id)).toBe(true);
+    expect(found.body.transactions.some((t: { id: number }) => t.id === id)).toBe(true);
 
     const updated = decode(await call('update_transaction', { id, notes: 'from mcp' }));
     expect(updated.status).toBe(200);
@@ -79,7 +79,7 @@ describe.skipIf(!RUN)('POST /api/mcp/rpc', () => {
 
     const found = decode(await call('search_transactions', { search: 'Keep me' }));
     expect(found.status).toBe(200);
-    expect(found.body.transactions.some((t: any) => t.id === created.body.transaction.id)).toBe(true);
+    expect(found.body.transactions.some((t: { id: number }) => t.id === created.body.transaction.id)).toBe(true);
   });
 
   it('list_accounts and list_categories return 200 encrypted', async () => {

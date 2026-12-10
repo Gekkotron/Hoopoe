@@ -56,7 +56,6 @@ async function ocrDraft(
             .set({ ocrProgress: i + 1 })
             .where(eq(pdfImportDrafts.id, draftId));
         } catch (err) {
-          // eslint-disable-next-line no-console
           console.error('[ocr] progress update failed', { draftId, page: i, err });
         }
       },
@@ -85,7 +84,6 @@ async function ocrDraft(
         .where(eq(pdfImportDrafts.id, draftId));
     } catch (updateErr) {
       // The draft stays 'pending' until the 24h sweeper removes it.
-      // eslint-disable-next-line no-console
       console.error('[ocr] could not record OCR failure', { draftId, err, updateErr });
     }
   }

@@ -2,7 +2,8 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
-import { useLock, LOCK_FLAG_KEY, type LockStatus } from '../contexts/LockContext';
+import { LOCK_FLAG_KEY, type LockStatus } from '../contexts/LockContext';
+import { useLock } from '../contexts/useLock';
 
 // Full-viewport lock overlay. Rendered above the whole app while locked;
 // unlocking re-verifies the password server-side, so state beneath the
