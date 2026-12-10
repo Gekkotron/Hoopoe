@@ -47,3 +47,45 @@ export async function createAccount(
   await page.getByRole('button', { name: 'Créer le compte' }).click();
   await expect(page.getByText(name)).toBeVisible();
 }
+
+// The full-stack suite's shared user. fullstack.spec.ts registers it on a
+// fresh database (files run alphabetically, so it goes first); later specs
+// log in as it, or register it when run on their own.
+export const E2E_USER = { username: 'e2e-user', password: 'athena-e2e-password' };
+
+// Logs in through /login, registering the user when the instance has none
+// yet (the onboarding form shows two new-password fields then).
+export async function loginOrRegister(
+  page: Page,
+  user: { username: string; password: string } = E2E_USER,
+): Promise<void> {
+  await page.goto('/login');
+  await page.locator('input[autocomplete="username"]').fill(user.username);
+  const newPasswords = page.locator('input[autocomplete="new-password"]');
+  if ((await newPasswords.count()) === 2) {
+    await newPasswords.nth(0).fill(user.password);
+    await newPasswords.nth(1).fill(user.password);
+    await page.getByRole('button', { name: 'Créer le compte' }).click();
+  } else {
+    await page.locator('input[autocomplete="current-password"]').fill(user.password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+// Creates a checking account through the API and returns its id: for specs
+// whose subject is not the accounts screen.
+export async function apiCreateAccount(page: Page, name: string): Promise<number> {
+  const res = await page.request.post('/api/accounts', {
+    data: { name, type: 'checking', openingDate: '2026-01-01', openingBalance: '0' },
+  });
+  expect(res.status(), `create account ${name}: ${await res.text()}`).toBe(201);
+  const { account } = (await res.json()) as { account: { id: number } };
+  return account.id;
+}
+
+// A per-run suffix for names: outside CI the backend is reused between runs
+// (reuseExistingServer), so fixed names would collide with the last run's.
+export function runTag(): string {
+  return Date.now().toString(36);
+}

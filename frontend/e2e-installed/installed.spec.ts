@@ -8,12 +8,14 @@ import { createAccount, dismissWelcomeTour } from '../e2e-shared/helpers';
 // request authenticates as the seeded local user.
 //
 // Keep this suite tiny: it runs inside the release workflow on all three
-// OS runners. Its job is packaging/runtime regressions (shell↔sidecar spawn
+// OS runners, and on every PR against the bare sidecar bundle (ci.yml). Its job is packaging/runtime regressions (shell↔sidecar spawn
 // contract, bundled node_modules, WebView runtime), not feature coverage —
 // that's the full-stack suite's job in ci.yml.
 
-test('health reports ok, the pglite driver, and the expected version', async ({ request }) => {
-  const res = await request.get('/health');
+test('health reports ok, the pglite driver, and the expected version', async ({ page }) => {
+  // page.request, not the request fixture: it shares the browser context's
+  // cookies, so it carries the launch cookie when there is one.
+  const res = await page.request.get('/health');
   expect(res.ok()).toBeTruthy();
   const body = await res.json();
   expect(body.ok).toBe(true);
