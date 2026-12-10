@@ -130,7 +130,11 @@ Il résout la dernière release publiée via l'API GitHub (la dernière stable d
 ./update.sh
 ```
 
-`update.sh` fait un `git pull --rebase` en fast-forward, reconstruit les conteneurs `backend` et `frontend` avec `--no-cache`, relance la stack en tâche de fond (`docker compose up -d --build`), et supprime les images orphelines laissées par le rebuild. Postgres est une image standard et **n'est pas** reconstruit, votre volume de données est donc préservé intact.
+`update.sh` fait un `git pull --rebase` en fast-forward, reconstruit les conteneurs `backend` et `frontend` avec `--no-cache`, écrit une sauvegarde `pg_dump` dans `./backups/` (accessible au seul propriétaire, horodatée, par ex. `hoopoe-2026-12-10-040012-pre-update.sql`), relance la stack avec `docker compose up -d --build --wait`, et supprime les images orphelines laissées par le rebuild. Postgres est une image standard et **n'est pas** reconstruit, votre volume de données est donc préservé intact.
+
+La sauvegarde est prise juste avant que le nouveau backend démarre et applique ses migrations. Pour la sauter : `HOOPOE_NO_BACKUP=1 ./update.sh` ou `./update.sh --no-backup` ; elle est aussi sautée quand le conteneur `db` ne tourne pas. Les dumps ne sont jamais supprimés automatiquement : faites le ménage dans `./backups/` vous-même.
+
+`--wait` fait attendre le script jusqu'à ce que le backend (`/health`, qui exige des migrations terminées et Postgres joignable) et le frontend soient sains. S'ils ne le sont pas en 300 secondes (variable `HOOPOE_WAIT_TIMEOUT` pour changer ce délai), le script affiche l'état des conteneurs et sort en erreur, pour qu'un cron ou un outil de déploiement voie l'échec. Consultez `docker compose logs backend` et restaurez le dump si une migration a mal tourné.
 
 Le script est safe à rejouer — s'il n'y a pas de nouveaux commits et que les deux conteneurs sont déjà up, il se termine tôt sans rien toucher. Si le pull n'a rien apporté mais qu'un conteneur est arrêté, il le démarre.
 
