@@ -197,7 +197,12 @@ export function Transactions() {
         onDismissCheckpointError={() => setCheckpointError(null)}
       />
 
-      {txQ.isError ? (
+      {accountsQ.isError && !accountsQ.data ? (
+        // Without accounts the default-account resolver never settles, so
+        // the transactions query never starts: say so instead of showing
+        // an empty table forever.
+        <ErrorState title={t('list.accountsErrorTitle')} error={accountsQ.error} onRetry={() => void accountsQ.refetch()} />
+      ) : txQ.isError ? (
         <ErrorState title={t('list.errorTitle')} error={txQ.error} onRetry={() => void txQ.refetch()} />
       ) : isMobile ? (
         <TransactionsMobileView

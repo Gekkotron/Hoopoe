@@ -101,7 +101,8 @@
     "row": {
       "addNote": "add…",
       "editDate": "edit date"
-    }
+    },
+    "loadError": "Couldn't load the checkpoints"
   },
   "merge": {
     "title": "Merge <1>{{name}}</1> into another account",

@@ -20,6 +20,7 @@ import { LockScreen } from './components/LockScreen';
 import { Layout } from './components/Layout';
 import { HubLayout, type HubTab } from './components/HubLayout';
 import { ShortcutsProvider } from './components/ShortcutsCheatsheet';
+import { ErrorState } from './components/StateBlocks';
 
 // Route-level code splitting (perf audit 2026-09-11). Each page component
 // lands in its own Vite chunk, fetched on demand when the route is first
@@ -174,6 +175,21 @@ export default function App() {
     return (
       <div className="min-h-screen flex items-center justify-center text-slate-500">
         {t('loading', { ns: 'common' })}
+      </div>
+    );
+  }
+
+  // Only a 401 means "signed out" (the queryFn maps it to a null user).
+  // Any other /me failure — server down, network error — must not bounce
+  // the user to /login with no explanation.
+  if (!user && me.isError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <ErrorState
+          title={t('session.loadError')}
+          error={me.error}
+          onRetry={() => void me.refetch()}
+        />
       </div>
     );
   }

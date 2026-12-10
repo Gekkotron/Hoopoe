@@ -188,6 +188,7 @@
       "period": "Période",
       "category": "Catégorie"
     },
-    "emptyState": "Toutes les transactions sont catégorisées."
+    "emptyState": "Toutes les transactions sont catégorisées.",
+    "loadError": "Impossible de charger les libellés à trier"
   }
 }

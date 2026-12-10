@@ -51,7 +51,8 @@
     "avgSavings": {
       "label": "Average monthly savings",
       "hint": "Income − spending, monthly average."
-    }
+    },
+    "loadError": "Couldn't load the monthly averages"
   },
   "insights": {
     "title": "Insights",

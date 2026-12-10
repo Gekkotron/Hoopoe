@@ -59,7 +59,8 @@
     "empty": "Aucune transaction."
   },
   "list": {
-    "errorTitle": "Impossible de charger les transactions"
+    "errorTitle": "Impossible de charger les transactions",
+    "accountsErrorTitle": "Impossible de charger vos comptes"
   },
   "row": {
     "selectAriaLabel": "Sélectionner la transaction {{label}}",
