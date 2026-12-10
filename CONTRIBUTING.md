@@ -76,8 +76,9 @@ to orient inside `backend/src/domain/` and `frontend/src/pages/`.
 | Backend DB-integration | `bash backend/scripts/test-db.sh` | Docker | Spins a throwaway Postgres; **never** point at your real DB. |
 | Frontend unit | `cd frontend && npm test` | Node 22 | Vitest, co-located `__tests__/` next to sources. |
 | Playwright — demo | `cd frontend && npx playwright test` | Node 22 | `playwright.config.ts`; runs the browser-only demo build. |
-| Playwright — fullstack | `npx playwright test -c playwright.fullstack.config.ts` | Docker | Boots the full server + SPA. |
-| Playwright — installed app | `npx playwright test -c playwright.installed.config.ts` | Built desktop bundle | Layer 2 smoke over the installed Tauri app. |
+| Playwright — fullstack | `npx playwright test -c playwright.fullstack.config.ts` | Backend deps | Boots the full server + SPA on in-memory pglite (CI: Postgres via `E2E_DATABASE_URL`). Spec files run alphabetically on one database, and `fullstack.spec.ts` registers the first user, so a new spec's name must sort after it. |
+| Playwright — installed app (sidecar) | `bash desktop/scripts/smoke-sidecar-e2e.sh` | Built `frontend/dist` | The installed-app suite against the desktop sidecar, booted as the Tauri shell boots it. `SIDECAR_DIR=desktop/sidecar` runs the built bundle instead (as CI does on every PR). |
+| Playwright — installed app | `npx playwright test -c playwright.installed.config.ts` | Built desktop bundle | Layer 2 smoke over the installed Tauri app (release workflow). |
 
 CI (`.github/workflows/ci.yml`) runs the full grid on every push — so if a
 suite is red locally, it will be red in CI too. Run at least the backend
