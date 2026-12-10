@@ -189,3 +189,28 @@ describe('Tri page', () => {
     expect(screen.getByRole('button', { name: /appliquer à/i })).toBeDisabled();
   });
 });
+
+describe('Tri page — load error', () => {
+  it('shows an error with retry instead of the "all categorized" empty state', async () => {
+    let fail = true;
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/api/tri/groups') {
+        if (fail) throw new Error('groups down');
+        return { groups: [group('carrefour', 12)], pagination: { total: 1, limit: 200, offset: 0 } };
+      }
+      if (path === '/api/categories') return { categories: [] };
+      throw new Error(`unexpected: ${path}`);
+    });
+    const user = userEvent.setup();
+    renderTri();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossible de charger les libellés à trier');
+    expect(alert).toHaveTextContent('groups down');
+    expect(screen.queryByText(/toutes les transactions sont catégorisées/i)).not.toBeInTheDocument();
+
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('carrefour')).toBeInTheDocument();
+  });
+});

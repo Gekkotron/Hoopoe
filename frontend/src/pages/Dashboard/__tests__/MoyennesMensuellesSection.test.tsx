@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MoyennesMensuellesSection } from '../MoyennesMensuellesSection';
 import { pinLocale } from '../../../test/i18n';
@@ -87,5 +88,27 @@ describe('MoyennesMensuellesSection', () => {
     renderWithProviders();
     // No trailing "s" in glissant, since monthCount === 1.
     expect(await screen.findByText(/sur 1 mois glissant\b/)).toBeInTheDocument();
+  });
+});
+
+describe('MoyennesMensuellesSection — load error', () => {
+  it('shows an error with retry instead of the "no history" empty state', async () => {
+    apiMock.mockRejectedValueOnce(new Error('report down'));
+    apiMock.mockResolvedValue({
+      rows: [
+        { month: '2025-03-01', category_id: 1, total: '-200.00' },
+        { month: '2025-04-01', category_id: 1, total: '-400.00' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithProviders();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossible de charger les moyennes mensuelles');
+    expect(alert).toHaveTextContent('report down');
+    expect(screen.queryByText(/pas encore d'historique/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('Dépense moyenne mensuelle')).toBeInTheDocument();
   });
 });

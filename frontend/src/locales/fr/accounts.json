@@ -101,7 +101,8 @@
     "row": {
       "addNote": "ajouter…",
       "editDate": "modifier la date"
-    }
+    },
+    "loadError": "Impossible de charger les points de contrôle"
   },
   "merge": {
     "title": "Fusionner <1>{{name}}</1> dans un autre compte",

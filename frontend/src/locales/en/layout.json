@@ -106,5 +106,8 @@
   "message": "your actions are stored only in your browser.",
   "reset": "Reset the demo",
   "resetDone": "Demo reset."
+ },
+ "session": {
+  "loadError": "Couldn't reach the server"
  }
 }

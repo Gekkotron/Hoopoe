@@ -230,3 +230,25 @@ describe('GoalDetailDrawer', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
+
+describe('GoalDetailDrawer — load error', () => {
+  it('shows an error with retry instead of "no events" when the event log fails', async () => {
+    let fail = true;
+    renderDrawer(mkGoal(), [EVENT], {
+      'GET /api/goals/5/events': () => {
+        if (fail) throw new Error('events down');
+        return { events: [EVENT] };
+      },
+    });
+    const user = userEvent.setup();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Impossible de charger l'historique");
+    expect(alert).toHaveTextContent('events down');
+    expect(screen.queryByText(/aucun mouvement/i)).not.toBeInTheDocument();
+
+    fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText(/prime de fin d’année/)).toBeInTheDocument();
+  });
+});

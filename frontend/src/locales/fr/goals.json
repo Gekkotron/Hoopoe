@@ -45,7 +45,8 @@
     "deleteConfirmDescription": "Ceci supprimera l'objectif et l'ensemble de son historique d'événements. L'action est irréversible.",
     "recentActivity": "Activité récente",
     "loadMore": "Voir plus",
-    "noEvents": "Aucun mouvement pour l'instant."
+    "noEvents": "Aucun mouvement pour l'instant.",
+    "eventsLoadError": "Impossible de charger l'historique"
   },
   "events": {
     "addTitle": "Enregistrer un versement",

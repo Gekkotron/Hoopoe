@@ -106,5 +106,8 @@
   "message": "vos actions sont enregistrées uniquement dans votre navigateur.",
   "reset": "Réinitialiser la démo",
   "resetDone": "Démo réinitialisée."
+ },
+ "session": {
+  "loadError": "Impossible de joindre le serveur"
  }
 }

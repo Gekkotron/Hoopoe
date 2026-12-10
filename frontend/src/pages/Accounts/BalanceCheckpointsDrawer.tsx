@@ -8,6 +8,7 @@ import type { BalanceCheckpoint } from '../../api/types';
 import { parseDecimal } from '../../lib/format';
 import { todayLocalIso } from '../../lib/dates';
 import { CheckpointRow } from './CheckpointRow';
+import { ErrorState } from '../../components/StateBlocks';
 
 // Translate a checkpoint-endpoint error into an actionable, localized
 // sentence. The backend returns 409 for date collisions and 400 with a Zod
@@ -133,7 +134,17 @@ export function BalanceCheckpointsDrawer({ accountId, currency }: { accountId: n
 
   return (
     <div className="mt-2">
-      {rows.length === 0 && !q.isLoading && (
+      {q.isError && (
+        <div className="mb-2">
+          <ErrorState
+            variant="inline"
+            title={t('checkpoints.loadError')}
+            error={q.error}
+            onRetry={() => void q.refetch()}
+          />
+        </div>
+      )}
+      {rows.length === 0 && !q.isLoading && !q.isError && (
         <div className="text-[11px] text-ink-500 italic mb-2">
           {t('checkpoints.emptyState')}
         </div>

@@ -82,7 +82,8 @@
     "pagesProgress": "{{progress}} / {{total}} pages",
     "unknownError": "OCR échec inconnu",
     "loadError": "Impossible de charger le texte reconnu — réessayez.",
-    "retryHint": "Fermez cette fenêtre et réessayez avec un fichier plus net ou mieux cadré."
+    "retryHint": "Fermez cette fenêtre et réessayez avec un fichier plus net ou mieux cadré.",
+    "pollError": "Impossible de suivre la reconnaissance"
   },
   "preview": {
     "heading": "Aperçu",

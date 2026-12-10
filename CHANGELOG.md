@@ -66,6 +66,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   row on screen.
 
 ### Fixed
+- **Failed loads no longer look like empty results.** When a request
+  fails, these screens now show an error with a Retry button instead of
+  an empty state: Transactions (accounts list down, which used to leave
+  the table blank), Sort, a goal's activity, Monthly averages and an
+  account's balance checkpoints. The OCR progress screen stops spinning
+  on a failed status poll. A server error on sign-in check shows
+  "Couldn't reach the server" instead of sending you to the login page;
+  only an expired session still does.
 - **`update.sh` no longer reports a failed boot as a successful update.**
   It now brings the stack up with `docker compose up -d --wait` and exits
   non-zero when the backend or frontend isn't healthy within
