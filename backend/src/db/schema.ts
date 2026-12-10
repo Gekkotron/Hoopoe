@@ -14,6 +14,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -65,7 +66,7 @@ export const recurringEssentialnessEnum = pgEnum('recurring_essentialness', [
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
-  username: text('username').notNull().unique(),
+  username: text('username').notNull().unique('users_username_key'),
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -125,10 +126,8 @@ export const accounts = pgTable(
   'accounts',
   {
     id: serial('id').primaryKey(),
-    // Nullable at the Drizzle layer (so legacy code paths that haven't been
-    // updated still compile) but enforced NOT NULL at the DB level by
-    // migration 0007. Insert sites must supply userId or Postgres rejects.
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    // NOT NULL since migration 0007 (multi-user).
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     type: text('type').notNull(),
     currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
@@ -156,6 +155,8 @@ export const accounts = pgTable(
   },
   (t) => ({
     uqUserName: uniqueIndex('accounts_user_name_idx').on(t.userId, t.name),
+    idxUser: index('accounts_user_idx').on(t.userId),
+    idxDisplayOrder: index('accounts_display_order_idx').on(t.displayOrder),
   }),
 );
 
@@ -163,7 +164,7 @@ export const accounts = pgTable(
 // by `priority` (highest first).
 export const accountFilenamePatterns = pgTable('account_filename_patterns', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   pattern: text('pattern').notNull(),
   accountId: integer('account_id')
     .notNull()
@@ -181,10 +182,8 @@ export const categories = pgTable(
   'categories',
   {
     id: serial('id').primaryKey(),
-    // Nullable at the Drizzle layer (so legacy code paths that haven't been
-    // updated still compile) but enforced NOT NULL at the DB level by
-    // migration 0007. Insert sites must supply userId or Postgres rejects.
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    // NOT NULL since migration 0007 (multi-user).
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     kind: categoryKindEnum('kind').notNull(),
     color: varchar('color', { length: 9 }),
@@ -244,6 +243,7 @@ export const categoryBudgets = pgTable(
     uqScoped: uniqueIndex('category_budgets_scoped_uniq')
       .on(t.userId, t.categoryId, t.period, t.accountId)
       .where(sql`account_id IS NOT NULL`),
+    idxUser: index('category_budgets_user_idx').on(t.userId),
   }),
 );
 
@@ -265,7 +265,7 @@ export const envelopeAssignments = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uniq: uniqueIndex('envelope_assignments_user_cat_month_uq')
+    uniq: unique('envelope_assignments_user_id_category_id_month_key')
       .on(t.userId, t.categoryId, t.month),
     byUserMonth: index('envelope_assignments_user_month_idx')
       .on(t.userId, t.month),
@@ -317,10 +317,8 @@ export const rules = pgTable(
   'rules',
   {
     id: serial('id').primaryKey(),
-    // Nullable at the Drizzle layer (so legacy code paths that haven't been
-    // updated still compile) but enforced NOT NULL at the DB level by
-    // migration 0007. Insert sites must supply userId or Postgres rejects.
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    // NOT NULL since migration 0007 (multi-user).
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     categoryId: integer('category_id')
       .notNull()
       .references(() => categories.id, { onDelete: 'cascade' }),
@@ -333,6 +331,10 @@ export const rules = pgTable(
   },
   (t) => ({
     idxPriority: index('rules_priority_idx').on(t.priority),
+    // Rule matching compares keywords accent- and case-insensitively.
+    idxKeywordNorm: index('rules_keyword_norm_idx').on(
+      sql`immutable_unaccent(lower(${t.keyword}))`,
+    ),
   }),
 );
 
@@ -370,7 +372,7 @@ export const ruleSplits = pgTable(
 
 export const fileImports = pgTable('file_imports', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   filename: text('filename').notNull(),
   accountId: integer('account_id')
     .notNull()
@@ -385,7 +387,9 @@ export const fileImports = pgTable('file_imports', {
   // Optional — set when the user reconciles the import against the bank's PDF.
   statedBalance: numeric('stated_balance', { precision: 14, scale: 2 }),
   statedBalanceDate: date('stated_balance_date'),
-});
+}, (t) => ({
+  idxUser: index('file_imports_user_idx').on(t.userId),
+}));
 
 // ---------------------------------------------------------------------------
 // transactions  —  one row per leg.
@@ -402,10 +406,8 @@ export const transactions = pgTable(
   'transactions',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    // Nullable at the Drizzle layer (so legacy code paths that haven't been
-    // updated still compile) but enforced NOT NULL at the DB level by
-    // migration 0007. Insert sites must supply userId or Postgres rejects.
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    // NOT NULL since migration 0007 (multi-user).
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     accountId: integer('account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -445,6 +447,15 @@ export const transactions = pgTable(
     idxAccountDate: index('transactions_account_date_idx').on(t.accountId, t.date),
     idxTransferGroup: index('transactions_transfer_group_idx').on(t.transferGroupId),
     idxCategory: index('transactions_category_idx').on(t.categoryId),
+    // Also serves lookups on user_id alone (migration 0052).
+    idxUserDate: index('transactions_user_date_idx').on(t.userId, t.date),
+    // Accent/case-insensitive label lookups, and the trigram index behind
+    // the Tri grouping's similarity search (see docs/contributors/database.md).
+    idxNormalizedLabelNorm: index('transactions_normalized_label_norm_idx').on(
+      sql`immutable_unaccent(lower(${t.normalizedLabel}))`,
+    ),
+    idxNormalizedLabelTrgm: index('transactions_normalized_label_trgm_idx')
+      .using('gin', t.normalizedLabel.op('gin_trgm_ops')),
   }),
 );
 
@@ -485,10 +496,8 @@ export const pdfImportDrafts = pgTable(
   'pdf_import_drafts',
   {
     id: serial('id').primaryKey(),
-    // Nullable at the Drizzle layer (so legacy code paths that haven't been
-    // updated still compile) but enforced NOT NULL at the DB level by
-    // migration 0007. Insert sites must supply userId or Postgres rejects.
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    // NOT NULL since migration 0007 (multi-user).
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     accountId: integer('account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
@@ -532,7 +541,7 @@ export const balanceCheckpoints = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uqAccountDate: uniqueIndex('balance_checkpoints_account_date_uq').on(
+    uqAccountDate: unique('balance_checkpoints_account_date_uq').on(
       t.accountId,
       t.checkpointDate,
     ),
@@ -619,7 +628,7 @@ export const recurringSeries = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uqUserLabelCadence: uniqueIndex('recurring_series_user_label_cadence_uq').on(
+    uqUserLabelCadence: unique('recurring_series_user_id_label_cadence_days_key').on(
       t.userId,
       t.label,
       t.cadenceDays,
@@ -772,7 +781,7 @@ export const bankConnectionAccounts = pgTable(
     lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
   },
   (t) => ({
-    uqConnectionUid: uniqueIndex('bank_connection_accounts_connection_uid_uq').on(
+    uqConnectionUid: unique('bank_connection_accounts_connection_id_bank_account_uid_key').on(
       t.connectionId,
       t.bankAccountUid,
     ),
@@ -840,7 +849,7 @@ export const savingsGoals = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uqUserAccountName: uniqueIndex('savings_goals_user_account_name_uq').on(
+    uqUserAccountName: unique('savings_goals_user_account_name_uq').on(
       t.userId,
       t.accountId,
       t.name,
@@ -885,7 +894,7 @@ export const accountValuations = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uqAccountDate: uniqueIndex('account_valuations_account_date_uq').on(t.accountId, t.date),
+    uqAccountDate: unique('account_valuations_account_date_uq').on(t.accountId, t.date),
     idxUser: index('account_valuations_user_idx').on(t.userId),
   }),
 );
@@ -920,7 +929,7 @@ export const loans = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    uqUserName: uniqueIndex('loans_user_name_uq').on(t.userId, t.name),
+    uqUserName: unique('loans_user_name_uq').on(t.userId, t.name),
     idxUser: index('loans_user_idx').on(t.userId),
   }),
 );

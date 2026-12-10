@@ -1,6 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { Account, BalancePoint } from '../../../api/types';
-import { accountUnlockDate, filterToAvailableOverTime, isAccountAvailable } from '../helpers';
+import {
+  accountUnlockDate,
+  filterToAvailableOverTime,
+  isAccountAvailable,
+  lastDayOfPrevMonthISODate,
+  monthAgoISODate,
+} from '../helpers';
+import { useTimezone } from '../../../test/timezone';
 
 function acc(partial: Partial<Account> & Pick<Account, 'id' | 'openingDate'>): Account {
   return {
@@ -23,12 +30,12 @@ describe('isAccountAvailable', () => {
 
   it('returns true once the lock window has elapsed', () => {
     const a = acc({ id: 1, openingDate: '2020-01-01', lockYears: 3 });
-    expect(isAccountAvailable(a, new Date('2024-01-01T00:00:00Z'))).toBe(true);
+    expect(isAccountAvailable(a, new Date(2024, 0, 1))).toBe(true);
   });
 
   it('returns false while still locked', () => {
     const a = acc({ id: 1, openingDate: '2020-01-01', lockYears: 5 });
-    expect(isAccountAvailable(a, new Date('2024-01-01T00:00:00Z'))).toBe(false);
+    expect(isAccountAvailable(a, new Date(2024, 0, 1))).toBe(false);
   });
 });
 
@@ -109,5 +116,42 @@ describe('filterToAvailableOverTime', () => {
     const out = filterToAvailableOverTime(pts, [cash, pea]);
     // PEA is fully dropped; cash account is untouched.
     expect(out.map((p) => p.account_id)).toEqual([20, 20]);
+  });
+});
+
+// 00:30 on March 1st in Europe/Paris is still Feb 28 in UTC: the instant
+// where a UTC "today" picks the wrong month window or unlock day.
+describe('just after local midnight (Europe/Paris)', () => {
+  useTimezone('Europe/Paris');
+  afterEach(() => { vi.useRealTimers(); });
+  const justAfterMidnight = () => new Date(2026, 2, 1, 0, 30);
+
+  it('lastDayOfPrevMonthISODate ends at the last complete LOCAL month', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(justAfterMidnight());
+    expect(lastDayOfPrevMonthISODate()).toBe('2026-02-28');
+  });
+
+  it('monthAgoISODate counts back from the LOCAL month', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(justAfterMidnight());
+    expect(monthAgoISODate(12)).toBe('2025-03-01');
+  });
+
+  it('isAccountAvailable unlocks on the LOCAL unlock day', () => {
+    const a = acc({ id: 1, openingDate: '2025-03-01', lockYears: 1 });
+    expect(isAccountAvailable(a, justAfterMidnight())).toBe(true);
+  });
+});
+
+describe('month window helpers with an explicit today', () => {
+  it('monthAgoISODate rolls back across a year boundary', () => {
+    expect(monthAgoISODate(12, '2026-03-01')).toBe('2025-03-01');
+    expect(monthAgoISODate(3, '2026-02-15')).toBe('2025-11-01');
+  });
+
+  it('lastDayOfPrevMonthISODate handles January and leap years', () => {
+    expect(lastDayOfPrevMonthISODate('2026-01-15')).toBe('2025-12-31');
+    expect(lastDayOfPrevMonthISODate('2024-03-01')).toBe('2024-02-29');
   });
 });

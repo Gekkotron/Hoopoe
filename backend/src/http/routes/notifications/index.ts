@@ -8,6 +8,7 @@ import { emitNotification } from '../../../domain/notifications/emit.js';
 import { renderFullDetail } from '../../../domain/notifications/render.js';
 import { loadUserLanguage } from '../../../domain/settings/loader.js';
 import type { Notification, NotificationPayload } from '../../../domain/notifications/types.js';
+import { currentLocalMonth } from '../../../lib/dates.js';
 
 const listQuery = z.object({
   unread: z.enum(['1']).optional(),
@@ -53,8 +54,7 @@ async function sampleTestPayload(
     case 'account_low':
       return { kind, accountId: acct.id, accountName: acct.name, balance: 42.5, floor: 100 };
     case 'envelope_exceeded': {
-      const now = new Date();
-      const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+      const { month } = currentLocalMonth();
       return { kind, categoryId: cat.id, categoryName: cat.name, envelope: 200, spent: 227.3, month };
     }
     case 'bank_sync_failed':

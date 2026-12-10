@@ -130,7 +130,7 @@ folder `backend/src/http/routes/goals/` with `crud.ts`, `events.ts`,
 
 | Method | Path                                     | Body                            | Notes                                                                 |
 |--------|------------------------------------------|---------------------------------|-----------------------------------------------------------------------|
-| GET    | `/api/goals/:id/events`                  | `?limit=50&before=<id>`         | Reverse-chronological, keyset paginated on `id`.                      |
+| GET    | `/api/goals/:id/events`                  | `?limit=50&before=<id>`         | Newest `event_date` first, ties on `id` DESC; keyset paginated on `(event_date, id)` (the `before` cursor is an event id). |
 | POST   | `/api/goals/:id/events`                  | `{ amount, eventDate, note? }`  | `amount` non-zero. 400 on write to a closed goal. Response includes `justReached: boolean`. |
 | PUT    | `/api/goals/:id/events/:eventId`         | `{ amount?, eventDate?, note? }`| Full editability — corrections are direct, not via offsetting entries. |
 | DELETE | `/api/goals/:id/events/:eventId`         | —                               | Direct delete; the UI uses the same 5-second undo-toast pattern as Transactions (`useDeferredDelete`). |

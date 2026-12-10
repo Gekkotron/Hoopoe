@@ -482,6 +482,42 @@ describe.skipIf(!RUN)('/api/reports', () => {
     'row.suggestedLimit === null',
   );
 
+  describe('unbudgetedCandidates average', () => {
+    // Window for month=2026-06 is the three completed months 2026-03..05.
+    async function candidateAverage(): Promise<string | undefined> {
+      const res = await app.inject({
+        method: 'GET', url: '/api/reports/budget?period=monthly&month=2026-06', headers: { cookie },
+      });
+      expect(res.statusCode).toBe(200);
+      const c = res.json().unbudgetedCandidates.find(
+        (x: { categoryId: number }) => x.categoryId === unbudgetedCatId,
+      );
+      return c?.average;
+    }
+
+    let unbudgetedCatId: number;
+    beforeAll(async () => {
+      const cat = await app.inject({
+        method: 'POST', url: '/api/categories', headers: { cookie },
+        payload: { name: 'RepUnbudgeted', kind: 'expense' },
+      });
+      unbudgetedCatId = cat.json().category.id;
+    });
+
+    it('averages over every month of the window, not only months with spend', async () => {
+      // History starts before the window, so all three months count.
+      await makeTx({ accountId: accountEURId, date: '2026-01-10', amount: '-5.00', rawLabel: 'old', categoryId: unbudgetedCatId });
+      await makeTx({ accountId: accountEURId, date: '2026-03-10', amount: '-90.00', rawLabel: 'once', categoryId: unbudgetedCatId });
+      expect(await candidateAverage()).toBe('30.00');
+    });
+
+    it('does not count window months before the first transaction', async () => {
+      // A ledger that starts in May has one month of history in the window.
+      await makeTx({ accountId: accountEURId, date: '2026-05-10', amount: '-60.00', rawLabel: 'new', categoryId: unbudgetedCatId });
+      expect(await candidateAverage()).toBe('60.00');
+    });
+  });
+
   it.todo(
     'lists unbudgetedCandidates from top-spending unbudgeted expense categories: ' +
     'two expense categories with spend in the last 3 periods — one has a budget (excluded), ' +

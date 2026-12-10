@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { realIsoDate } from '../../../lib/dates.js';
 
 export const ListQuery = z.object({
   accountId: z.coerce.number().int().positive().optional(),
@@ -7,8 +8,8 @@ export const ListQuery = z.object({
   // the "list transactions from this PDF import" affordance in the Imports
   // page's post-import banner.
   sourceFileId: z.coerce.number().int().positive().optional(),
-  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  fromDate: realIsoDate.optional(),
+  toDate: realIsoDate.optional(),
   minAmount: z.string().regex(/^-?\d+(\.\d{1,2})?$/).optional(),
   maxAmount: z.string().regex(/^-?\d+(\.\d{1,2})?$/).optional(),
   // Match exact amount, sign-agnostic — a search for "338" hits both -338 and
@@ -40,7 +41,7 @@ export const ListQuery = z.object({
 // frontend can update any subset without sending the others.
 export const PatchBody = z.object({
   accountId: z.number().int().positive().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: realIsoDate.optional(),
   amount: z.string().regex(/^-?\d+(\.\d{1,2})?$/).optional(),
   rawLabel: z.string().trim().min(1).max(512).optional(),
   categoryId: z.number().int().positive().nullable().optional(),
@@ -64,7 +65,7 @@ export const CategorizeBulkBody = z.object({
 // engine fires the same way it does at import time.
 export const CreateBody = z.object({
   accountId: z.number().int().positive(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: realIsoDate,
   amount: z.string().regex(/^-?\d+(\.\d{1,2})?$/),
   rawLabel: z.string().trim().min(1).max(512),
   categoryId: z.number().int().positive().nullable().optional(),

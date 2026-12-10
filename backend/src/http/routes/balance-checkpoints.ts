@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { realIsoDate } from '../../lib/dates.js';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { accounts, balanceCheckpoints } from '../../db/schema.js';
@@ -10,12 +11,8 @@ const decimal = z
   .string()
   .regex(/^-?\d+(\.\d{1,2})?$/, 'must be a decimal with up to 2 fraction digits');
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be ISO date YYYY-MM-DD');
-
 const CreateBody = z.object({
-  checkpointDate: isoDate,
+  checkpointDate: realIsoDate,
   expectedAmount: decimal,
   // Trim, treat empty/whitespace-only as omitted, cap length. Stored NULL when absent.
   note: z
@@ -28,7 +25,7 @@ const CreateBody = z.object({
 });
 
 const UpdateBody = z.object({
-  checkpointDate: isoDate.optional(),
+  checkpointDate: realIsoDate.optional(),
   expectedAmount: decimal.optional(),
   note: z
     .string()

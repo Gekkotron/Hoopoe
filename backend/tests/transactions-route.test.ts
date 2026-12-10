@@ -304,6 +304,27 @@ describe.skipIf(!RUN)('/api/transactions', () => {
       expect(res.json().transactions).toHaveLength(0);
     });
 
+    it('search treats % and _ as literal characters, not LIKE wildcards', async () => {
+      const pct = await makeTx({ accountId: accountAId, date: '2026-06-15', amount: '-1.00', rawLabel: 'REMISE 50% SOLDES' });
+      const und = await makeTx({ accountId: accountAId, date: '2026-06-16', amount: '-1.00', rawLabel: 'REF_ABC' });
+      await makeTx({ accountId: accountAId, date: '2026-06-17', amount: '-1.00', rawLabel: 'REFXABC PLAIN' });
+      await makeTx({ accountId: accountAId, date: '2026-06-18', amount: '-1.00', rawLabel: 'BACKSLASH A\\B' });
+      const search = async (needle: string) => {
+        const res = await app.inject({
+          method: 'GET', url: `/api/transactions?search=${encodeURIComponent(needle)}`,
+          headers: { cookie },
+        });
+        return res.json().transactions.map((t: { id: number }) => t.id);
+      };
+      expect(await search('%')).toEqual([pct]);
+      expect(await search('50%')).toEqual([pct]);
+      // Unescaped, `_` matches any one character, so "REFXABC" would match too.
+      expect(await search('ref_abc')).toEqual([und]);
+      expect(await search('_')).toEqual([und]);
+      // A backslash in the needle is literal too (it is the ESCAPE character).
+      expect(await search('a\\b')).toHaveLength(1);
+    });
+
     it('sorts by amount desc', async () => {
       await makeTx({ accountId: accountAId, date: '2026-06-15', amount: '-10.00', rawLabel: 'a' });
       await makeTx({ accountId: accountAId, date: '2026-06-16', amount: '-99.00', rawLabel: 'b' });
@@ -843,6 +864,27 @@ describe.skipIf(!RUN)('/api/transactions', () => {
         headers: { cookie }, payload: { ids: [] },
       });
       expect(res.statusCode).toBe(400);
+    });
+
+    it('rejects more than 500 ids with 400, like the bulk endpoints', async () => {
+      const ids = Array.from({ length: 501 }, (_, i) => i + 1);
+      const res = await app.inject({
+        method: 'POST', url: '/api/transactions/mark-not-duplicate',
+        headers: { cookie }, payload: { ids },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toMatch(/500/);
+    });
+
+    it('accepts exactly 500 ids', async () => {
+      const id = await makeTx({ accountId: accountAId, date: '2026-06-15', amount: '-1.00', rawLabel: 'x' });
+      const ids = [id, ...Array.from({ length: 499 }, (_, i) => 1_000_000_000 + i)];
+      const res = await app.inject({
+        method: 'POST', url: '/api/transactions/mark-not-duplicate',
+        headers: { cookie }, payload: { ids },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().updated).toBe(1);
     });
   });
 

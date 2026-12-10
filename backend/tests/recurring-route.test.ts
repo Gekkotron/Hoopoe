@@ -1,7 +1,9 @@
 // requires Postgres or PGlite + onboarding setup — run with RUN_DB_TESTS=1
 // (optionally DB_DRIVER=pglite for the embedded driver).
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { useTimezone } from './helpers/timezone.js';
+import { toLocalIso, todayLocalIso } from '../src/lib/dates.js';
 
 const RUN = !!process.env.RUN_DB_TESTS;
 
@@ -150,6 +152,35 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     expect(rows[0].memberCount).toBe(7);
   });
 
+  it('regenerate keeps a dismissed series dismissed when its dominant raw label changes', async () => {
+    await seedMonthlySpotify(4); // 2026-01..04 as "SPOTIFY"
+    await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });
+    const id = (await app.inject({ method: 'GET', url: '/api/recurring', headers: { cookie } })).json().recurring[0].id;
+    await app.inject({
+      method: 'PUT', url: `/api/recurring/${id}`, headers: { cookie },
+      payload: { status: 'dismissed' },
+    });
+
+    // The bank starts spelling it "SPOTIFY AB": seven more months make that
+    // the most frequent raw label of the cluster.
+    const rows = [];
+    for (let m = 5; m <= 11; m++) {
+      const date = `2026-${String(m).padStart(2, '0')}-15`;
+      rows.push({
+        userId, accountId, date, amount: '-9.99',
+        rawLabel: 'SPOTIFY AB', normalizedLabel: 'spotify ab', dedupKey: `spotify-ab-${date}`,
+      });
+    }
+    await db.insert(schema.transactions).values(rows);
+    await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });
+
+    const after = (await app.inject({ method: 'GET', url: '/api/recurring', headers: { cookie } })).json().recurring;
+    expect(after).toHaveLength(1);
+    expect(after[0].id).toBe(id);
+    expect(after[0].status).toBe('dismissed');
+    expect(after[0].memberCount).toBe(11);
+  });
+
   it('PUT rejects an empty patch with 400', async () => {
     await seedMonthlySpotify(6);
     await app.inject({ method: 'POST', url: '/api/recurring/regenerate', headers: { cookie } });
@@ -182,13 +213,13 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     // Add a second recurring pattern with a very recent last-seen so it
     // fires soon in the upcoming window.
     const soonDate = new Date();
-    soonDate.setUTCDate(soonDate.getUTCDate() - 2); // 2 days ago
-    const soonIso = soonDate.toISOString().slice(0, 10);
+    soonDate.setDate(soonDate.getDate() - 2); // 2 days ago
+    const soonIso = toLocalIso(soonDate);
     const soonRows = [];
     for (let i = 3; i >= 0; i--) {
       const d = new Date(soonDate);
-      d.setUTCDate(d.getUTCDate() - i * 30);
-      const iso = d.toISOString().slice(0, 10);
+      d.setDate(d.getDate() - i * 30);
+      const iso = toLocalIso(d);
       soonRows.push({
         userId, accountId, date: iso, amount: '-15.00',
         rawLabel: 'NETFLIX', normalizedLabel: 'netflix', dedupKey: `netflix-${iso}`,
@@ -207,7 +238,7 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     const labels = rows.map((r: { label: string }) => r.label);
     expect(labels).toContain('SPOTIFY');
     expect(labels).toContain('NETFLIX');
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = todayLocalIso();
     for (let i = 0; i < rows.length; i++) {
       expect(rows[i].nextDueAt >= todayIso).toBe(true);
       if (i > 0) {
@@ -318,5 +349,28 @@ describe.skipIf(!RUN)('/api/recurring', () => {
     expect(edf.latest).toBeCloseTo(-95);
     expect(edf.deltaPct).toBeCloseTo(18.75);
     expect(byLabel.get('FREEBOX')).toBeNull();
+  });
+
+  describe('just after local midnight (Europe/Paris)', () => {
+    useTimezone('Europe/Paris');
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('GET ?upcoming keys next_due_at off the LOCAL day', async () => {
+      // 00:30 on March 1st in Paris is still Feb 28 in UTC. A weekly series
+      // last seen Feb 21 was due Feb 28 (yesterday, locally), so its next
+      // occurrence is Mar 7; a UTC "today" would still report Feb 28.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 2, 1, 0, 30));
+      await db.insert(schema.recurringSeries).values({
+        userId, label: 'GYM', cadenceDays: 7, avgAmount: '-20.00',
+        firstSeenAt: '2026-01-31', lastSeenAt: '2026-02-21', nextDueAt: '2026-02-28',
+      });
+      const res = await app.inject({
+        method: 'GET', url: '/api/recurring?upcoming=30', headers: { cookie },
+      });
+      expect(res.statusCode).toBe(200);
+      const gym = res.json().recurring.find((r: { label: string }) => r.label === 'GYM');
+      expect(gym.nextDueAt).toBe('2026-03-07');
+    });
   });
 });

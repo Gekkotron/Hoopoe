@@ -7,6 +7,8 @@ import { userId } from '../plugins/auth.js';
 import { runRecurringDetectionStandalone } from '../../services/recurring-detect.js';
 import { detectPriceCreep } from '../../services/recurring-creep-core.js';
 import { addDays } from '../../domain/transfers/matching.js';
+import { todayLocalIso } from '../../lib/dates.js';
+import { nextDueOnOrAfter } from '../../services/recurring-cadence.js';
 
 const UpdateBody = z.object({
   status: z.enum(['detected', 'confirmed', 'dismissed']).optional(),
@@ -26,26 +28,6 @@ const ListQuery = z.object({
   // window instead of erroring. Non-integer / zero / negative still 400.
   upcoming: z.coerce.number().int().positive().optional(),
 });
-
-function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
-
-// Walk `lastSeen` forward in cadence-day steps until reaching or passing
-// today. Guarded loop bound because a corrupt row (cadenceDays=0) would
-// otherwise spin forever — the CHECK constraint prevents this at the DB
-// level but defence-in-depth is cheap.
-function computeNextDue(lastSeen: string, cadenceDays: number, today: string): string {
-  if (cadenceDays <= 0) return lastSeen;
-  let next = lastSeen;
-  for (let i = 0; i < 5000; i++) {
-    if (next >= today) return next;
-    next = addDays(next, cadenceDays);
-  }
-  return next;
-}
 
 export async function recurringRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.requireAuth);
@@ -160,11 +142,12 @@ export async function recurringRoutes(app: FastifyInstance): Promise<void> {
       // horizon. Alternative was to 400; PLAN.md's "capped at 180
       // server-side" phrasing implies a soft cap.
       const horizon = Math.min(UPCOMING_MAX_DAYS, requestedHorizon);
-      const today = todayIso();
+      // Local day: a series due "today" stays today until local midnight.
+      const today = todayLocalIso();
       const cutoff = addDays(today, horizon);
       const withNext = withCreep.map((r) => ({
         ...r,
-        nextDueAt: computeNextDue(r.lastSeenAt, r.cadenceDays, today),
+        nextDueAt: nextDueOnOrAfter(r.lastSeenAt, r.cadenceDays, today),
       }));
       const filtered = withNext.filter((r) => r.nextDueAt <= cutoff);
       filtered.sort((a, b) => a.nextDueAt.localeCompare(b.nextDueAt));
