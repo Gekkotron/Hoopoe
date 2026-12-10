@@ -51,14 +51,14 @@ export function PagesStep({
               <img
                 src={`data:image/png;base64,${p.pngBase64}`}
                 alt={t('tableStep.pageLabel', { number: p.pageIndex + 1 })}
-                className="w-full rounded bg-white"
+                className="w-full rounded-sm bg-white"
               />
               <span className="flex items-center justify-between mt-1.5 text-xs">
                 <span className={included ? 'text-sage-300' : 'text-ink-400'}>
                   {included ? '✓ ' : ''}{t('tableStep.pageLabel', { number: p.pageIndex + 1 })}
                 </span>
                 {!included && (
-                  <span className="px-1.5 py-0.5 rounded bg-ink-800 text-ink-300">
+                  <span className="px-1.5 py-0.5 rounded-sm bg-ink-800 text-ink-300">
                     {t('pagesStep.ignored')}
                   </span>
                 )}

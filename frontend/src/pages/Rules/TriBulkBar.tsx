@@ -52,7 +52,7 @@ export function TriBulkBar({
           type="checkbox"
           checked={createRules}
           onChange={(e) => setCreateRules(e.target.checked)}
-          className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-sage-300"
+          className="h-4 w-4 rounded-sm border-ink-700 bg-ink-900 accent-sage-300"
         />
         {t('tri.actions.createRule')}
       </label>

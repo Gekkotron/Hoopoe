@@ -83,7 +83,7 @@ export function FlatTable({
                       </select>
                       {(r.splits ?? []).length >= 2 && (
                         <span
-                          className="text-xs px-1.5 py-0.5 rounded bg-sage-900/40 text-sage-200 font-mono whitespace-nowrap"
+                          className="text-xs px-1.5 py-0.5 rounded-sm bg-sage-900/40 text-sage-200 font-mono whitespace-nowrap"
                           title={r.splits!.map((s) =>
                             `${(byId.get(s.categoryId ?? -1)?.name ?? '?')} ${s.percent}%`,
                           ).join(' · ')}
@@ -149,7 +149,7 @@ export function FlatTable({
                       onChange={(e) =>
                         updateRule.mutate({ id: r.id, patch: { enabled: e.target.checked } })
                       }
-                      className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-sage-300"
+                      className="h-4 w-4 rounded-sm border-ink-700 bg-ink-900 accent-sage-300"
                     />
                   </td>
                   <td className="px-4 py-2.5 text-right">

@@ -32,7 +32,7 @@ export function CheckpointPinCell({
             aria-pressed={checkpoint != null}
             aria-label={`${t('row.checkpointAriaLabel', { date: formatDate(tx.date) })}${driftMessage ? ` — ${driftMessage}` : ''}`}
             title={driftMessage ?? t('row.checkpointTitle')}
-            className={`inline-flex items-center gap-0.5 rounded p-0.5 transition disabled:opacity-40 disabled:cursor-wait ${
+            className={`inline-flex items-center gap-0.5 rounded-sm p-0.5 transition disabled:opacity-40 disabled:cursor-wait ${
               checkpoint != null
                 ? checkpointDrifted
                   ? 'text-amber-300 hover:text-amber-200'

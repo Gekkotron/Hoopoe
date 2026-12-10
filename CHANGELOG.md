@@ -50,6 +50,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   shown on an account's transaction list is now computed by Postgres for
   the rows on screen, instead of the backend loading the account's whole
   history on every page. The balances themselves are unchanged.
+- **Tailwind CSS 4.** The web app's styles now build with Tailwind 4 (and
+  TypeScript 6). The interface looks the same in all three themes, but
+  the minimum browser versions rise to Safari / iOS 16.4, Chrome 111 and
+  Firefox 128 (all from early 2023).
 - **Smoother transaction search.** The search box now waits until you
   pause typing before it filters, so a word sends one request instead of
   one per letter. While the next result loads, the list keeps showing the
@@ -201,6 +205,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node
   runtime bundled into the desktop app (now 22.23.5) is checked against
   nodejs.org's `SHASUMS256.txt`, whose own hash is pinned in the repo.
+- **Dependency advisories cleared.** The backend's Excel reader no longer
+  pulls in vulnerable `unzipper`, `uuid` or `glob` releases, and the
+  documentation site's Docusaurus toolchain is free of its `tinypool`,
+  `serialize-javascript` and `websocket-driver` advisories. Neither was
+  reachable from Hoopoe itself, and `npm audit` no longer reports them.
 
 ## [1.0.0-rc.11] - 2026-11-20
 

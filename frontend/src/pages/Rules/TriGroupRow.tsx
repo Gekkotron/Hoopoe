@@ -40,7 +40,7 @@ export function TriGroupRow({
           type="checkbox"
           checked={selected}
           onChange={onToggleSelect}
-          className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-sage-300"
+          className="h-4 w-4 rounded-sm border-ink-700 bg-ink-900 accent-sage-300"
         />
       </td>
       <td className="px-4 py-2.5 text-ink-100 font-mono text-xs max-w-[200px] truncate">{g.normalized_label}</td>

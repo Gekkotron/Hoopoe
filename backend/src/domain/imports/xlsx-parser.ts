@@ -15,9 +15,11 @@ import {
 
 // Excel (.xlsx) statement parser.
 //
-// Library: exceljs (MIT, actively maintained) rather than SheetJS, whose
-// community edition is only dumped once a year. exceljs is async-only, so
-// parseXlsx returns a Promise unlike the other parsers.
+// Library: exceljs (MIT) rather than SheetJS, whose community edition is
+// only dumped once a year. exceljs is async-only, so parseXlsx returns a
+// Promise unlike the other parsers. Its 4.4.0 release still pins vulnerable
+// unzipper, uuid and glob versions; package.json "overrides" lift them to
+// patched releases. Only the in-memory JSZip reader below is used here.
 //
 // Header detection reuses the CSV header vocabularies and accent-stripping
 // matcher. Bank exports often have preamble rows, so the first 20 rows are

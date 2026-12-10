@@ -33,7 +33,7 @@ export function Chip({
       </button>
       {(rule.splits ?? []).length >= 2 && (
         <span
-          className="text-[10px] px-1 rounded bg-sage-800/40 text-sage-100"
+          className="text-[10px] px-1 rounded-sm bg-sage-800/40 text-sage-100"
           title={t('split.flatTableBadgeTitle', { count: rule.splits!.length })}
         >
           {t('split.badge', { count: rule.splits!.length - 1 })}

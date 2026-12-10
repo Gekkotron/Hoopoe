@@ -66,7 +66,7 @@ export function PdfTemplateBuilder({ needsTemplate, onClose, onImported, onSaved
     s.amountMode === 'signed' ? s.signedCol !== null : s.debitCol !== null || s.creditCol !== null;
 
   return (
-    <div className="fixed inset-0 bg-ink-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-ink-950/80 backdrop-blur-xs flex items-center justify-center z-50 p-4">
       <div
         className="bg-ink-900 border border-ink-700 rounded-xl shadow-card max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden text-ink-100"
         style={{ backgroundColor: '#11141a', color: '#e6e8ed' }}

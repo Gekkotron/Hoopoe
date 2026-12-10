@@ -6,9 +6,53 @@
 /* Soft theme. @font-face is lazy: the files only download once a rule uses it. */
 @import '@fontsource-variable/plus-jakarta-sans/index.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Colours, fonts, shadows and the per-theme variable blocks still come from
+   the JS config, which builds them from src/theme/themes.ts. */
+@config '../tailwind.config.js';
+
+/* v3 hover. v4 wraps hover: / group-hover: / peer-hover: in
+   @media (hover: hover), so controls revealed on hover (notification row
+   actions, the rule-chip pencil) could no longer be reached on touch
+   devices, where a tap used to trigger the sticky :hover. */
+@custom-variant hover (&:hover);
+
+/* v3 line-heights. v4 makes them unitless ratios, so a child with an
+   arbitrary size (text-[10px] labels, badges, "manuel" notes) inherits a
+   shorter line-height than in v3 and rows shrink. Fixed rem values keep
+   every text-* utility's layout as it was. */
+@theme {
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
+
+/* Tailwind v4 changed three preflight defaults. Keep the v3 look:
+   borders default to gray-200 (not currentColor), placeholders to gray-400
+   (not 50% currentColor), and buttons keep the pointer cursor. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer base {
   /* Theme variables (colours as RGB channels, fonts, radii, shadows, halos,
@@ -50,7 +94,7 @@
   /* Distinctive focus: subtle accent ring, no offset because we use bg
      surfaces. Light themes raise the alpha so the ring keeps 3:1. */
   *:focus-visible {
-    @apply outline-none ring-2;
+    @apply outline-hidden ring-2;
     --tw-ring-color: rgb(var(--accent) / var(--focus-ring-alpha));
   }
 
@@ -58,13 +102,13 @@
      above is invisible on focusable SVG groups (Sankey nodes). Fall back to
      outline, which Chromium does paint on SVG since M120. */
   svg g[role="button"]:focus-visible {
-    @apply outline outline-2 outline-accent/60 outline-offset-2;
+    @apply outline-solid outline-2 outline-accent/60 outline-offset-2;
   }
 
   /* Native selects pick up our theme. */
   select option {
-    background-color: theme('colors.ink.900');
-    color: theme('colors.ink.100');
+    background-color: rgb(var(--ink-900));
+    color: rgb(var(--ink-100));
   }
 
   /* Sharper headings */
@@ -99,7 +143,7 @@ html.privacy-on .private {
 
 @layer components {
   .surface {
-    @apply rounded-surface border border-ink-800/70 bg-ink-900/60 backdrop-blur-sm shadow-card;
+    @apply rounded-surface border border-ink-800/70 bg-ink-900/60 backdrop-blur-xs shadow-card;
   }
   .surface-soft {
     @apply rounded-xl border border-ink-800/50 bg-ink-900/40;
@@ -114,22 +158,26 @@ html.privacy-on .private {
            placeholder:text-ink-500 focus:border-sage-300/50;
   }
 
-  .btn {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
            transition select-none active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed
            min-h-[40px];
   }
   .btn-primary {
-    @apply btn bg-accent text-accent-contrast hover:bg-accent-strong shadow-soft;
+    @apply bg-accent text-accent-contrast hover:bg-accent-strong shadow-soft;
   }
   .btn-secondary {
-    @apply btn border border-ink-800 bg-ink-900/70 text-ink-100 hover:border-ink-700 hover:bg-ink-850;
+    @apply border border-ink-800 bg-ink-900/70 text-ink-100 hover:border-ink-700 hover:bg-ink-850;
   }
   .btn-danger {
-    @apply btn border border-clay-700/60 bg-clay-800/40 text-clay-200 hover:bg-clay-700/40;
+    @apply border border-clay-700/60 bg-clay-800/40 text-clay-200 hover:bg-clay-700/40;
   }
   .btn-ghost {
-    @apply btn text-ink-300 hover:bg-ink-900 hover:text-ink-100;
+    @apply text-ink-300 hover:bg-ink-900 hover:text-ink-100;
   }
   /* Square icon-button base. Variant + size utilities come from the IconButton
      React wrapper (components/IconButton.tsx). */
@@ -139,82 +187,27 @@ html.privacy-on .private {
            disabled:opacity-40 disabled:cursor-not-allowed;
   }
 
-  .badge {
+  .badge,
+  .badge-sage,
+  .badge-clay {
     @apply inline-flex items-center rounded-md border border-ink-800 bg-ink-900/70 px-2 py-0.5
            text-[11px] font-medium tracking-wide text-ink-300;
   }
   .badge-sage {
-    @apply badge border-sage-800/60 bg-sage-900/30 text-sage-200;
+    @apply border-sage-800/60 bg-sage-900/30 text-sage-200;
   }
   .badge-clay {
-    @apply badge border-clay-800/60 bg-clay-900/30 text-clay-200;
+    @apply border-clay-800/60 bg-clay-900/30 text-clay-200;
   }
 
   .label {
     @apply text-[10px] uppercase tracking-[0.14em] text-ink-400 font-medium;
   }
 
-  .display {
-    font-family: var(--font-display);
-    font-variation-settings: 'opsz' 144, 'SOFT' 50, 'WONK' 0;
-  }
-  .display-italic {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-variation-settings: 'opsz' 144, 'SOFT' 60, 'WONK' 1;
-  }
-
-  /* Soft has no serif: its display figures and titles are a heavy
-     Plus Jakarta Sans, upright, like the brainstorm mockup. */
-  :root[data-theme='soft'] .display,
-  :root[data-theme='soft'] .display-italic {
-    font-weight: 700;
-    font-style: normal;
-    letter-spacing: -0.03em;
-  }
-
   /* Generic responsive table wrapper: forces horizontal scroll on small screens
      instead of breaking the layout. */
   .table-scroll {
     @apply overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0;
-  }
-  .table-scroll table:not(.stack-md) {
-    @apply min-w-[640px] w-full;
-  }
-  .table-scroll table.stack-md {
-    @apply w-full;
-  }
-
-  /* Mobile table reflow. Add `.stack-md` to a <table> whose cells are
-     self-explanatory when read top-to-bottom (a label input, a value, a
-     select, an action) — below the md breakpoint the row becomes a
-     vertical block, thead vanishes, and any explicit min-widths are lifted
-     (see the `.table-scroll table.stack-md` override above) so the row
-     fits any viewport. Above md the table stays a table. Cells marked
-     `data-hide-mobile` disappear entirely on mobile — use for redundant
-     meta the mobile card should suppress. */
-  @media (max-width: 767px) {
-    .stack-md { display: block; }
-    .stack-md thead { display: none; }
-    .stack-md tbody { display: block; }
-    .stack-md tr {
-      display: block;
-      padding: 0.75rem 0.875rem;
-      border-bottom: 1px solid theme('colors.ink.800' / 40%);
-    }
-    .stack-md tr:last-child { border-bottom: 0; }
-    .stack-md td {
-      display: block;
-      padding: 0.25rem 0 !important;
-      text-align: left !important;
-      max-width: none !important;
-    }
-    .stack-md td:empty { display: none; }
-    .stack-md td[data-hide-mobile] { display: none; }
-    /* Full-width form controls in stacked mode so selects/inputs earn the row. */
-    .stack-md td select,
-    .stack-md td input[type="text"],
-    .stack-md td input:not([type]) { width: 100%; }
   }
 
   /* Page header pattern — used by every top-level page. */
@@ -245,4 +238,74 @@ html.privacy-on .private {
 @keyframes slideup {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
+}
+
+/* Table reflow rules stay outside any layer on purpose. In v3 their
+   selectors (.stack-md td, 0,1,1) out-ranked single-class utilities, so a
+   stacked row shows every cell, including the `hidden md:table-cell` ones,
+   and the min-width override wins. Tailwind v4 puts utilities in a cascade
+   layer above components, which would let `hidden` win; unlayered CSS
+   beats every layer and keeps the v3 behaviour. */
+.table-scroll table:not(.stack-md) {
+  @apply min-w-[640px] w-full;
+}
+.table-scroll table.stack-md {
+  @apply w-full;
+}
+
+/* Mobile table reflow. Add `.stack-md` to a <table> whose cells are
+   self-explanatory when read top-to-bottom (a label input, a value, a
+   select, an action) — below the md breakpoint the row becomes a
+   vertical block, thead vanishes, and any explicit min-widths are lifted
+   (see the `.table-scroll table.stack-md` override above) so the row
+   fits any viewport. Above md the table stays a table. Cells marked
+   `data-hide-mobile` disappear entirely on mobile — use for redundant
+   meta the mobile card should suppress. */
+@media (max-width: 767px) {
+  .stack-md { display: block; }
+  .stack-md thead { display: none; }
+  .stack-md tbody { display: block; }
+  .stack-md tr {
+    display: block;
+    padding: 0.75rem 0.875rem;
+    border-bottom: 1px solid rgb(var(--ink-800) / 0.4);
+  }
+  .stack-md tr:last-child { border-bottom: 0; }
+  .stack-md td {
+    display: block;
+    padding: 0.25rem 0 !important;
+    text-align: left !important;
+    max-width: none !important;
+  }
+  .stack-md td:empty { display: none; }
+  .stack-md td[data-hide-mobile] { display: none; }
+  /* Full-width form controls in stacked mode so selects/inputs earn the row. */
+  .stack-md td select,
+  .stack-md td input[type="text"],
+  .stack-md td input:not([type]) { width: 100%; }
+}
+
+/* display / display-italic are utilities, not components, because markup
+   uses them with variants (placeholder:display-italic) and .page-title
+   @applies display; Tailwind v4 only allows both on @utility classes.
+   Soft has no serif: its display figures and titles are a heavy
+   Plus Jakarta Sans, upright, like the brainstorm mockup. */
+@utility display {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 144, 'SOFT' 50, 'WONK' 0;
+  :root[data-theme='soft'] & {
+    font-weight: 700;
+    font-style: normal;
+    letter-spacing: -0.03em;
+  }
+}
+@utility display-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-variation-settings: 'opsz' 144, 'SOFT' 60, 'WONK' 1;
+  :root[data-theme='soft'] & {
+    font-weight: 700;
+    font-style: normal;
+    letter-spacing: -0.03em;
+  }
 }

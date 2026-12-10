@@ -78,7 +78,7 @@ export function AmountStep({
       {amountMode === 'signed' ? (
         <>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-clay-300 mb-2">
-            <span className="inline-block w-2.5 h-2.5 rounded-sm bg-clay-300" /> {t('amountStep.signedColumnHeading')}
+            <span className="inline-block w-2.5 h-2.5 rounded-xs bg-clay-300" /> {t('amountStep.signedColumnHeading')}
           </h3>
           <ZoneCanvas
             pngBase64={page.pngBase64}
@@ -95,7 +95,7 @@ export function AmountStep({
         <div className="grid gap-5">
           <div className="border-l-4 border-clay-300 pl-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-clay-300 mb-2">
-              <span className="inline-block w-2.5 h-2.5 rounded-sm bg-clay-300" />
+              <span className="inline-block w-2.5 h-2.5 rounded-xs bg-clay-300" />
               <Trans i18nKey="pdf-template:amountStep.debitHeading">
                 Canvas 1/2 — Draw the <span className="uppercase tracking-wide">Debit</span> column
               </Trans>
@@ -114,7 +114,7 @@ export function AmountStep({
           </div>
           <div className="border-l-4 border-sage-300 pl-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-sage-300 mb-2">
-              <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sage-300" />
+              <span className="inline-block w-2.5 h-2.5 rounded-xs bg-sage-300" />
               <Trans i18nKey="pdf-template:amountStep.creditHeading">
                 Canvas 2/2 — Draw the <span className="uppercase tracking-wide">Credit</span> column
               </Trans>
@@ -137,7 +137,7 @@ export function AmountStep({
       <div className="mt-5">
         <label className="block text-sm text-ink-200 mb-1.5">{t('amountStep.templateNameLabel')}</label>
         <input
-          className="w-full rounded-lg border border-ink-700 bg-ink-850 text-ink-100 placeholder-ink-500 px-3 py-2 text-sm focus:border-sage-300 focus:outline-none transition"
+          className="w-full rounded-lg border border-ink-700 bg-ink-850 text-ink-100 placeholder:text-ink-500 px-3 py-2 text-sm focus:border-sage-300 focus:outline-hidden transition"
           value={label}
           onChange={(e) => onLabelChange(e.target.value)}
           placeholder={t('amountStep.templateNamePlaceholder')}

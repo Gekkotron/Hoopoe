@@ -94,7 +94,7 @@ export function WhatIfPanel({ detail, onClose, onSaveAsSimulation }: Props) {
           <div role="tablist" className="flex gap-1">
             {LEVERS.map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={lever === k} onClick={() => setLever(k)}
-                className={`px-2 py-1 text-xs rounded ${lever === k ? 'bg-ink-800 text-ink-100' : 'text-ink-500'}`}>
+                className={`px-2 py-1 text-xs rounded-sm ${lever === k ? 'bg-ink-800 text-ink-100' : 'text-ink-500'}`}>
                 {t(label)}
               </button>
             ))}

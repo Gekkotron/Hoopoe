@@ -1,6 +1,11 @@
 {
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": "."
+    // TypeScript 7 removed baseUrl, which @docusaurus/tsconfig still sets.
+    // Unset it and declare @site/* here so the path resolves from this file.
+    "baseUrl": null,
+    "paths": {
+      "@site/*": ["./*"]
+    }
   }
 }
