@@ -77,7 +77,7 @@ export function AdvancedEditor({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
       onClick={onClose}
     >
       <form
@@ -157,7 +157,7 @@ export function AdvancedEditor({
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-sage-300"
+                className="h-4 w-4 rounded-sm border-ink-700 bg-ink-900 accent-sage-300"
               />
               {t('advancedEditor.enabledLabel')}
             </label>

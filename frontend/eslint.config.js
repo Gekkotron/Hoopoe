@@ -15,7 +15,6 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'coverage/**',
-      'postcss.config.js',
       'tailwind.config.js',
     ],
   },

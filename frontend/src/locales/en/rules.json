@@ -188,6 +188,7 @@
       "period": "Period",
       "category": "Category"
     },
-    "emptyState": "All transactions are categorized."
+    "emptyState": "All transactions are categorized.",
+    "loadError": "Couldn't load the labels to sort"
   }
 }

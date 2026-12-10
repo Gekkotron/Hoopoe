@@ -1,6 +1,8 @@
 // requires Postgres + onboarding setup — run with RUN_DB_TESTS=1
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { useTimezone } from './helpers/timezone.js';
+import { toLocalIso, todayLocalIso } from '../src/lib/dates.js';
 
 const RUN = !!process.env.RUN_DB_TESTS;
 
@@ -323,7 +325,7 @@ describe.skipIf(!RUN)('/api/goals', () => {
       expect(res.statusCode).toBe(400);
     });
 
-    it('GET events keyset-paginates on id DESC', async () => {
+    it('GET events keyset-paginates on id DESC when events share a date', async () => {
       const g = await createGoal();
       const id = g.json().goal.id;
       const ids: number[] = [];
@@ -346,6 +348,120 @@ describe.skipIf(!RUN)('/api/goals', () => {
         headers: { cookie },
       });
       expect(page2.json().events.map((e: { id: number }) => e.id)).toEqual([ids[2], ids[1]]);
+    });
+
+    it('GET events lists by event_date DESC, not insertion order, and pages on (event_date, id)', async () => {
+      const g = await createGoal();
+      const id = g.json().goal.id;
+      // A backdated contribution (06-05) is entered after newer ones.
+      const dates = ['2026-06-10', '2026-06-20', '2026-06-05', '2026-06-20'];
+      const ids: number[] = [];
+      for (const eventDate of dates) {
+        const r = await app.inject({
+          method: 'POST', url: `/api/goals/${id}/events`,
+          headers: { cookie },
+          payload: { amount: '10.00', eventDate },
+        });
+        ids.push(r.json().event.id);
+      }
+      const all = await app.inject({
+        method: 'GET', url: `/api/goals/${id}/events`,
+        headers: { cookie },
+      });
+      // Same-day events tie-break on id DESC.
+      expect(all.json().events.map((e: { id: number }) => e.id)).toEqual([ids[3], ids[1], ids[0], ids[2]]);
+
+      const page1 = await app.inject({
+        method: 'GET', url: `/api/goals/${id}/events?limit=2`,
+        headers: { cookie },
+      });
+      expect(page1.json().events.map((e: { id: number }) => e.id)).toEqual([ids[3], ids[1]]);
+      const page2 = await app.inject({
+        method: 'GET', url: `/api/goals/${id}/events?limit=2&before=${ids[1]}`,
+        headers: { cookie },
+      });
+      expect(page2.json().events.map((e: { id: number }) => e.id)).toEqual([ids[0], ids[2]]);
+    });
+
+    it('GET events with a cursor from another goal returns an empty page', async () => {
+      const g1 = await createGoal({ name: 'Cursor A' });
+      const g2 = await createGoal({ name: 'Cursor B' });
+      const id1 = g1.json().goal.id;
+      const id2 = g2.json().goal.id;
+      const foreign = await app.inject({
+        method: 'POST', url: `/api/goals/${id2}/events`,
+        headers: { cookie },
+        payload: { amount: '10.00', eventDate: '2026-06-15' },
+      });
+      await app.inject({
+        method: 'POST', url: `/api/goals/${id1}/events`,
+        headers: { cookie },
+        payload: { amount: '10.00', eventDate: '2026-06-15' },
+      });
+      const res = await app.inject({
+        method: 'GET', url: `/api/goals/${id1}/events?before=${foreign.json().event.id}`,
+        headers: { cookie },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().events).toEqual([]);
+    });
+
+    // A concurrent writer holds the goal row lock with an uncommitted +60
+    // contribution, exactly as another in-flight POST would. The route must
+    // wait for it and then see its amount; without the lock it reads the
+    // pre-commit sum and reports the crossing twice (or not at all).
+    it.each([
+      { label: 'neither', saved: null, expected: true },
+      { label: 'both', saved: '50.00', expected: false },
+    ])('justReached is race-free: a concurrent crossing does not make $label report it', async ({ saved, expected }) => {
+      const { db } = await import('../src/db/client.js');
+      const { savingsGoals, savingsGoalEvents } = await import('../src/db/schema.js');
+      const { eq } = await import('drizzle-orm');
+      const g = await createGoal({ name: `Race ${saved ?? 'empty'}`, targetAmount: '100.00' });
+      const id = g.json().goal.id;
+      if (saved) {
+        await app.inject({
+          method: 'POST', url: `/api/goals/${id}/events`,
+          headers: { cookie },
+          payload: { amount: saved, eventDate: '2026-06-01' },
+        });
+      }
+
+      let settledBeforeCommit = false;
+      let post!: ReturnType<typeof app.inject>;
+      await db.transaction(async (tx) => {
+        await tx.select().from(savingsGoals).where(eq(savingsGoals.id, id)).for('update');
+        await tx.insert(savingsGoalEvents).values({
+          userId: uid, goalId: id, amount: '60.00', eventDate: '2026-06-15',
+        });
+        let settled = false;
+        post = app.inject({
+          method: 'POST', url: `/api/goals/${id}/events`,
+          headers: { cookie },
+          payload: { amount: '60.00', eventDate: '2026-06-16' },
+        });
+        void Promise.resolve(post).then(() => { settled = true; }, () => { settled = true; });
+        await new Promise((r) => setTimeout(r, 300));
+        settledBeforeCommit = settled;
+      });
+      const res = await post;
+      expect(settledBeforeCommit).toBe(false);
+      expect(res.statusCode).toBe(201);
+      expect(res.json().justReached).toBe(expected);
+    });
+
+    it('parallel contributions report the crossing exactly once', async () => {
+      const g = await createGoal({ name: 'Parallel', targetAmount: '100.00' });
+      const id = g.json().goal.id;
+      const results = await Promise.all(
+        Array.from({ length: 5 }, (_, i) => app.inject({
+          method: 'POST', url: `/api/goals/${id}/events`,
+          headers: { cookie },
+          payload: { amount: '30.00', eventDate: `2026-06-1${i}` },
+        })),
+      );
+      expect(results.map((r) => r.statusCode)).toEqual([201, 201, 201, 201, 201]);
+      expect(results.filter((r) => r.json().justReached === true)).toHaveLength(1);
     });
 
     it('PUT edits an event; DELETE removes it', async () => {
@@ -392,10 +508,10 @@ describe.skipIf(!RUN)('/api/goals', () => {
 
   describe('projection math', () => {
     it('sets overdueDays when past deadline and under target; no perMonthNeeded', async () => {
-      const nowIso = new Date().toISOString().slice(0, 10);
+      const nowIso = todayLocalIso();
       const past = new Date();
-      past.setUTCDate(past.getUTCDate() - 10);
-      const pastIso = past.toISOString().slice(0, 10);
+      past.setDate(past.getDate() - 10);
+      const pastIso = toLocalIso(past);
 
       const g = await createGoal({ name: 'Late', targetAmount: '1000.00', targetDate: pastIso });
       const id = g.json().goal.id;
@@ -412,8 +528,8 @@ describe.skipIf(!RUN)('/api/goals', () => {
 
     it('computes perMonthNeeded when the deadline is in the future', async () => {
       const future = new Date();
-      future.setUTCMonth(future.getUTCMonth() + 12);
-      const futureIso = future.toISOString().slice(0, 10);
+      future.setMonth(future.getMonth() + 12);
+      const futureIso = toLocalIso(future);
 
       const g = await createGoal({ name: 'Future', targetAmount: '1200.00', targetDate: futureIso });
       const id = g.json().goal.id;
@@ -433,6 +549,27 @@ describe.skipIf(!RUN)('/api/goals', () => {
       const single = await app.inject({ method: 'GET', url: `/api/goals/${id}`, headers: { cookie } });
       expect(single.json().goal.perMonthNeeded).toBeNull();
       expect(single.json().goal.overdueDays).toBeNull();
+    });
+
+    describe('just after local midnight (Europe/Paris)', () => {
+      useTimezone('Europe/Paris');
+      afterEach(() => { vi.useRealTimers(); });
+
+      it('counts overdue days from the LOCAL day', async () => {
+        // 00:30 on March 1st in Paris is still Feb 28 in UTC: a Feb 28
+        // deadline is one day overdue locally, zero by a UTC "today".
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 2, 1, 0, 30));
+        const g = await createGoal({ name: 'Midnight', targetAmount: '1000.00', targetDate: '2026-02-28' });
+        expect(g.statusCode).toBe(201);
+        expect(g.json().goal.overdueDays).toBe(1);
+        const id = g.json().goal.id;
+        const single = await app.inject({ method: 'GET', url: `/api/goals/${id}`, headers: { cookie } });
+        expect(single.json().goal.overdueDays).toBe(1);
+        const list = await app.inject({ method: 'GET', url: '/api/goals', headers: { cookie } });
+        const row = list.json().goals.find((x: { id: number }) => x.id === id);
+        expect(row.overdueDays).toBe(1);
+      });
     });
   });
 

@@ -211,7 +211,7 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
           <div className="inline-flex gap-0.5">
             <button
               onClick={() => onEdit(tx)}
-              className="p-1.5 rounded text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition"
+              className="p-1.5 rounded-sm text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition"
               title={t('edit', { ns: 'common' })}
               aria-label={t('edit', { ns: 'common' })}
             >
@@ -221,7 +221,7 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
             </button>
             <button
               onClick={() => onDelete(tx)}
-              className="p-1.5 rounded text-ink-600 hover:text-clay-300 hover:bg-ink-900 transition"
+              className="p-1.5 rounded-sm text-ink-600 hover:text-clay-300 hover:bg-ink-900 transition"
               title={t('delete', { ns: 'common' })}
               aria-label={t('delete', { ns: 'common' })}
             >

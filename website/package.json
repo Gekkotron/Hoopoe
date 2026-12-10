@@ -30,10 +30,28 @@
     "typescript": "~7.0.2"
   },
   "browserslist": {
-    "production": [">0.5%", "not dead", "not op_mini all"],
-    "development": ["last 3 chrome version", "last 3 firefox version", "last 5 safari version"]
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 3 chrome version",
+      "last 3 firefox version",
+      "last 5 safari version"
+    ]
   },
   "engines": {
     "node": ">=18.0"
+  },
+  "overrides": {
+    "@docusaurus/core": {
+      "tinypool": "^2.1.2"
+    },
+    "serialize-javascript": "^7.1.5",
+    "sockjs": {
+      "uuid": "^11.1.1"
+    },
+    "websocket-driver": "^0.8.3"
   }
 }

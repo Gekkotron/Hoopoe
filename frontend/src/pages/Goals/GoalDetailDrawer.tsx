@@ -9,6 +9,7 @@ import type { Account, SavingsGoal } from '../../api/types';
 import { parseDecimal } from '../../lib/format';
 import { todayLocalIso } from '../../lib/dates';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ErrorState } from '../../components/StateBlocks';
 import { GoalForm } from './GoalForm';
 import { EventRow } from './EventRow';
 
@@ -187,6 +188,14 @@ export function GoalDetailDrawer({
 
       <div className="border-t border-ink-800/60 pt-3">
         <div className="text-xs text-ink-400 mb-2">{t('drawer.recentActivity')}</div>
+        {eventsQ.isError && (
+          <ErrorState
+            variant="inline"
+            title={t('drawer.eventsLoadError')}
+            error={eventsQ.error}
+            onRetry={() => void eventsQ.refetch()}
+          />
+        )}
         {eventsQ.data?.events.length === 0 && (
           <div className="text-xs text-ink-600">{t('drawer.noEvents')}</div>
         )}

@@ -1,6 +1,6 @@
 {
   "name": "hoopoe-backend",
-  "version": "1.0.0-desktop-rc1",
+  "version": "1.0.0-rc.11",
   "private": true,
   "type": "module",
   "scripts": {
@@ -56,11 +56,18 @@
     "globals": "17.14.0",
     "pdfkit": "^0.21.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.2",
+    "typescript": "~6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "^5.1.1"
   },
   "engines": {
     "node": ">=20.11"
+  },
+  "overrides": {
+    "exceljs": {
+      "glob": "^14.0.6",
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   }
 }

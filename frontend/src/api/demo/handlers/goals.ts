@@ -182,9 +182,16 @@ function handleListEvents(req: DemoRequest) {
   goalOrThrow(goalId);
   const limit = req.query.limit ? Number(req.query.limit) : 50;
   const before = req.query.before ? Number(req.query.before) : undefined;
-  const rows = goalEvents()
-    .filter((e) => e.goalId === goalId && (before == null || e.id < before))
-    .sort((a, b) => b.id - a.id)
+  // Same order as the backend: eventDate DESC, then id DESC. The `before`
+  // cursor is an event id resolved to its (eventDate, id) position; an
+  // unknown cursor yields an empty page.
+  const desc = (a: SavingsGoalEvent, b: SavingsGoalEvent) =>
+    a.eventDate === b.eventDate ? b.id - a.id : a.eventDate < b.eventDate ? 1 : -1;
+  const mine = goalEvents().filter((e) => e.goalId === goalId);
+  const cursor = before == null ? null : mine.find((e) => e.id === before);
+  const rows = mine
+    .filter((e) => before == null || (cursor != null && desc(cursor, e) < 0))
+    .sort(desc)
     .slice(0, limit);
   return { events: rows };
 }

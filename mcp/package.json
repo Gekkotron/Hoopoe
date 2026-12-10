@@ -1,6 +1,6 @@
 {
   "name": "hoopoe-mcp",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.11",
   "private": true,
   "type": "module",
   "bin": { "hoopoe-mcp": "dist/index.js" },

@@ -1,4 +1,5 @@
 import { fetchBudgetRows } from '../../http/routes/reports/budget-queries.js';
+import { currentLocalMonth } from '../../lib/dates.js';
 
 // Reuses the exact aggregate that powers GET /api/reports/budget's spend
 // rollup (category_budgets joined against the tx_effective CTE), scoped to
@@ -19,12 +20,7 @@ export async function computeEnvelope(
   categoryId: number,
   accountId: number,
 ): Promise<{ spent: number; envelope: number | null; month: string }> {
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const monthIndex = now.getUTCMonth();
-  const month = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-  const startIso = `${month}-01`;
-  const endIso = new Date(Date.UTC(year, monthIndex + 1, 1)).toISOString().slice(0, 10);
+  const { month, startIso, endIso } = currentLocalMonth();
 
   const rows = await fetchBudgetRows(userId, 'monthly', startIso, endIso, accountId);
   const matches = rows.filter((r) => r.category_id === categoryId);

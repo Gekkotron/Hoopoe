@@ -22,7 +22,7 @@ export function HoldModal(props: {
   const disabled = parsedNum == null || parsedNum < 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs">
       <div className="surface p-6 w-full max-w-md flex flex-col gap-4">
         <h2 className="display text-lg">{t('envelopes.holdModal.title')}</h2>
         <div className="flex items-center gap-2">

@@ -97,7 +97,7 @@ export function NotificationsChannelsCard({
           </ol>
           <p>
             {t('settings.notifications.channels.browserNotificationsTip.httpNote_pre')}{' '}
-            <code className="rounded bg-ink-900/50 px-1 py-0.5 text-ink-100">
+            <code className="rounded-sm bg-ink-900/50 px-1 py-0.5 text-ink-100">
               {t('settings.notifications.channels.browserNotificationsTip.httpNote_flag')}
             </code>{' '}
             {t('settings.notifications.channels.browserNotificationsTip.httpNote_post')}

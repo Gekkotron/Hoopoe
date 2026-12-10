@@ -170,10 +170,26 @@ already up to date exits early. `--no-backup` skips the dump.
 ```
 
 `update.sh` runs a fast-forward `git pull --rebase`, rebuilds the
-`backend` and `frontend` containers with `--no-cache`, brings the stack
-back up in the background (`docker compose up -d --build`), and prunes
-any dangling images left over by the rebuild. Postgres is a stock image
-and is **not** rebuilt, so your data volume is preserved untouched.
+`backend` and `frontend` containers with `--no-cache`, writes a
+`pg_dump` safety backup into `./backups/` (owner-only, timestamped,
+e.g. `hoopoe-2026-12-10-040012-pre-update.sql`), brings the stack back
+up with `docker compose up -d --build --wait`, and prunes any dangling
+images left over by the rebuild. Postgres is a stock image and is
+**not** rebuilt, so your data volume is preserved untouched.
+
+The backup is taken right before the new backend starts and runs its
+migrations. Skip it with `HOOPOE_NO_BACKUP=1 ./update.sh` or
+`./update.sh --no-backup`; it is also skipped when the `db` container
+isn't running. The dumps are never deleted for you: prune old ones from
+`./backups/` yourself.
+
+`--wait` makes the script wait until the backend (`/health`, which needs
+the migrations done and Postgres reachable) and the frontend report
+healthy. If they aren't healthy within 300 seconds (set
+`HOOPOE_WAIT_TIMEOUT` to change it), the script prints the container
+states and exits non-zero, so a cron job or deploy runner sees the
+failure. Check `docker compose logs backend` and restore the dump if a
+migration went wrong.
 
 The script is safe to re-run — if there are no new commits and both
 containers are already up, it exits early without touching anything. If

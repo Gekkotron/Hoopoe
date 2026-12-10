@@ -37,7 +37,7 @@ export function Layout({ user }: { user: User }) {
       <DemoBanner />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Mobile top bar */}
-        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-ink-800/70 bg-ink-950/85 backdrop-blur">
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-ink-800/70 bg-ink-950/85 backdrop-blur-sm">
           <Brand />
           <div className="flex items-center gap-2">
             <NotificationBell />
@@ -56,7 +56,7 @@ export function Layout({ user }: { user: User }) {
         {/* Mobile drawer overlay */}
         {drawerOpen && (
           <div
-            className="md:hidden fixed inset-0 z-40 bg-ink-950/70 backdrop-blur-sm"
+            className="md:hidden fixed inset-0 z-40 bg-ink-950/70 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           >
             <aside

@@ -2,7 +2,7 @@ import { and, gte, isNotNull, isNull, lte, or, sql, eq, type SQL } from 'drizzle
 import type { z } from 'zod';
 import { transactions, transactionSplits } from '../../../db/schema.js';
 import type { ListQuery } from './schemas.js';
-import { buildAmountRange } from './helpers.js';
+import { buildAmountRange, escapeLike } from './helpers.js';
 
 // The single source of truth for what "the current filter" means. Both the
 // paginated list and the CSV export build their WHERE from here, so a filter
@@ -64,13 +64,18 @@ export function buildListWhere(uid: number, q: z.infer<typeof ListQuery>): SQL[]
     // Substring match across every user-facing text field, accent- and
     // case-insensitive. Four seq-scan LIKE branches — acceptable at
     // homelab scale (~<10k rows). If perf hurts, promote to a generated
-    // column + GIN trigram index (see TODO.md).
-    const needle = sql`immutable_unaccent(lower(${q.search}))`;
+    // column + GIN trigram index.
+    //
+    // The needle is a literal: `%` and `_` typed by the user must not act
+    // as LIKE wildcards ("50%" would otherwise match every row containing
+    // "50"). Escape them, and the escape character itself, before
+    // unaccent/lower, which leave all three unchanged.
+    const needle = sql`immutable_unaccent(lower(${escapeLike(q.search)}))`;
     where.push(sql`(
-      immutable_unaccent(lower(${transactions.rawLabel})) LIKE '%' || ${needle} || '%'
-      OR immutable_unaccent(lower(${transactions.normalizedLabel})) LIKE '%' || ${needle} || '%'
-      OR immutable_unaccent(lower(coalesce(${transactions.memo}, ''))) LIKE '%' || ${needle} || '%'
-      OR immutable_unaccent(lower(coalesce(${transactions.notes}, ''))) LIKE '%' || ${needle} || '%'
+      immutable_unaccent(lower(${transactions.rawLabel})) LIKE '%' || ${needle} || '%' ESCAPE '\\'
+      OR immutable_unaccent(lower(${transactions.normalizedLabel})) LIKE '%' || ${needle} || '%' ESCAPE '\\'
+      OR immutable_unaccent(lower(coalesce(${transactions.memo}, ''))) LIKE '%' || ${needle} || '%' ESCAPE '\\'
+      OR immutable_unaccent(lower(coalesce(${transactions.notes}, ''))) LIKE '%' || ${needle} || '%' ESCAPE '\\'
     )`);
   }
 

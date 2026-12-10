@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import type { CategoryReportRow } from '../../api/types';
 import { StatWidget } from '../../components/StatWidget';
-import { StatGridSkeleton } from '../../components/StateBlocks';
+import { ErrorState, StatGridSkeleton } from '../../components/StateBlocks';
 import { SectionRule } from '../../components/SectionRule';
 import { computeMonthlyStats } from './monthly-stats';
 import { AVG_WINDOW_MONTHS, monthAgoISODate, lastDayOfPrevMonthISODate } from './helpers';
@@ -37,6 +37,21 @@ export function MoyennesMensuellesSection({ currency }: Props): JSX.Element | nu
       <section>
         <SectionRule className="mb-4">{t('moyennes.title')}</SectionRule>
         <StatGridSkeleton n={3} />
+      </section>
+    );
+  }
+
+  // A failed report must not read as "no history yet".
+  if (statsQ.isError) {
+    return (
+      <section>
+        <SectionRule className="mb-4">{t('moyennes.title')}</SectionRule>
+        <ErrorState
+          variant="inline"
+          title={t('moyennes.loadError')}
+          error={statsQ.error}
+          onRetry={() => void statsQ.refetch()}
+        />
       </section>
     );
   }

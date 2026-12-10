@@ -40,7 +40,7 @@ export function SankeyBreakdownTooltip({
     <div
       role="tooltip"
       style={style}
-      className="z-10 rounded-md border border-ink-700 bg-ink-900/95 px-3 py-2 shadow-lg backdrop-blur-sm"
+      className="z-10 rounded-md border border-ink-700 bg-ink-900/95 px-3 py-2 shadow-lg backdrop-blur-xs"
     >
       <div className="label mb-1.5 flex items-baseline justify-between gap-2">
         <span>{node.label}</span>
@@ -50,7 +50,7 @@ export function SankeyBreakdownTooltip({
         {items.map((it, i) => (
           <li key={`${it.label}-${i}`} className="flex items-center gap-2 text-[11px]">
             <span
-              className="inline-block h-2 w-2 shrink-0 rounded-sm"
+              className="inline-block h-2 w-2 shrink-0 rounded-xs"
               style={{ background: it.color }}
             />
             <span className="flex-1 truncate text-ink-200">{it.label}</span>

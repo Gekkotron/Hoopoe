@@ -51,7 +51,8 @@
     "avgSavings": {
       "label": "Épargne moyenne mensuelle",
       "hint": "Revenus − dépenses, moyenne mensuelle."
-    }
+    },
+    "loadError": "Impossible de charger les moyennes mensuelles"
   },
   "insights": {
     "title": "Insights",

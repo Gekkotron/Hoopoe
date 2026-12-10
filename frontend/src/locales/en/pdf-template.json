@@ -82,7 +82,8 @@
     "pagesProgress": "{{progress}} / {{total}} pages",
     "unknownError": "Unknown OCR failure",
     "loadError": "Couldn't load the recognized text — try again.",
-    "retryHint": "Close this window and try again with a sharper or better-framed file."
+    "retryHint": "Close this window and try again with a sharper or better-framed file.",
+    "pollError": "Couldn't track the recognition"
   },
   "preview": {
     "heading": "Preview",

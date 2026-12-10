@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
 import { savingsGoals, savingsGoalEvents } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
@@ -42,15 +42,26 @@ export function registerEvents(app: FastifyInstance): void {
     const limit = q.data.limit ?? 50;
     const before = q.data.before;
 
+    // Newest contribution date first; same-day events tie-break on id. The
+    // `before` cursor stays an event id on the wire and is resolved to that
+    // event's (event_date, id) position, so a backdated event lands where its
+    // date says rather than where it was typed in. A cursor that is not an
+    // event of this goal matches nothing and yields an empty page.
     const rows = await db
       .select()
       .from(savingsGoalEvents)
       .where(
         before
-          ? and(eq(savingsGoalEvents.goalId, goalId), lt(savingsGoalEvents.id, before))
+          ? and(
+              eq(savingsGoalEvents.goalId, goalId),
+              sql`(${savingsGoalEvents.eventDate}, ${savingsGoalEvents.id}) < (
+                SELECT c.event_date, c.id FROM savings_goal_events c
+                WHERE c.id = ${before} AND c.goal_id = ${goalId}
+              )`,
+            )
           : eq(savingsGoalEvents.goalId, goalId),
       )
-      .orderBy(desc(savingsGoalEvents.id))
+      .orderBy(desc(savingsGoalEvents.eventDate), desc(savingsGoalEvents.id))
       .limit(limit);
     return { events: rows.map(serializeEvent) };
   });
@@ -65,14 +76,18 @@ export function registerEvents(app: FastifyInstance): void {
     }
     const body = parsed.data;
 
-    // justReached must observe both the pre- and post-insert sums under one
-    // read snapshot, otherwise a concurrent insert could flip the transition
-    // twice. Wrapping the read + insert in a single transaction is enough.
+    // justReached compares the sum before and after this insert, so event
+    // writes on one goal must not interleave. A transaction alone is not
+    // enough: under READ COMMITTED two concurrent POSTs each read the sum
+    // without the other's uncommitted insert, and both (or neither) report the
+    // crossing. Locking the goal row first serializes them; the next POST's
+    // SUM runs after this one commits and sees its amount.
     const result = await db.transaction(async (tx) => {
       const [goal] = await tx
         .select()
         .from(savingsGoals)
-        .where(and(eq(savingsGoals.id, goalId), eq(savingsGoals.userId, uid)));
+        .where(and(eq(savingsGoals.id, goalId), eq(savingsGoals.userId, uid)))
+        .for('update');
       if (!goal) return { kind: 'not_found' as const };
       if (goal.closedAt) return { kind: 'closed' as const };
 

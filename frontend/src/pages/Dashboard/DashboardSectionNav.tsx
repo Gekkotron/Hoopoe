@@ -73,7 +73,7 @@ export function DashboardSectionNav({ hidden }: { hidden?: ReadonlySet<string> }
   return (
     <nav
       aria-label={t('sectionNav.ariaLabel')}
-      className="md:sticky md:top-4 md:z-10 -mx-4 md:mx-0 px-4 md:px-3 py-2 overflow-x-auto md:overflow-visible md:rounded-xl md:border md:border-ink-800/70 md:bg-ink-950/80 md:backdrop-blur"
+      className="md:sticky md:top-4 md:z-10 -mx-4 md:mx-0 px-4 md:px-3 py-2 overflow-x-auto md:overflow-visible md:rounded-xl md:border md:border-ink-800/70 md:bg-ink-950/80 md:backdrop-blur-sm"
     >
       <ul className="flex items-center gap-2 whitespace-nowrap">
         {items.map((item) => {

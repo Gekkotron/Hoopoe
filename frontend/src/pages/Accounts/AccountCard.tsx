@@ -132,7 +132,7 @@ export function AccountCard({
       <div className="absolute top-3 right-3 flex items-center gap-1">
         <button
           type="button"
-          className="p-1 rounded text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition cursor-grab active:cursor-grabbing touch-none"
+          className="p-1 rounded-sm text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition cursor-grab active:cursor-grabbing touch-none"
           title={t('card.reorderTitle')}
           aria-label={t('card.reorderAriaLabel')}
           {...attributes}
@@ -160,7 +160,7 @@ export function AccountCard({
         {onMerge && (
           <details className="relative ml-1">
             <summary
-              className="p-1 rounded text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition cursor-pointer list-none"
+              className="p-1 rounded-sm text-ink-600 hover:text-ink-100 hover:bg-ink-900 transition cursor-pointer list-none"
               title={t('card.actionsTitle')}
               aria-label={t('card.actionsAriaLabel', { name: a.name })}
             >
@@ -173,7 +173,7 @@ export function AccountCard({
             <div className="absolute right-0 mt-1 min-w-[10rem] surface p-1 z-10">
               <button
                 type="button"
-                className="block w-full text-left px-2 py-1 text-sm text-ink-200 hover:bg-ink-900 rounded"
+                className="block w-full text-left px-2 py-1 text-sm text-ink-200 hover:bg-ink-900 rounded-sm"
                 onClick={(e) => {
                   e.preventDefault();
                   (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');

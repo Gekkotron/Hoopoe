@@ -10,6 +10,7 @@ import { addDays } from '../domain/transfers/matching.js';
 import {
   detectSeries,
   todayIso,
+  type DetectedSeries,
   type DetectionInputTx,
 } from './recurring-detect-core.js';
 
@@ -82,6 +83,8 @@ export async function runRecurringDetection(
       essentialnessByKey.set(`${s.label}|${s.cadenceDays}`, s.essentialness);
     }
   }
+
+  await adoptPreservedLabels(tx, detected, existing, preservedByKey);
 
   // Drop all detected-status rows (join rows cascade). Preserved rows
   // stay put; they get refreshed below if the detector still sees the
@@ -175,6 +178,63 @@ export async function runRecurringDetection(
   }
 
   return { detected: insertedCount, refreshed: refreshedCount };
+}
+
+const seriesKey = (s: { label: string; cadenceDays: number }): string => `${s.label}|${s.cadenceDays}`;
+
+// A series' identity is label|cadence and its label is the most frequent raw
+// label among its members, so a bank respelling a merchant flips the label and
+// the series would come back as a fresh 'detected' row: a dismissed series
+// resurfaces, a confirmed one is duplicated. A detected series with no exact
+// match therefore takes the label of the confirmed / dismissed series of the
+// same cadence that it shares the most member transactions with. Each
+// preserved series is adopted at most once (largest overlap first), or the
+// ON CONFLICT upsert would touch the same row twice. Mutates `detected`.
+async function adoptPreservedLabels<E extends { id: number; label: string; cadenceDays: number; status: string }>(
+  tx: Tx,
+  detected: DetectedSeries[],
+  existing: E[],
+  preservedByKey: Map<string, E>,
+): Promise<void> {
+  const detectedKeys = new Set(detected.map(seriesKey));
+  const unmatched = detected.filter((s) => !preservedByKey.has(seriesKey(s)));
+  const orphans = existing.filter((s) => s.status !== 'detected' && !detectedKeys.has(seriesKey(s)));
+  if (unmatched.length === 0 || orphans.length === 0) return;
+
+  const memberRows = await tx
+    .select({
+      seriesId: recurringSeriesTransactions.seriesId,
+      transactionId: recurringSeriesTransactions.transactionId,
+    })
+    .from(recurringSeriesTransactions)
+    .where(inArray(recurringSeriesTransactions.seriesId, orphans.map((o) => o.id)));
+  const membersBySeries = new Map<number, Set<number>>();
+  for (const m of memberRows) {
+    let set = membersBySeries.get(m.seriesId);
+    if (!set) membersBySeries.set(m.seriesId, (set = new Set()));
+    set.add(m.transactionId);
+  }
+
+  const pairs: Array<{ overlap: number; series: DetectedSeries; orphan: E }> = [];
+  for (const s of unmatched) {
+    for (const o of orphans) {
+      if (o.cadenceDays !== s.cadenceDays) continue;
+      const members = membersBySeries.get(o.id);
+      if (!members) continue;
+      const overlap = s.memberIds.filter((id) => members.has(id)).length;
+      if (overlap > 0) pairs.push({ overlap, series: s, orphan: o });
+    }
+  }
+  pairs.sort((a, b) => b.overlap - a.overlap);
+  const taken = new Set<DetectedSeries>();
+  const adopted = new Set<number>();
+  for (const { series, orphan } of pairs) {
+    if (taken.has(series) || adopted.has(orphan.id)) continue;
+    taken.add(series);
+    adopted.add(orphan.id);
+    preservedByKey.set(seriesKey(orphan), orphan);
+    series.label = orphan.label;
+  }
 }
 
 // Convenience wrapper for callsites that don't already own a

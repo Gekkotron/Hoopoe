@@ -22,7 +22,7 @@ your box, your rules.
 - **Private by design.** No cloud, no telemetry, no SaaS backend.
   The backend port is published on `127.0.0.1` only, bank sync (optional) is a BYO-credentials
   pass-through, secrets are AES-256-GCM at rest. One Docker Compose or
-  one `.dmg`/`.exe`/`.AppImage` — your pick, same features.
+  one `.dmg`/`.exe`/`.deb` — your pick, same features.
 - **Budgets, two ways.** *Caps* (a soft per-category limit the app warns
   you about) and *Envelopes* (strict YNAB-style allocation of every
   euro). Pick either at `/budgets`, switch any time, same data.
@@ -66,7 +66,7 @@ how you want to use Hoopoe:
   nginx) on a machine you leave on. Multi-user, LAN-wide, everyone in
   the household reaches it in a browser. See the
   [Quickstart](#quickstart-docker) below.
-- **Solo user (Desktop).** A single `.dmg` / `.exe` / `.AppImage` you
+- **Solo user (Desktop).** A single `.dmg` / `.exe` / `.deb` you
   download and launch. Single-user, everything runs in-process with an
   embedded PGlite database — no Docker, no other prerequisites. See
   the [desktop install guide](docs/users/desktop-install.md).
@@ -238,9 +238,9 @@ libraries and why each one).
 
 ## Stack
 
-- **Backend:** Node 20 + Fastify 5 + TypeScript + Drizzle ORM
+- **Backend:** Node 22+ + Fastify 5 + TypeScript + Drizzle ORM
 - **Database:** PostgreSQL 16 (`pg_trgm`, `unaccent`, `pgcrypto`)
-- **Frontend:** React 18 + Vite + Tailwind 3 + TanStack Query
+- **Frontend:** React 19 + Vite + Tailwind 4 + TanStack Query
 - **Packaging (family-server path):** single `docker-compose.yml`
   (postgres + backend + frontend).
 - **Packaging (desktop path):** Tauri 2 shell + directory-based sidecar
@@ -444,8 +444,7 @@ labels.
 
 Hoopoe is a solo-maintained side project. The roadmap below is a
 **direction of travel**, not a schedule — see [`CHANGELOG.md`](CHANGELOG.md)
-for what's landed, [`STATUS.md`](STATUS.md) for the most recent work, and
-[`TODO.md`](TODO.md) for the raw brainstorm behind the v2 candidates.
+for what's landed, including the most recent work under `[Unreleased]`.
 
 ### Milestones (v1)
 
@@ -483,8 +482,7 @@ for what's landed, [`STATUS.md`](STATUS.md) for the most recent work, and
 ### Possible next steps (v2)
 
 Nothing here is committed — treat it as a menu contributors and sponsors
-can help prioritise. Grouped by theme; see [`TODO.md`](TODO.md) for the
-full brainstorm with per-item context.
+can help prioritise. Grouped by theme.
 
 **Ergonomics** — small wins, high signal
 

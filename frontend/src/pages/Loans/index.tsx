@@ -77,7 +77,7 @@ export function Loans() {
             role="tab"
             aria-selected={tab === k}
             onClick={() => selectTab(k)}
-            className={`px-3 py-1.5 text-xs rounded ${tab === k ? 'bg-ink-800 text-ink-100' : 'text-ink-500 hover:text-ink-100'}`}
+            className={`px-3 py-1.5 text-xs rounded-sm ${tab === k ? 'bg-ink-800 text-ink-100' : 'text-ink-500 hover:text-ink-100'}`}
           >
             {t(`tabs.${k}`)}
           </button>

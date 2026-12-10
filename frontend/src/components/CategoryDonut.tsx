@@ -183,7 +183,7 @@ export function CategoryDonut({ data, currency = 'EUR', centerLabel }: Props) {
               amount: formatAmount(s.amount, currency),
               percent: Math.round(s.fraction * 100),
             })}
-            className={`group flex items-baseline gap-3 rounded-md px-2 py-1.5 text-sm transition cursor-default focus:outline-none focus:ring-2 focus:ring-ink-500 ${
+            className={`group flex items-baseline gap-3 rounded-md px-2 py-1.5 text-sm transition cursor-default focus:outline-hidden focus:ring-2 focus:ring-ink-500 ${
               hovered === i ? 'bg-ink-850' : ''
             }`}
             onMouseEnter={() => setHovered(i)}

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { userId } from '../../plugins/auth.js';
 import { BudgetQuery } from './schemas.js';
-import { annotateBudgetRow, elapsedIn, priorPeriodKeys } from './period-math.js';
+import { annotateBudgetRow, priorPeriodKeys, resolveBudgetWindow } from './period-math.js';
 import { loadUserRates } from '../../../domain/fx/rates-repo.js';
 import { loadUserDisplayCurrency } from '../../../domain/settings/loader.js';
 import { resolveDisplayCurrency } from './balance.js';
@@ -39,34 +39,18 @@ export function registerBudgetRoute(app: FastifyInstance): void {
     }
     const { period, accountId } = parsed.data;
 
-    // Resolve the period bounds and windowDays/elapsedDays. Default period
-    // uses UTC components so it agrees with elapsedIn's UTC comparison —
-    // otherwise, for local timezones ahead of UTC (Europe/Paris, etc.),
-    // the first hour or two of the new month reports the *previous* server-
-    // local month as the default while elapsedIn keys off the new UTC one,
-    // producing elapsedDays=0 for the returned month.
-    const now = new Date();
-    const [periodStart, periodEndExclusive, windowDays, elapsedDays, monthOut, yearOut] =
-      (() => {
-        if (period === 'monthly') {
-          const m = parsed.data.month
-            ?? `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-          const [y, mm] = m.split('-').map(Number);
-          const start = new Date(Date.UTC(y!, mm! - 1, 1));
-          const end = new Date(Date.UTC(y!, mm!, 1));
-          const wDays = Math.round((end.getTime() - start.getTime()) / 86_400_000);
-          const eDays = elapsedIn(start, end, now);
-          return [start, end, wDays, eDays, m, undefined] as const;
-        } else {
-          const y = parsed.data.year ?? String(now.getUTCFullYear());
-          const yn = Number(y);
-          const start = new Date(Date.UTC(yn, 0, 1));
-          const end = new Date(Date.UTC(yn + 1, 0, 1));
-          const wDays = Math.round((end.getTime() - start.getTime()) / 86_400_000);
-          const eDays = elapsedIn(start, end, now);
-          return [start, end, wDays, eDays, undefined, y] as const;
-        }
-      })();
+    // Resolve the period bounds and windowDays/elapsedDays against the
+    // user's local day (see resolveBudgetWindow). `now` is that day as a
+    // UTC-midnight Date, so the UTC period math below stays exact.
+    const {
+      start: periodStart,
+      endExclusive: periodEndExclusive,
+      windowDays,
+      elapsedDays,
+      monthOut,
+      yearOut,
+      today: now,
+    } = resolveBudgetWindow(period, { month: parsed.data.month, year: parsed.data.year }, new Date());
 
     const startIso = periodStart.toISOString().slice(0, 10); // YYYY-MM-DD
     const endIso = periodEndExclusive.toISOString().slice(0, 10);

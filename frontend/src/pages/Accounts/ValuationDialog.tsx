@@ -79,7 +79,7 @@ export function ValuationDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={t('valuation.title', { name: account.name })}

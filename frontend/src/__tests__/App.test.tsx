@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
@@ -160,5 +161,35 @@ describe('App router + auth gate', () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalled());
     expect(screen.queryByText('login-page')).not.toBeInTheDocument();
     expect(screen.queryByText('dashboard-page')).not.toBeInTheDocument();
+  });
+});
+
+describe('App auth gate — /me failure', () => {
+  it('shows an error with retry (not /login) when /me fails with a non-401, then recovers', async () => {
+    let fail = true;
+    apiMock.mockImplementation(async () => {
+      if (fail) throw new ApiError('server crashed', 500, null);
+      return { user: { id: 1, username: 'julien' } };
+    });
+    const user = userEvent.setup();
+    renderApp('/transactions');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossible de joindre le serveur');
+    expect(alert).toHaveTextContent('server crashed');
+    expect(screen.queryByText('login-page')).not.toBeInTheDocument();
+
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('transactions-page')).toBeInTheDocument();
+  });
+
+  it('still sends a 401 from /me to /login', async () => {
+    apiMock.mockImplementation(async () => {
+      throw new ApiError('unauthorized', 401, null);
+    });
+    renderApp('/');
+    expect(await screen.findByText('login-page')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

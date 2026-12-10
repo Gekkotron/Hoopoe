@@ -216,6 +216,12 @@ Conventions pratiques :
 - Gardez `backend/src/db/schema.ts` synchronisé dans le même commit.
   Les types Drizzle sont la source de vérité de la couche API ; toute
   divergence remonte sous forme d'erreurs d'exécution.
+  `backend/tests/db-schema-drift.test.ts` (soumis à la base) échoue
+  quand une table, le NOT NULL d'une colonne, un index ou une
+  contrainte UNIQUE diffère entre `schema.ts` et la base migrée, et
+  nomme l'écart. Déclarez un index ou une contrainte sous le nom exact
+  que lui donne la migration (Postgres nomme un `UNIQUE (a, b)` en
+  ligne `<table>_a_b_key`).
 - Préférez le SQL brut à la génération par Drizzle Kit. Toutes les
   migrations de cet arbre sont écrites à la main.
 

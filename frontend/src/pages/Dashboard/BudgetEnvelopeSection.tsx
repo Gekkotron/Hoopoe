@@ -65,8 +65,8 @@ export function BudgetEnvelopeSection(): JSX.Element | null {
         <div>
           <div className="label">{t('envelopeTile.stats.assigned')}</div>
           <div className="text-xl">{formatAmount(data.pool.assignedCumulative)}</div>
-          <div className="h-1.5 mt-1 bg-ink-800 rounded">
-            <div className="h-full bg-sage-500 rounded" style={{ width: `${(pct * 100).toFixed(0)}%` }} />
+          <div className="h-1.5 mt-1 bg-ink-800 rounded-sm">
+            <div className="h-full bg-sage-500 rounded-sm" style={{ width: `${(pct * 100).toFixed(0)}%` }} />
           </div>
         </div>
         <div>

@@ -45,7 +45,8 @@
     "deleteConfirmDescription": "This removes the goal and all its event history. Cannot be undone.",
     "recentActivity": "Recent activity",
     "loadMore": "Load more",
-    "noEvents": "No movements yet."
+    "noEvents": "No movements yet.",
+    "eventsLoadError": "Couldn't load the history"
   },
   "events": {
     "addTitle": "Record a contribution",

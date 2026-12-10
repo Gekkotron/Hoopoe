@@ -195,9 +195,49 @@ Practical conventions:
   skips applied files, so this is belt-and-braces.
 - Keep `backend/src/db/schema.ts` in sync in the same commit. The
   Drizzle types are the API layer's source of truth; drift between
-  the two shows up as runtime errors.
+  the two shows up as runtime errors. `backend/tests/db-schema-drift.test.ts`
+  (DB-gated) fails when a table, a column's NOT NULL, an index or a
+  UNIQUE constraint differs between `schema.ts` and the migrated
+  database, and names the difference. Declare an index or constraint
+  under the exact name the migration gives it (Postgres names an inline
+  `UNIQUE (a, b)` `<table>_a_b_key`).
 - Prefer plain SQL over Drizzle Kit generation. Every migration in
   this tree is hand-written.
+
+### Shipped migrations are frozen
+
+The runner tracks files by name only, with no checksum. Editing a file
+that has already shipped changes nothing on installs that applied it,
+and fresh installs then build a different schema from upgraded ones.
+Treat every shipped file as read-only and put any correction in a new
+migration.
+
+### Known caveat: `0007_multi_user.sql` assigns old data to user 1
+
+Before 0007 Hoopoe had a single account, and onboarding was locked once
+it existed. 0007 added `user_id` to every data table and filled it with
+`1` for every existing row, on the assumption that this one account had
+id 1. That assumption is the only one the file makes, and it is not
+checked:
+
+- **Fresh install** (no data yet): the backfill updates nothing. The
+  `Divers` category seeded by `0000` is deleted first when no user 1
+  exists, and onboarding reseeds it per user.
+- **Upgrade where the single account is user 1** (the normal case): every
+  row lands on the right owner.
+- **Upgrade where no user has id 1**, because the account was recreated
+  or a failed insert consumed id 1 from the sequence: the backfill
+  violates the `users(id)` foreign key, the migration rolls back and the
+  server refuses to boot. Nothing is assigned to the wrong user. To
+  recover, renumber that account to id 1 in the database before the
+  next boot.
+- **Upgrade with more than one account** (only possible if the lockout
+  was bypassed): every pre-existing row goes to user 1 and the others
+  start empty. Nothing in 0007 can tell whose rows they were.
+
+Upgrades from a version older than 0007 are the only ones affected; every
+table added since then gets its `user_id` from the request that writes
+the row.
 
 ## Deferrable triggers for transaction splits
 

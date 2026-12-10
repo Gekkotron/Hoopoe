@@ -184,3 +184,23 @@ describe('BalanceCheckpointsDrawer', () => {
     await waitFor(() => expect(screen.queryByText(/existe déjà à cette date sur ce compte/i)).not.toBeInTheDocument());
   });
 });
+
+describe('BalanceCheckpointsDrawer — load error', () => {
+  it('shows an error with retry instead of the empty state when the list fails', async () => {
+    listMock.mockRejectedValueOnce(new ApiError('checkpoints down', 500, null));
+    listMock.mockResolvedValueOnce({ checkpoints: [{
+      id: 1, accountId: 1, checkpointDate: '2025-06-01',
+      expectedAmount: '100.00', note: null, createdAt: '2026-01-01T00:00:00Z' }] });
+    const user = userEvent.setup();
+    renderDrawer();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossible de charger les points de contrôle');
+    expect(alert).toHaveTextContent('checkpoints down');
+    expect(screen.queryByText(/aucun point de contrôle/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('2025')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

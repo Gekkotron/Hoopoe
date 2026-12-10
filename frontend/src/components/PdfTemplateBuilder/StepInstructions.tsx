@@ -35,7 +35,7 @@ export function StepInstructions({
         <div className="flex items-center gap-2 mt-0.5">
           <span
             aria-hidden="true"
-            className="inline-block w-3 h-3 rounded-sm shrink-0"
+            className="inline-block w-3 h-3 rounded-xs shrink-0"
             style={{ backgroundColor: color }}
           />
           <h3 className="text-base font-semibold text-ink-50 leading-snug">

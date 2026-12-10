@@ -11,6 +11,7 @@ import { useTourAnchor } from '../../hooks/useTourAnchor';
 import { TourReplayIcon } from '../../components/TourReplayIcon';
 import { TriGroupRow } from './TriGroupRow';
 import { TriBulkBar } from './TriBulkBar';
+import { ErrorState } from '../../components/StateBlocks';
 
 export function Tri() {
   const { t } = useTranslation(['rules', 'common']);
@@ -176,50 +177,59 @@ export function Tri() {
         onClearSelection={clearSel}
       />
 
-      <div ref={rulesListAnchor} className="surface overflow-hidden">
-        <div className="table-scroll">
-          <table className="w-full text-sm stack-md">
-            <thead className="text-left">
-              <tr className="border-b border-ink-800/70">
-                <th className="px-4 py-3 w-8"></th>
-                <th className="px-4 py-3 label font-normal">{t('tri.columns.normalizedLabel')}</th>
-                <th className="px-4 py-3 label font-normal hidden lg:table-cell">{t('tri.columns.example')}</th>
-                <th className="px-4 py-3 label font-normal text-right hidden sm:table-cell">{t('tri.columns.count')}</th>
-                <th className="px-4 py-3 label font-normal text-right">{t('tri.columns.total')}</th>
-                <th className="px-4 py-3 label font-normal hidden md:table-cell">{t('tri.columns.period')}</th>
-                <th className="px-4 py-3 label font-normal">{t('tri.columns.category')}</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-ink-500">
-                    <span className="display-italic">
-                      {groupsQ.isLoading ? t('loading', { ns: 'common' }) : t('tri.emptyState')}
-                    </span>
-                  </td>
+      <div ref={rulesListAnchor} className={groupsQ.isError ? undefined : 'surface overflow-hidden'}>
+        {groupsQ.isError ? (
+          // A failed load must not read as "everything is categorized".
+          <ErrorState
+            title={t('tri.loadError')}
+            error={groupsQ.error}
+            onRetry={() => void groupsQ.refetch()}
+          />
+        ) : (
+          <div className="table-scroll">
+            <table className="w-full text-sm stack-md">
+              <thead className="text-left">
+                <tr className="border-b border-ink-800/70">
+                  <th className="px-4 py-3 w-8"></th>
+                  <th className="px-4 py-3 label font-normal">{t('tri.columns.normalizedLabel')}</th>
+                  <th className="px-4 py-3 label font-normal hidden lg:table-cell">{t('tri.columns.example')}</th>
+                  <th className="px-4 py-3 label font-normal text-right hidden sm:table-cell">{t('tri.columns.count')}</th>
+                  <th className="px-4 py-3 label font-normal text-right">{t('tri.columns.total')}</th>
+                  <th className="px-4 py-3 label font-normal hidden md:table-cell">{t('tri.columns.period')}</th>
+                  <th className="px-4 py-3 label font-normal">{t('tri.columns.category')}</th>
+                  <th className="px-4 py-3"></th>
                 </tr>
-              ) : (
-                groups.map((g) => (
-                  <TriGroupRow
-                    key={g.normalized_label}
-                    g={g}
-                    selected={selected.has(g.normalized_label)}
-                    localCategoryId={perGroupCategory.get(g.normalized_label)}
-                    categories={categories}
-                    byId={byId}
-                    onToggleSelect={() => toggle(g.normalized_label)}
-                    onSetGroupCategory={(id) => setGroupCat(g.normalized_label, id)}
-                    onClearGroupCategory={() => clearGroupCat(g.normalized_label)}
-                    onAssignRow={() => assignSingle(g.normalized_label)}
-                    assignPending={assign.isPending}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {groups.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-12 text-center text-ink-500">
+                      <span className="display-italic">
+                        {groupsQ.isLoading ? t('loading', { ns: 'common' }) : t('tri.emptyState')}
+                      </span>
+                    </td>
+                  </tr>
+                ) : (
+                  groups.map((g) => (
+                    <TriGroupRow
+                      key={g.normalized_label}
+                      g={g}
+                      selected={selected.has(g.normalized_label)}
+                      localCategoryId={perGroupCategory.get(g.normalized_label)}
+                      categories={categories}
+                      byId={byId}
+                      onToggleSelect={() => toggle(g.normalized_label)}
+                      onSetGroupCategory={(id) => setGroupCat(g.normalized_label, id)}
+                      onClearGroupCategory={() => clearGroupCat(g.normalized_label)}
+                      onAssignRow={() => assignSingle(g.normalized_label)}
+                      assignPending={assign.isPending}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

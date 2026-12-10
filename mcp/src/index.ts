@@ -7,7 +7,7 @@ import { registerTools } from './tools.js';
 async function main(): Promise<void> {
   const cfg = loadConfig();
   const client = new RpcClient(cfg);
-  const server = new McpServer({ name: 'hoopoe-mcp', version: '0.1.0' });
+  const server = new McpServer({ name: 'hoopoe-mcp', version: '1.0.0-rc.11' });
   registerTools(server, client, { statementsDir: cfg.statementsDir });
   await server.connect(new StdioServerTransport());
 }

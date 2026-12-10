@@ -4,8 +4,10 @@ name: Release
 # three desktop installers (.dmg / .deb / .exe) as attached assets with a
 # SHA256SUMS file, and release notes extracted from CHANGELOG.md. Every
 # installer and image also gets a signed build provenance attestation
-# (`gh attestation verify`). backend/tests/release-workflow.test.ts guards
-# both, since this workflow only runs on a tag.
+# (`gh attestation verify`). Nothing is published until the CI suites
+# (ci.yml, called as the `tests` job) pass on the tagged commit.
+# backend/tests/release-workflow.test.ts guards all three, since this
+# workflow only runs on a tag.
 #
 # Trigger with:
 #   git tag v1.2.3 && git push origin v1.2.3
@@ -15,11 +17,15 @@ name: Release
 #     notes job fails hard without it).
 #   - desktop/src-tauri/tauri.conf.json `version` must equal 1.2.3 (the
 #     desktop job asserts it — a mismatch is how a stale build ships).
+#   - desktop/src-tauri/Cargo.toml, the backend/, frontend/ and mcp/
+#     package.json files and lockfiles, and the version mcp/src/index.ts
+#     announces must carry that same version: bump them all together
+#     (backend/tests/release-versions.test.ts fails CI otherwise).
 #
 # The legacy split `v*-desktop*` channel is retired; the exclusion below
 # stays so an old-style tag can't half-trigger this workflow. macOS
 # code-signing is still ad-hoc (`signingIdentity: "-"`) — users see the
-# "unidentified developer" dialog; see docs/standalone-app-distribution.md.
+# "unidentified developer" dialog; see docs/users/desktop-install.md.
 
 on:
   push:
@@ -36,6 +42,15 @@ permissions:
   contents: read
 
 jobs:
+  # The whole CI workflow (backend + Postgres, frontend, both e2e suites) on
+  # the tagged commit. A tag can point at a commit CI never saw, so the
+  # release reruns it instead of trusting an earlier run.
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
   verify-build:
     name: Verify build
     runs-on: ubuntu-latest
@@ -70,7 +85,8 @@ jobs:
   docker-images:
     name: Docker image — ${{ matrix.image }}
     runs-on: ubuntu-latest
-    needs: verify-build
+    # Pushes to GHCR, so it waits for the test suites.
+    needs: [verify-build, tests]
     permissions:
       contents: read
       # Lets this job push to ghcr.io with the workflow's GITHUB_TOKEN — no
@@ -308,7 +324,7 @@ jobs:
         # is what avoids the "app is damaged" Gatekeeper message on macOS 14+;
         # without any signature the OS refuses to launch a quarantined app.
         # Users still see the softer "unidentified developer" dialog on first
-        # launch — bypass via right-click → Open (docs/standalone-app-distribution.md).
+        # launch — bypass via right-click → Open (docs/users/desktop-install.md).
         # APPLE_* env vars stay unset (they trigger `security import`).
         run: tauri build --target ${{ matrix.tauri_target }} --bundles ${{ matrix.tauri_bundles }}
 
@@ -394,8 +410,9 @@ jobs:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
     # Gated on every deliverable: the release page must never advertise
-    # images that failed to push or installers that failed their smoke.
-    needs: [verify-build, docker-images, desktop]
+    # images that failed to push, installers that failed their smoke, or a
+    # commit whose test suites are red.
+    needs: [verify-build, tests, docker-images, desktop]
     permissions:
       # Creates the GitHub Release and uploads the installers to it.
       contents: write
@@ -477,7 +494,7 @@ jobs:
             echo "gh attestation verify <installer> --repo Gekkotron/Hoopoe"
             echo '```'
             echo ""
-            echo "**macOS**: not code-signed yet — first launch triggers Gatekeeper's \"unidentified developer\" dialog. Right-click the app in Finder and choose *Open* to bypass (see \`docs/standalone-app-distribution.md\`)."
+            echo "**macOS**: not code-signed yet — first launch triggers Gatekeeper's \"unidentified developer\" dialog. Right-click the app in Finder and choose *Open* to bypass (see \`docs/users/desktop-install.md\`)."
             echo ""
             echo "## Docker images (family server)"
             echo ""

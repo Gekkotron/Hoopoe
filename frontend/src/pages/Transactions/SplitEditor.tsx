@@ -164,7 +164,7 @@ export function SplitEditor({
         <div className="label">{t('splitEditor.title')}</div>
         {splitsSource === 'auto' && (
           <span
-            className="text-[10px] px-1.5 py-0.5 rounded bg-sage-900/40 text-sage-200 uppercase tracking-wider"
+            className="text-[10px] px-1.5 py-0.5 rounded-sm bg-sage-900/40 text-sage-200 uppercase tracking-wider"
             title={t('splitEditor.autoTagTitle')}
           >
             {t('splitEditor.autoTag')}

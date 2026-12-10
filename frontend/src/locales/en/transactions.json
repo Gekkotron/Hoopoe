@@ -59,7 +59,8 @@
     "empty": "No transactions."
   },
   "list": {
-    "errorTitle": "Couldn't load transactions"
+    "errorTitle": "Couldn't load transactions",
+    "accountsErrorTitle": "Couldn't load your accounts"
   },
   "row": {
     "selectAriaLabel": "Select the transaction {{label}}",
