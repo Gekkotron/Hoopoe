@@ -27,6 +27,12 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = join(repoRoot, 'update.sh');
 
+// The Docker test image (Dockerfile `test` stage) copies only backend/ and is
+// node:alpine without bash, so update.sh is unreachable there. Skip rather
+// than fail; the GitHub CI job runs from a full checkout and covers it.
+const hasBash = spawnSync('bash', ['-c', 'exit 0']).status === 0;
+const canRun = existsSync(script) && hasBash;
+
 // Behaviour knobs for the docker stub, read from the environment:
 //   STUB_DB_DOWN=1  → `ps -q db` prints nothing (db container not running)
 //   STUB_DUMP_EMPTY=1 → pg_dump writes nothing
@@ -84,6 +90,7 @@ function dumps(): string[] {
 }
 
 beforeEach(() => {
+  if (!canRun) return;
   work = mkdtempSync(join(tmpdir(), 'hoopoe-update-'));
   copyFileSync(script, join(work, 'update.sh'));
   chmodSync(join(work, 'update.sh'), 0o755);
@@ -96,10 +103,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (!canRun) return;
   rmSync(work, { recursive: true, force: true });
 });
 
-describe('update.sh safety backup', () => {
+describe.skipIf(!canRun)('update.sh safety backup', () => {
   it('writes a timestamped dump into backups/, owner-only', () => {
     runOk();
     const files = dumps();
@@ -152,7 +160,7 @@ describe('update.sh safety backup', () => {
   });
 });
 
-describe('update.sh health wait', () => {
+describe.skipIf(!canRun)('update.sh health wait', () => {
   it('brings the stack up with --wait and a bounded --wait-timeout', () => {
     runOk();
     const up = calls().find((c) => c.includes('compose up'));
