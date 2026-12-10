@@ -43,7 +43,9 @@ afterAll(async () => {
   await rm(tmp, { recursive: true, force: true });
 });
 
-describe('launch token guard', () => {
+// Each test boots PGlite and runs every migration (50+), which overruns
+// vitest's 5 s default on a busy machine; same budget as health-logging.
+describe('launch token guard', { timeout: 30_000 }, () => {
   it('with the token set: cookie-less requests get 403, the launch exchange sets the cookie', async () => {
     const app = await boot(TOKEN);
     try {

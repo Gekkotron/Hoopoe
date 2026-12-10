@@ -1,3 +1,5 @@
+import { localDayAsUtcDate } from '../../../lib/dates.js';
+
 // Days elapsed inside [start, endExclusive), clamped to the window. Uses UTC
 // midnight of `now` so the boundary is consistent with the SQL date filter.
 // - Strictly past periods (today's midnight >= endExclusive) clamp to the
@@ -125,4 +127,49 @@ export function annotateBudgetRow(input: {
     : null;
 
   return { projected, history, anomaly, suggestedLimit };
+}
+
+export interface BudgetWindow {
+  start: Date;
+  endExclusive: Date;
+  windowDays: number;
+  elapsedDays: number;
+  monthOut: string | undefined;
+  yearOut: string | undefined;
+  // The local calendar day as a UTC-midnight Date: the `now` the rest of
+  // the period math (elapsedIn, computeProjected) compares against.
+  today: Date;
+}
+
+// Resolve a budget report's period bounds. The default month/year and the
+// elapsed-day count key off the user's LOCAL day: at 00:30 on the 1st in
+// Europe/Paris the UTC clock is still on the previous month, which used to
+// report last month as current (or the new month with elapsedDays=0).
+export function resolveBudgetWindow(
+  period: 'monthly' | 'yearly',
+  requested: { month?: string; year?: string },
+  now: Date,
+): BudgetWindow {
+  const today = localDayAsUtcDate(now);
+  if (period === 'monthly') {
+    const m = requested.month
+      ?? `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}`;
+    const [y, mm] = m.split('-').map(Number);
+    const start = new Date(Date.UTC(y!, mm! - 1, 1));
+    const endExclusive = new Date(Date.UTC(y!, mm!, 1));
+    const windowDays = Math.round((endExclusive.getTime() - start.getTime()) / 86_400_000);
+    return {
+      start, endExclusive, windowDays, elapsedDays: elapsedIn(start, endExclusive, today),
+      monthOut: m, yearOut: undefined, today,
+    };
+  }
+  const y = requested.year ?? String(today.getUTCFullYear());
+  const yn = Number(y);
+  const start = new Date(Date.UTC(yn, 0, 1));
+  const endExclusive = new Date(Date.UTC(yn + 1, 0, 1));
+  const windowDays = Math.round((endExclusive.getTime() - start.getTime()) / 86_400_000);
+  return {
+    start, endExclusive, windowDays, elapsedDays: elapsedIn(start, endExclusive, today),
+    monthOut: undefined, yearOut: y, today,
+  };
 }

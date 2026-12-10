@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // VITE_DEMO=1 enables the browser-only demo build: output goes to
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      // Tailwind v4 compiles src/index.css (and its @config) in place of PostCSS.
+      tailwindcss(),
       // PWA plumbing — manifest + service worker for install-to-home-screen.
       // Skipped in demo builds: the demo lives on gh-pages and has no
       // long-lived origin identity worth installing. Precache is app-shell

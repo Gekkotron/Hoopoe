@@ -41,7 +41,9 @@ afterAll(async () => {
   await rm(tmp, { recursive: true, force: true });
 });
 
-describe('Host guard', () => {
+// Each test boots PGlite and runs every migration (50+), which overruns
+// vitest's 5 s default on a busy machine; same budget as health-logging.
+describe('Host guard', { timeout: 30_000 }, () => {
   it('none mode: rejects foreign Hosts with 403, serves loopback Hosts', async () => {
     const app = await boot('none');
     try {

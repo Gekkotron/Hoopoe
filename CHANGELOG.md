@@ -55,6 +55,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   and `0.1.0`), so the desktop app and the MCP server report the version
   you installed. A test fails CI when they drift from
   `tauri.conf.json`.
+- **Tailwind CSS 4.** The web app's styles now build with Tailwind 4 (and
+  TypeScript 6). The interface looks the same in all three themes, but
+  the minimum browser versions rise to Safari / iOS 16.4, Chrome 111 and
+  Firefox 128 (all from early 2023).
 - **Smoother transaction search.** The search box now waits until you
   pause typing before it filters, so a word sends one request instead of
   one per letter. While the next result loads, the list keeps showing the
@@ -69,6 +73,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   `.AppImage`) and the Apple Silicon-only macOS `.dmg`. README and
   CONTRIBUTING say Node 22, and README no longer links to files that
   aren't in the repository.
+- **"Today" is your local day everywhere, not the UTC one.** Just after
+  local midnight (until 01:00 or 02:00 in Europe/Paris) several screens
+  still used yesterday's date: the budget report's default month and its
+  elapsed days, goal overdue counts, upcoming recurring payments ("Demain"
+  instead of "Aujourd'hui"), the Dashboard's complete-month windows and
+  insights, the envelope-exceeded notification's month, and the bank-sync
+  check that treats an expired consent as lapsed. They all key off the
+  local calendar day now.
 - **Impossible dates are refused with a 400.** Transactions, balance
   checkpoints, loans, goals, FX rates, accounts, envelope targets,
   reconciliation, import edits and backup restores accepted any
@@ -205,6 +217,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   desktop build uses an exact Rust toolchain and Tauri CLI, and the Node
   runtime bundled into the desktop app (now 22.23.5) is checked against
   nodejs.org's `SHASUMS256.txt`, whose own hash is pinned in the repo.
+- **Dependency advisories cleared.** The backend's Excel reader no longer
+  pulls in vulnerable `unzipper`, `uuid` or `glob` releases, and the
+  documentation site's Docusaurus toolchain is free of its `tinypool`,
+  `serialize-javascript` and `websocket-driver` advisories. Neither was
+  reachable from Hoopoe itself, and `npm audit` no longer reports them.
 
 ## [1.0.0-rc.11] - 2026-11-20
 

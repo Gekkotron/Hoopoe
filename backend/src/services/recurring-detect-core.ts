@@ -7,6 +7,7 @@
 // booting env.ts / db/client.ts (which require SESSION_SECRET and a
 // live driver).
 import { tokenize } from '../lib/label-similarity.js';
+import { toLocalIso } from '../lib/dates.js';
 import { addCadence } from './recurring-cadence.js';
 
 // Detection knobs. Kept module-scoped so callers can't drift them
@@ -37,8 +38,9 @@ export interface DetectedSeries {
   memberIds: number[];
 }
 
+// The LOCAL calendar day of `now` (transactions.date is a local day).
 export function todayIso(now: Date): string {
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+  return toLocalIso(now);
 }
 
 function isoDaysBetween(a: string, b: string): number {

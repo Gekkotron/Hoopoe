@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { buildAmountRange, pgError, parseId } from '../src/http/routes/transactions/helpers.js';
+import { buildAmountRange, escapeLike, pgError, parseId } from '../src/http/routes/transactions/helpers.js';
 
 describe('pgError', () => {
   it('returns the error for objects with a string `code` field (pg-flavored errors)', () => {
@@ -89,5 +89,20 @@ describe('buildAmountRange', () => {
   it('handles zero cleanly', () => {
     expect(buildAmountRange('0')).toEqual({ lo: '0.00', hi: '0.99' });
     expect(buildAmountRange('0.5')).toEqual({ lo: '0.50', hi: '0.59' });
+  });
+});
+
+describe('escapeLike', () => {
+  it('escapes LIKE wildcards so they match literally', () => {
+    expect(escapeLike('50%')).toBe('50\\%');
+    expect(escapeLike('ref_abc')).toBe('ref\\_abc');
+  });
+
+  it('escapes the escape character itself', () => {
+    expect(escapeLike('a\\b')).toBe('a\\\\b');
+  });
+
+  it('leaves ordinary text unchanged', () => {
+    expect(escapeLike('carrefour café')).toBe('carrefour café');
   });
 });

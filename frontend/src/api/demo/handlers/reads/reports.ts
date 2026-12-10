@@ -5,6 +5,7 @@ import { ApiError } from '../../../apiError';
 import { aggregateTimeseriesByBucket, consolidate, resolveRate } from '../../../../lib/fx';
 import { bucketFor, categoryById, money, monthOf, resolveDisplayCurrency, settingsDisplayCurrency, txs } from './lib';
 import { localizeCategoryName } from '../../i18n-categories';
+import { todayLocalIso } from '../../../../lib/dates';
 
 function handleReportsTimeseries(req: DemoRequest) {
   const state = getState();
@@ -161,8 +162,7 @@ function handleReportsBudget(req: DemoRequest): BudgetReport & { consolidated: R
   const state = getState();
   const period = (req.query.period as BudgetPeriod | undefined) ?? 'monthly';
   const monthArg = req.query.month;
-  const now = new Date();
-  const currentMonth = monthArg ?? `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  const currentMonth = monthArg ?? todayLocalIso().slice(0, 7);
   const rows: BudgetReportRow[] = [];
   const consolidationRows: BudgetConsolidateRow[] = [];
   let totalLimit = 0;

@@ -23,9 +23,9 @@ export function CapitalChart({ schedule, principal, asOf }: Props) {
       <div className="flex items-baseline justify-between mb-2 gap-3 flex-wrap">
         <h3 className="label">{t('chart.title')}</h3>
         <ul className="flex gap-3 text-[11px] text-ink-400">
-          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-sage-500" />{t('chart.legend.capital')}</li>
-          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-clay-400" />{t('chart.legend.interest')}</li>
-          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400" />{t('chart.legend.insurance')}</li>
+          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-xs bg-sage-500" />{t('chart.legend.capital')}</li>
+          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-xs bg-clay-400" />{t('chart.legend.interest')}</li>
+          <li className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-xs bg-amber-400" />{t('chart.legend.insurance')}</li>
         </ul>
       </div>
       <svg

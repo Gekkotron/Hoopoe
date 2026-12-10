@@ -202,7 +202,7 @@ export function TourBubble(): JSX.Element | null {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="fixed inset-x-2 bottom-2 z-40 max-w-[calc(100vw-1rem)] rounded-xl border border-ink-600 bg-ink-800 p-3 shadow-2xl ring-1 ring-ink-950/50 outline-none"
+        className="fixed inset-x-2 bottom-2 z-40 max-w-[calc(100vw-1rem)] rounded-xl border border-ink-600 bg-ink-800 p-3 shadow-2xl ring-1 ring-ink-950/50 outline-hidden"
       >
         <div className="mb-2 text-xs text-ink-500">{mobilePointsTo}</div>
         {content}
@@ -228,7 +228,7 @@ export function TourBubble(): JSX.Element | null {
         tabIndex: -1,
         onKeyDown,
       })}
-      className="z-40 rounded-xl border border-ink-600 bg-ink-800 p-3 shadow-2xl ring-1 ring-ink-950/50 outline-none"
+      className="z-40 rounded-xl border border-ink-600 bg-ink-800 p-3 shadow-2xl ring-1 ring-ink-950/50 outline-hidden"
     >
       {content}
       {buttonRow}

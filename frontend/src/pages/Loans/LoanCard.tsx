@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { LoanListItem } from '../../api/loans';
 import { formatAmount, formatDate, formatMonth } from '../../lib/format';
 
-const BADGE = 'rounded px-1.5 py-0.5 text-[10px] bg-ink-800 text-ink-300';
+const BADGE = 'rounded-sm px-1.5 py-0.5 text-[10px] bg-ink-800 text-ink-300';
 
 export function LoanCard({ loan, onOpen }: { loan: LoanListItem; onOpen: (id: number) => void }) {
   const { t } = useTranslation('loans');

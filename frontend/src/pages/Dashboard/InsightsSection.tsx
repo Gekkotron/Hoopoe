@@ -45,8 +45,8 @@ export function InsightsSection({ currency }: Props): JSX.Element | null {
   const [monthOffset, setMonthOffset] = useState(0);
   const maxOffset = months.length - 2;
   const referenceMonth = months[months.length - 1 - Math.min(monthOffset, maxOffset)];
-  const fromDate = monthAgoISODate(AVG_WINDOW_MONTHS);
-  const toDate = lastDayOfPrevMonthISODate();
+  const fromDate = monthAgoISODate(AVG_WINDOW_MONTHS, today);
+  const toDate = lastDayOfPrevMonthISODate(today);
 
   const catQ = useQuery({
     queryKey: ['reports', 'categories', { fromDate, toDate }],

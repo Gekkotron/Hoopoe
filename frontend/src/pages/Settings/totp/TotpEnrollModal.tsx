@@ -83,7 +83,7 @@ export function TotpEnrollModal({ open, onCancel, onCompleted }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={t('settings.twoFactor.sectionTitle')}

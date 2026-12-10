@@ -90,7 +90,7 @@ export function LockScreen({ username }: { username: string }) {
       role="dialog"
       aria-modal="true"
       aria-label={t('lock.screenTitle')}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-950/95 backdrop-blur"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-950/95 backdrop-blur-sm"
       onKeyDown={trapFocus}
     >
       <form onSubmit={submit} className="surface w-full max-w-xs p-6 text-center">

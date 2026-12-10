@@ -48,7 +48,9 @@ let app: FastifyInstance;
 const GOOD_PASSWORD = 'correct-horse-battery-staple';
 const OTHER_PASSWORD = 'another-strong-passphrase-2026';
 
-describe('/api/security (pglite, AUTH_MODE=none)', () => {
+// PGlite plus argon2 re-encryption overruns vitest's 5 s default on a busy
+// machine; same budget as health-logging.
+describe('/api/security (pglite, AUTH_MODE=none)', { timeout: 30_000 }, () => {
   beforeAll(async () => {
     tmp = await mkdtemp(path.join(tmpdir(), 'hoopoe-sec-'));
     process.env.DATA_DIR = tmp;

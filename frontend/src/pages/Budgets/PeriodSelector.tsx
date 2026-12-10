@@ -41,13 +41,13 @@ export function PeriodSelector(props: {
         <button
           type="button"
           aria-label={t('period.monthAriaLabel')}
-          className={`px-3 py-1 text-xs rounded ${period === 'monthly' ? 'bg-ink-700 text-ink-50' : 'text-ink-400'}`}
+          className={`px-3 py-1 text-xs rounded-sm ${period === 'monthly' ? 'bg-ink-700 text-ink-50' : 'text-ink-400'}`}
           onClick={() => toggle('monthly')}
         >{t('period.monthTab')}</button>
         <button
           type="button"
           aria-label={t('period.yearAriaLabel')}
-          className={`px-3 py-1 text-xs rounded ${period === 'yearly' ? 'bg-ink-700 text-ink-50' : 'text-ink-400'}`}
+          className={`px-3 py-1 text-xs rounded-sm ${period === 'yearly' ? 'bg-ink-700 text-ink-50' : 'text-ink-400'}`}
           onClick={() => toggle('yearly')}
         >{t('period.yearTab')}</button>
       </div>
