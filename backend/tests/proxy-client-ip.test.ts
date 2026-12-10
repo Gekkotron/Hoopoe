@@ -4,19 +4,28 @@
 // LAN, and per-client throttling was lost. These tests drive the strictest
 // public bucket (/api/onboarding/create, 5/min, not raised under test) with
 // an invalid body so the handler answers 400 before touching the DB.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { refreshEnvForTests } from '../src/env.js';
 
 const NGINX = '172.18.0.3';
 const savedTrustProxy = process.env.TRUST_PROXY;
 let app: FastifyInstance | undefined;
+let buildApp: typeof import('./helpers/build-app.js').buildApp;
+
+// The first import of the server (every route, the DB client) takes 1-2 s
+// on an idle machine. Done inside the first test, it ran against that test's
+// 5 s timeout and timed out under the loaded pre-push suite. Load it once
+// here, under its own budget. build() reads env.TRUST_PROXY when called, so
+// each test still picks its own value.
+beforeAll(async () => {
+  ({ buildApp } = await import('./helpers/build-app.js'));
+}, 60_000);
 
 async function buildWith(trustProxy: string | undefined): Promise<FastifyInstance> {
   if (trustProxy === undefined) delete process.env.TRUST_PROXY;
   else process.env.TRUST_PROXY = trustProxy;
   refreshEnvForTests();
-  const { buildApp } = await import('./helpers/build-app.js');
   app = await buildApp();
   return app;
 }
