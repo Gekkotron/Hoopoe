@@ -17,9 +17,9 @@ Choisissez le fichier correspondant à votre OS dans la dernière release :
 
 | OS | Fichier |
 |----|---------|
-| macOS (Apple Silicon ou Intel) | `Hoopoe_<version>_universal.dmg` |
+| macOS (Apple Silicon) | `Hoopoe_<version>_aarch64.dmg` |
 | Windows 10 / 11 (x64) | `Hoopoe_<version>_x64-setup.exe` |
-| Linux (x64) | `Hoopoe_<version>_amd64.AppImage` |
+| Linux (x64, Debian / Ubuntu) | `Hoopoe_<version>_amd64.deb` |
 
 Chaque artefact est construit par le workflow GitHub Actions `Release` directement depuis un commit tagué sur `main` — la même release `vX.Y.Z` porte aussi les images Docker pour le serveur familial.
 
@@ -55,8 +55,8 @@ gh attestation verify Hoopoe_<version>_x64-setup.exe --repo Gekkotron/Hoopoe
 
 ### Linux
 
-1. Rendez le `.AppImage` exécutable : `chmod +x Hoopoe_*.AppImage`.
-2. Double-cliquez, ou lancez-le depuis un terminal.
+1. Installez le `.deb` : `sudo apt install ./Hoopoe_*_amd64.deb` (apt installe les bibliothèques manquantes ; `sudo dpkg -i` fonctionne aussi).
+2. Lancez **Hoopoe** depuis le menu des applications, ou `hoopoe-desktop` depuis un terminal.
 
 ### Une fois la fenêtre ouverte
 
@@ -96,7 +96,7 @@ La métrique Prometheus `hoopoe_backup_last_success_timestamp_seconds` que le mo
 
 - **macOS** — glissez l'application dans la corbeille, puis supprimez `~/Library/Application Support/Hoopoe/` si vous voulez aussi effacer vos données.
 - **Windows** — *Paramètres → Applications → Hoopoe → Désinstaller*, puis supprimez `%APPDATA%\Hoopoe\` pour les données.
-- **Linux** — supprimez le `.AppImage`, puis supprimez `~/.local/share/Hoopoe/`.
+- **Linux** — `sudo apt remove hoopoe`, puis supprimez `~/.local/share/Hoopoe/`.
 
 ## MCP depuis l'application bureau
 

@@ -17,11 +17,15 @@ name: Release
 #     notes job fails hard without it).
 #   - desktop/src-tauri/tauri.conf.json `version` must equal 1.2.3 (the
 #     desktop job asserts it — a mismatch is how a stale build ships).
+#   - desktop/src-tauri/Cargo.toml, the backend/, frontend/ and mcp/
+#     package.json files and lockfiles, and the version mcp/src/index.ts
+#     announces must carry that same version: bump them all together
+#     (backend/tests/release-versions.test.ts fails CI otherwise).
 #
 # The legacy split `v*-desktop*` channel is retired; the exclusion below
 # stays so an old-style tag can't half-trigger this workflow. macOS
 # code-signing is still ad-hoc (`signingIdentity: "-"`) — users see the
-# "unidentified developer" dialog; see docs/standalone-app-distribution.md.
+# "unidentified developer" dialog; see docs/users/desktop-install.md.
 
 on:
   push:
@@ -320,7 +324,7 @@ jobs:
         # is what avoids the "app is damaged" Gatekeeper message on macOS 14+;
         # without any signature the OS refuses to launch a quarantined app.
         # Users still see the softer "unidentified developer" dialog on first
-        # launch — bypass via right-click → Open (docs/standalone-app-distribution.md).
+        # launch — bypass via right-click → Open (docs/users/desktop-install.md).
         # APPLE_* env vars stay unset (they trigger `security import`).
         run: tauri build --target ${{ matrix.tauri_target }} --bundles ${{ matrix.tauri_bundles }}
 
@@ -490,7 +494,7 @@ jobs:
             echo "gh attestation verify <installer> --repo Gekkotron/Hoopoe"
             echo '```'
             echo ""
-            echo "**macOS**: not code-signed yet — first launch triggers Gatekeeper's \"unidentified developer\" dialog. Right-click the app in Finder and choose *Open* to bypass (see \`docs/standalone-app-distribution.md\`)."
+            echo "**macOS**: not code-signed yet — first launch triggers Gatekeeper's \"unidentified developer\" dialog. Right-click the app in Finder and choose *Open* to bypass (see \`docs/users/desktop-install.md\`)."
             echo ""
             echo "## Docker images (family server)"
             echo ""

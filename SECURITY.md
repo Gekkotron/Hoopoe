@@ -81,8 +81,8 @@ nginx basic-auth, etc.) between it and the outside world.
 
 ## Third-party network calls
 
-Hoopoe is designed to run without egress to the public internet. The only
-subsystem that *can* reach out on its own is OCR:
+Hoopoe is designed to run without egress to the public internet. Out of
+the box, the only subsystem that *can* reach out on its own is OCR:
 
 - **tesseract.js** downloads `fra.traineddata` / `eng.traineddata` (~30 MB
   each) from a CDN the first time OCR runs, unless the `OCR_LANG_PATH`
@@ -91,6 +91,25 @@ subsystem that *can* reach out on its own is OCR:
   the variable is missing. To stay fully offline, download the files
   once from tesseract-ocr's tessdata_fast release and point
   `OCR_LANG_PATH` at their directory.
+
+The other outbound calls are all **opt-in**: none happens until you turn
+the feature on and enter its credentials or address.
+
+- **Bank sync (Enable Banking)** — calls `api.enablebanking.com` with your
+  own application credentials to link accounts and pull transactions
+  (once a day, plus on demand). See [docs/users/bank-sync.md](docs/users/bank-sync.md).
+- **WhatsApp notifications (CallMeBot)** — sends each notification's text,
+  your phone number and your CallMeBot API key to `api.callmebot.com`.
+- **Discord notifications** — posts each notification's text to the
+  Discord webhook URL you paste.
+- **Remote backups** — uploads scheduled backup files (and an archive of
+  your attachments whenever they change) to the WebDAV or FTP server you
+  configure.
+  A local or mounted-folder destination makes no network call of its own.
+
+The secrets these features need (bank-sync keys, the CallMeBot API key,
+the Discord webhook URL, backup-destination passwords) are encrypted at
+rest and never included in a backup export.
 
 Everything else — categorization, budgeting, imports, reports — is
 computed locally against your Postgres. No telemetry, no analytics, no
