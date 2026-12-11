@@ -270,10 +270,11 @@ describe('Transactions page (characterization)', () => {
     renderTransactions();
     await screen.findByText('CB CARREFOUR');
 
-    // The category cell renders a plain <select> (value "" = "—") that
-    // fires the mutation directly on change — no separate edit affordance.
+    // The category cell renders a searchable picker that fires the mutation
+    // directly on pick — no separate edit affordance.
     const row = screen.getByText('CB CARREFOUR').closest('tr')!;
-    await user.selectOptions(within(row).getAllByRole('combobox')[0], '10');
+    await user.click(within(row).getByRole('button', { name: 'Catégorie' }));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Courses' }));
 
     await waitFor(() => expect(patchBodies).toHaveLength(1));
     expect(patchBodies[0]).toEqual({ categoryId: 10 });

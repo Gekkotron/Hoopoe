@@ -17,6 +17,7 @@ export function useCategoriesMutations() {
       name: string;
       kind: CategoryKind;
       color: string | null;
+      emoji: string | null;
       parentId: number | null;
     }) => api<{ category: Category }>('/api/categories', { method: 'POST', json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['categories'] }),

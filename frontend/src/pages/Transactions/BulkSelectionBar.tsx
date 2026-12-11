@@ -1,29 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../api/types';
-import { formatCategoryPath } from '../../lib/categories';
+import { CategoryPicker } from '../../components/CategoryPicker';
 import type { JSX } from 'react';
 
 interface Props {
   selectedIds: Set<number>;
   onClearSelection: () => void;
-  bulkSelectValue: string;
-  onBulkSelectValueChange: (v: string) => void;
   isBulkCategorizePending: boolean;
   onBulkCategorize: (categoryId: number | null) => void;
   sortedCategories: Category[];
-  catById: Map<number, Category>;
   onStartBulkDelete: () => void;
 }
 
 export function BulkSelectionBar({
   selectedIds,
   onClearSelection,
-  bulkSelectValue,
-  onBulkSelectValueChange,
   isBulkCategorizePending,
   onBulkCategorize,
   sortedCategories,
-  catById,
   onStartBulkDelete,
 }: Props): JSX.Element {
   const { t } = useTranslation(['transactions', 'common']);
@@ -40,26 +34,18 @@ export function BulkSelectionBar({
         >
           {t('selection.clear')}
         </button>
-        <select
-          className="input-sm"
-          value={bulkSelectValue}
+        {/* Always shows the placeholder: picking applies to the selection at once. */}
+        <CategoryPicker
+          size="sm"
+          className="w-auto"
+          categories={sortedCategories}
+          value={undefined}
+          placeholder={t('selection.categoryPlaceholder')}
+          noneLabel={t('selection.categoryNone')}
           disabled={isBulkCategorizePending}
-          aria-label={t('selection.changeCategoryAriaLabel')}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (!v) return;
-            onBulkSelectValueChange('');
-            onBulkCategorize(v === 'none' ? null : Number(v));
-          }}
-        >
-          <option value="" disabled>{t('selection.categoryPlaceholder')}</option>
-          <option value="none">{t('selection.categoryNone')}</option>
-          {sortedCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {formatCategoryPath(c, catById)}
-            </option>
-          ))}
-        </select>
+          ariaLabel={t('selection.changeCategoryAriaLabel')}
+          onChange={onBulkCategorize}
+        />
         <button
           className="btn-secondary !py-1.5 !px-3 text-clay-300 hover:text-clay-200 border-clay-800/60 hover:border-clay-700"
           onClick={onStartBulkDelete}

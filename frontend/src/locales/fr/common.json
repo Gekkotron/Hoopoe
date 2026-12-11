@@ -57,5 +57,16 @@
       "genericUnavailable": "Cette fonctionnalité n'est pas disponible dans la démo.",
       "installHint": "Installez Hoopoe sur votre machine pour l'utiliser — la démo ne garde rien côté serveur, elle vit dans votre navigateur."
     }
+  },
+  "categoryPicker": {
+    "search": "Rechercher une catégorie…",
+    "noResults": "Aucune catégorie trouvée"
+  },
+  "emojiPicker": {
+    "custom": "Autre emoji",
+    "customPlaceholder": "Collez ou tapez un emoji",
+    "apply": "Valider",
+    "invalid": "Un seul emoji, pas de texte",
+    "remove": "Retirer l'emoji"
   }
 }

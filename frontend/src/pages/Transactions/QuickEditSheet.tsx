@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction } from '../../api/types';
 import { formatAmount, formatDate, amountSignClass } from '../../lib/format';
-import { formatCategoryPath } from '../../lib/categories';
+import { categoryLabel, filterCategoryTree, formatCategoryPath } from '../../lib/categories';
 
 // Mobile-only quick-edit affordance for a single transaction: notes +
 // category. Reuses the app's three type roles — Fraunces italic for the
@@ -33,11 +33,13 @@ export function QuickEditSheet({
   const { t } = useTranslation(['transactions', 'common']);
   const [notesDraft, setNotesDraft] = useState('');
   const [catDraft, setCatDraft] = useState<number | null>(null);
+  const [catQuery, setCatQuery] = useState('');
 
   useEffect(() => {
     if (tx) {
       setNotesDraft(tx.notes ?? '');
       setCatDraft(tx.categoryId ?? null);
+      setCatQuery('');
     }
   }, [tx]);
 
@@ -66,13 +68,22 @@ export function QuickEditSheet({
     onClose();
   };
 
-  const categoriesForPicker = useMemo(
-    () => [
-      { id: null as number | null, label: t('table.uncategorized', { defaultValue: '—' }), muted: true },
-      ...sortedCategories.map((c) => ({ id: c.id as number | null, label: formatCategoryPath(c, catById), muted: false })),
-    ],
-    [sortedCategories, catById, t],
-  );
+  // Unfiltered: the hierarchy, subcategories indented under their parent.
+  // Filtered (word starts, accents ignored): matches with their parent path.
+  const categoriesForPicker = useMemo(() => {
+    const filtering = catQuery.trim() !== '';
+    return [
+      ...(filtering
+        ? []
+        : [{ id: null as number | null, label: t('table.uncategorized', { defaultValue: '—' }), muted: true, depth: 0 }]),
+      ...filterCategoryTree(sortedCategories, catQuery).map((e) => ({
+        id: e.category.id as number | null,
+        label: filtering ? formatCategoryPath(e.category, catById) : categoryLabel(e.category),
+        muted: false,
+        depth: filtering ? 0 : e.depth,
+      })),
+    ];
+  }, [sortedCategories, catById, catQuery, t]);
 
   if (!tx) return null;
 
@@ -134,15 +145,26 @@ export function QuickEditSheet({
               than a form control. */}
           <div className="flex flex-col gap-2">
             <span className="label">{t('table.columns.category')}</span>
+            <input
+              type="search"
+              className="input"
+              value={catQuery}
+              onChange={(e) => setCatQuery(e.target.value)}
+              placeholder={t('categoryPicker.search', { ns: 'common' })}
+              aria-label={t('categoryPicker.search', { ns: 'common' })}
+            />
+            {categoriesForPicker.length === 0 && (
+              <p className="px-1 py-2 text-[13px] text-ink-500">{t('categoryPicker.noResults', { ns: 'common' })}</p>
+            )}
             <ul className="flex flex-col max-h-[42vh] overflow-y-auto -mx-2">
               {categoriesForPicker.map((c) => {
                 const selected = catDraft === c.id;
                 return (
-                  <li key={c.id ?? 'none'}>
+                  <li key={c.id ?? 'none'} data-depth={c.depth}>
                     <button
                       type="button"
                       onClick={() => setCatDraft(c.id)}
-                      className={`w-full text-left pl-3 pr-3 py-3 text-[15px] flex items-center gap-3 border-l-2 transition-colors ${
+                      className={`w-full text-left ${c.depth === 1 ? 'pl-8' : 'pl-3'} pr-3 py-3 text-[15px] flex items-center gap-3 border-l-2 transition-colors ${
                         selected
                           ? 'border-sage-300 bg-sage-900/20 text-sage-100'
                           : 'border-transparent hover:bg-ink-850/60 text-ink-200'

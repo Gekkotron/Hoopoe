@@ -65,7 +65,36 @@ describe('QuickEditSheet', () => {
     expect(notes()).toHaveValue('pain');
     expect(screen.getByRole('button', { name: 'Alimentation' })).toHaveAttribute('aria-pressed', 'true');
     // Child categories are labelled with their parent path.
-    expect(screen.getByRole('button', { name: 'Alimentation › Courses' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Courses' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('lists subcategories indented under their parent', () => {
+    renderSheet();
+    expect(screen.getByRole('button', { name: 'Courses' }).closest('li')).toHaveAttribute('data-depth', '1');
+    expect(screen.getByRole('button', { name: 'Alimentation' }).closest('li')).toHaveAttribute('data-depth', '0');
+  });
+
+  it('filters the list from the search box, on word starts, showing the parent path', async () => {
+    const maison = { id: 20, name: 'Maison', kind: 'expense', parentId: null, emoji: '🏠' } as Category;
+    const animaux = { id: 21, name: 'Animaux', kind: 'expense', parentId: null } as Category;
+    const cats = [...CATEGORIES, maison, animaux];
+    render(
+      <QuickEditSheet
+        tx={mkTx()} account={ACCOUNT} sortedCategories={cats} catById={new Map(cats.map((c) => [c.id, c]))}
+        onClose={vi.fn()} onUpdateNotes={vi.fn()} onUpdateCategory={vi.fn()} onAdvancedEdit={vi.fn()} onDelete={vi.fn()}
+      />,
+    );
+    const search = screen.getByRole('searchbox');
+    await userEvent.type(search, 'ma');
+    expect(screen.getByRole('button', { name: '🏠 Maison' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Animaux' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Alimentation' })).not.toBeInTheDocument();
+    await userEvent.clear(search);
+    await userEvent.type(search, 'cour');
+    expect(screen.getByRole('button', { name: 'Alimentation › Courses' })).toBeInTheDocument();
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzz');
+    expect(screen.getByText('Aucune catégorie trouvée')).toBeInTheDocument();
   });
 
   it('keeps save disabled until something changes, and again once reverted', async () => {
@@ -105,8 +134,8 @@ describe('QuickEditSheet', () => {
   it('commits only the category when only the category changed', async () => {
     const p = renderSheet();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Alimentation › Courses' }));
-    expect(screen.getByRole('button', { name: 'Alimentation › Courses' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Courses' }));
+    expect(screen.getByRole('button', { name: 'Courses' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(saveButton());
 
     expect(p.onUpdateCategory).toHaveBeenCalledWith(42, { categoryId: 11 });

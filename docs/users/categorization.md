@@ -85,6 +85,23 @@ source `auto` (previously matched a rule) or `default` (fell into
 category. The result banner shows four counters: total scanned,
 recategorised, still-unknown, and preserved manual.
 
+## Emoji and finding a category
+
+Each category can carry one emoji, shown in front of its name wherever
+the category appears ("🏠 Maison › 💡 Électricité"). Set it in **Rules →
+Categories**: click the square before a category's name (or before the
+name field when you create one) and pick a common emoji, or type or
+paste any other one. **Remove emoji** clears it. Only a single emoji is
+accepted, not text.
+
+The category picker on a transaction (table row, edit window, bulk
+selection bar, and the mobile quick-edit sheet) has a search box. It
+matches the start of each word and ignores case and accents, so typing
+`ma` keeps "Maison" and "Matériel" but not "Animaux" or "Supermarché".
+Without a search, subcategories are listed indented under their parent;
+a subcategory found by the search shows its parent's name in front.
+Arrow keys move through the list, Enter picks, Escape closes.
+
 ## Internal transfers
 
 When you move money between two of your own accounts, both legs land
