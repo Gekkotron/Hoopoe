@@ -1,5 +1,5 @@
 export type BuiltOp = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   url: string;
   query?: Record<string, string>;
   payload?: unknown;
@@ -41,6 +41,20 @@ export function buildOp(op: string, args: Record<string, unknown>): BuiltOp {
     case 'delete_transaction': {
       const { id } = args as { id?: unknown };
       return { method: 'DELETE', url: `/api/transactions/${encodeURIComponent(String(id))}`, write: true };
+    }
+    // Splits (ventilations). The "/splits" suffix is fixed here, never taken
+    // from the caller, and the id is encoded for the same reason as above.
+    case 'get_splits': {
+      const { id } = args as { id?: unknown };
+      return { method: 'GET', url: `/api/transactions/${encodeURIComponent(String(id))}/splits`, write: false };
+    }
+    case 'set_splits': {
+      const { id, splits } = args as { id?: unknown; splits?: unknown };
+      return { method: 'PUT', url: `/api/transactions/${encodeURIComponent(String(id))}/splits`, payload: { splits }, write: true };
+    }
+    case 'clear_splits': {
+      const { id } = args as { id?: unknown };
+      return { method: 'DELETE', url: `/api/transactions/${encodeURIComponent(String(id))}/splits`, write: true };
     }
     // Read: /api/reconcile only SELECTs and returns a diff report; nothing is
     // marked, inserted or updated.

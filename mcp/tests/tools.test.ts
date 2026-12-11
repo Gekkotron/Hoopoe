@@ -8,9 +8,9 @@ function fakeClient() {
 }
 
 describe('mcp tools', () => {
-  it('exposes exactly the six tools mapped to ops', () => {
+  it('exposes exactly the nine tools mapped to ops', () => {
     expect(TOOL_SPECS.map((t) => t.name).sort()).toEqual(
-      ['create_transaction', 'delete_transaction', 'list_accounts', 'list_categories', 'search_transactions', 'update_transaction'],
+      ['clear_splits', 'create_transaction', 'delete_transaction', 'get_splits', 'list_accounts', 'list_categories', 'search_transactions', 'set_splits', 'update_transaction'],
     );
     for (const t of TOOL_SPECS) expect(t.op).toBe(t.name);
   });
@@ -25,5 +25,20 @@ describe('mcp tools', () => {
     const c = fakeClient();
     await callTool(c as any, 'delete_transaction', { id: 42 });
     expect(c.calls[0]).toEqual({ op: 'delete_transaction', args: { id: 42 } });
+  });
+
+  it('split tools carry the server-side rules in their descriptions', () => {
+    const d = (n: string) => TOOL_SPECS.find((t) => t.name === n)!.description;
+    expect(d('set_splits')).toMatch(/at least 2/i);
+    expect(d('set_splits')).toMatch(/sum/i);
+    expect(d('set_splits')).toMatch(/transfer/i);
+    expect(d('get_splits')).toMatch(/split/i);
+  });
+
+  it('set_splits forwards id and splits', async () => {
+    const c = fakeClient();
+    const args = { id: 7, splits: [{ categoryId: 1, amount: '-1.00' }, { categoryId: 2, amount: '-2.00' }] };
+    await callTool(c as any, 'set_splits', args);
+    expect(c.calls[0]).toEqual({ op: 'set_splits', args });
   });
 });

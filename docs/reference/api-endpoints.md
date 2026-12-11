@@ -250,7 +250,7 @@ own crypto auth.
 
 | Method | Path           | Auth   | Purpose |
 | ------ | -------------- | ------ | ------- |
-| `POST` | `/api/mcp/rpc` | Public | Envelope: `{ user, v: 1, nonce, ct }`. Server looks up the user, unwraps the content key (via the `SESSION_SECRET`-derived master key), decrypts the ciphertext, validates the timestamp against a ±2-minute skew, dispatches to a whitelisted op (`list_accounts`, `list_categories`, `search_transactions`, `create_transaction`, `update_transaction`, `delete_transaction`, `reconcile_statement`), then returns the response encrypted under the same key. Every op is fulfilled by injecting an internal request against the corresponding REST route with the caller's `userId` stamped by the internal-auth header. Rate-limited 60 / IP / minute. |
+| `POST` | `/api/mcp/rpc` | Public | Envelope: `{ user, v: 1, nonce, ct }`. Server looks up the user, unwraps the content key (via the `SESSION_SECRET`-derived master key), decrypts the ciphertext, validates the timestamp against a ±2-minute skew, dispatches to a whitelisted op (`list_accounts`, `list_categories`, `search_transactions`, `create_transaction`, `update_transaction`, `delete_transaction`, `get_splits`, `set_splits`, `clear_splits`, `reconcile_statement`), then returns the response encrypted under the same key. Every op is fulfilled by injecting an internal request against the corresponding REST route with the caller's `userId` stamped by the internal-auth header. Rate-limited 60 / IP / minute. |
 
 *See also:* [Architecture](../contributors/architecture.md)
 
