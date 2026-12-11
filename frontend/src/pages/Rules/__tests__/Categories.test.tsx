@@ -142,6 +142,61 @@ describe('Categories page', () => {
     expect(posted[0]).toMatchObject({ name: 'Nouvelle', kind: 'expense' });
   });
 
+  it('POSTs the emoji chosen in the create form, then resets it', async () => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories' && !init) return { categories: [] };
+      if (path === '/api/reports/categories') return { rows: [] };
+      if (path === '/api/categories' && init?.method === 'POST') {
+        posted.push(jsonBody(init));
+        return { category: { ...jsonBody(init), id: 99 } };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('button', { name: /ajouter/i });
+
+    await user.type(screen.getAllByRole('textbox')[0]!, 'Maison');
+    await user.click(screen.getByRole('button', { name: 'Emoji de la nouvelle catégorie' }));
+    await user.click(screen.getByRole('button', { name: '🏠' }));
+    expect(screen.getByRole('button', { name: 'Emoji de la nouvelle catégorie' })).toHaveTextContent('🏠');
+    await user.click(screen.getByRole('button', { name: /ajouter/i }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ name: 'Maison', emoji: '🏠' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Emoji de la nouvelle catégorie' })).not.toHaveTextContent('🏠'),
+    );
+  });
+
+  it('PUTs the emoji picked on a category row, and null when removed', async () => {
+    const puts: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories' && !init) return { categories: [cat(1, 'Maison', 'expense', { emoji: '🏠' })] };
+      if (path === '/api/reports/categories') return { rows: [] };
+      if (path === '/api/categories/1' && init?.method === 'PUT') {
+        puts.push(jsonBody(init));
+        return { category: { ...cat(1, 'Maison'), ...jsonBody(init) } };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const rowButton = await screen.findByRole('button', { name: 'Emoji de Maison' });
+    expect(rowButton).toHaveTextContent('🏠');
+
+    await user.click(rowButton);
+    await user.click(screen.getByRole('button', { name: '🔧' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).toEqual({ emoji: '🔧' });
+
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    await user.click(screen.getByRole('button', { name: "Retirer l'emoji" }));
+    await waitFor(() => expect(puts).toHaveLength(2));
+    expect(puts[1]).toEqual({ emoji: null });
+  });
+
   it('PUTs a rename when a category name is edited and blurred', async () => {
     const puts: unknown[] = [];
     apiMock.mockImplementation(async (path: string, init?: ApiInit) => {

@@ -13,6 +13,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Category emoji and a searchable category picker.** A category can
+  carry one emoji (Rules → Categories), shown before its name everywhere.
+  Picking a category on a transaction now opens a list with a search box
+  that matches word starts, accents ignored (`ma` finds "Maison", not
+  "Animaux"), with subcategories indented under their parent. Backups
+  carry the emoji.
 - **Verifiable releases.** Every GitHub release now attaches a `SHA256SUMS`
   file for its installers, and every installer and GHCR image carries a
   signed build provenance attestation (`gh attestation verify`). The

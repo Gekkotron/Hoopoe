@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Account, Category } from '../../api/types';
-import { formatCategoryPath } from '../../lib/categories';
+import { CategoryPicker } from '../../components/CategoryPicker';
 import { sortCategoriesForPicker } from './lib';
 import type { JSX } from 'react';
 
@@ -108,19 +108,14 @@ export function TransactionModalFields({
         />
       </div>
       <div>
-        <label className="label mb-1.5 block">{t('modal.labels.categoryOptional')}</label>
-        <select
-          className="input"
-          value={categoryId}
-          onChange={(e) => onCategoryIdChange(e.target.value ? Number(e.target.value) : '')}
-        >
-          <option value="">{t('modal.options.categoryAuto')}</option>
-          {sortedCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {formatCategoryPath(c, categoryById)}
-            </option>
-          ))}
-        </select>
+        <label className="label mb-1.5 block" htmlFor="tx-modal-category">{t('modal.labels.categoryOptional')}</label>
+        <CategoryPicker
+          id="tx-modal-category"
+          categories={sortedCategories}
+          value={categoryId === '' ? null : categoryId}
+          noneLabel={t('modal.options.categoryAuto')}
+          onChange={(id) => onCategoryIdChange(id ?? '')}
+        />
       </div>
       <div>
         <label className="label mb-1.5 block">{t('modal.labels.notes')}</label>

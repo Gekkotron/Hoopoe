@@ -54,13 +54,19 @@ export function kindBadgeClass(kind: CategoryKind): string {
 //   nested    -> "Courses › Alimentation"
 //   orphaned  -> "Alimentation"  (parent missing from the local map)
 // The '›' glyph is U+203A; the same used in the design mocks.
+// Each level carries its emoji when it has one: "🏠 Maison › 💡 Électricité".
 export function formatCategoryPath(
   cat: Category,
   byId: Map<number, Category>,
 ): string {
-  if (cat.parentId == null) return cat.name;
+  if (cat.parentId == null) return categoryLabel(cat);
   const parent = byId.get(cat.parentId);
-  return parent ? `${parent.name} › ${cat.name}` : cat.name;
+  return parent ? `${categoryLabel(parent)} › ${categoryLabel(cat)}` : categoryLabel(cat);
+}
+
+// A category's own name with its emoji in front, when it has one.
+export function categoryLabel(cat: Pick<Category, 'name' | 'emoji'>): string {
+  return cat.emoji ? `${cat.emoji} ${cat.name}` : cat.name;
 }
 
 // Splits a flat category list into root categories and a lookup of children
@@ -84,4 +90,61 @@ export function groupCategories(cats: Category[]): {
     list.sort((a, b) => a.name.localeCompare(b.name));
   }
   return { roots, childrenByParent };
+}
+
+// Lowercase, accents stripped: "Électricité" -> "electricite".
+function fold(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+function words(s: string): string[] {
+  return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+// Picker search: every word typed must start a word of the name, so "ma"
+// finds "Maison" and "Matériel" but not "Animaux" or "Supermarché". Case and
+// accents are ignored; a blank query matches everything.
+export function matchesCategoryQuery(name: string, query: string): boolean {
+  const wanted = words(query);
+  if (wanted.length === 0) return true;
+  const have = words(name);
+  return wanted.every((w) => have.some((h) => h.startsWith(w)));
+}
+
+export interface CategoryTreeEntry {
+  category: Category;
+  depth: 0 | 1;
+}
+
+// Flat list in display order for a picker: parents alphabetically, each
+// followed by its children (alphabetically). A child whose parent is not in
+// the list is shown as a top-level entry.
+export function buildCategoryTree(cats: Category[]): CategoryTreeEntry[] {
+  const ids = new Set(cats.map((c) => c.id));
+  const byName = (a: Category, b: Category) => a.name.localeCompare(b.name);
+  const roots = cats.filter((c) => c.parentId == null || !ids.has(c.parentId)).sort(byName);
+  const children = new Map<number, Category[]>();
+  for (const c of cats) {
+    if (c.parentId != null && ids.has(c.parentId)) {
+      const list = children.get(c.parentId) ?? [];
+      list.push(c);
+      children.set(c.parentId, list);
+    }
+  }
+  const out: CategoryTreeEntry[] = [];
+  for (const root of roots) {
+    out.push({ category: root, depth: 0 });
+    for (const child of (children.get(root.id) ?? []).sort(byName)) {
+      out.push({ category: child, depth: 1 });
+    }
+  }
+  return out;
+}
+
+// The tree, keeping only the categories whose own name matches the query
+// (see matchesCategoryQuery). Order is unchanged.
+export function filterCategoryTree(cats: Category[], query: string): CategoryTreeEntry[] {
+  const tree = buildCategoryTree(cats);
+  if (!query.trim()) return tree;
+  return tree.filter((e) => matchesCategoryQuery(e.category.name, query));
 }

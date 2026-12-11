@@ -60,6 +60,8 @@ export const BackupBody = z.object({
       name: z.string(),
       kind: categoryKind,
       color: z.string().nullable().optional(),
+      // Added in migration 0053. Optional so older backups still validate.
+      emoji: z.string().max(32).nullable().optional(),
       parent: z.string().nullable().optional(),
       isDefault: z.boolean(),
       // Added in migration 0012. Optional so pre-0012 backups still validate;

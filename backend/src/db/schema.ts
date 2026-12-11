@@ -188,6 +188,8 @@ export const categories = pgTable(
     name: text('name').notNull(),
     kind: categoryKindEnum('kind').notNull(),
     color: varchar('color', { length: 9 }),
+    // Optional single emoji shown before the name (migration 0053).
+    emoji: varchar('emoji', { length: 32 }),
     parentId: integer('parent_id').references((): AnyPgColumn => categories.id, {
       onDelete: 'set null',
     }),

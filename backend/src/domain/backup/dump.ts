@@ -119,6 +119,7 @@ export async function buildDump(uid: number) {
         parent: c.parentId ? categoryById.get(c.parentId)?.name ?? null : null,
         isDefault: c.isDefault,
         isInternalTransfer: c.isInternalTransfer,
+        emoji: c.emoji,
       })),
       accountFilenamePatterns: patterns.map((p) => ({
         pattern: p.pattern,

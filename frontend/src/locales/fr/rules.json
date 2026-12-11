@@ -130,7 +130,9 @@
       "nameLabel": "Nom",
       "typeLabel": "Type",
       "colorLabel": "Couleur",
-      "submit": "Ajouter"
+      "submit": "Ajouter",
+      "emojiLabel": "Emoji",
+      "emojiAriaLabel": "Emoji de la nouvelle catégorie"
     },
     "table": {
       "columns": {
@@ -150,7 +152,8 @@
       "markInternalAriaLabel": "Marquer « {{name}} » comme mouvement interne",
       "editColorAriaLabel": "Modifier la couleur de « {{name}} » ({{color}})",
       "chooseColorAriaLabel": "Choisir une couleur pour « {{name}} »",
-      "autoColorTitle": "Couleur automatique — cliquer pour choisir"
+      "autoColorTitle": "Couleur automatique — cliquer pour choisir",
+      "emojiAriaLabel": "Emoji de {{name}}"
     },
     "deleteDialog": {
       "title": "Supprimer « {{name}} » ?",

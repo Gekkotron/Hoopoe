@@ -2,7 +2,7 @@ import { forwardRef, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction, BalanceCheckpoint } from '../../api/types';
 import { formatAmount, formatDate, amountSignClass } from '../../lib/format';
-import { formatCategoryPath } from '../../lib/categories';
+import { CategoryPicker } from '../../components/CategoryPicker';
 import { isCheckpointDrifted } from '../../components/BalanceChart/checkpoints';
 import { CheckpointPinCell } from './CheckpointPinCell';
 import { TransactionSplitRows } from './TransactionSplitRows';
@@ -63,7 +63,6 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
   ) {
   const { t } = useTranslation(['transactions', 'common']);
   const currency = account?.currency ?? 'EUR';
-  const selectedCategory = tx.categoryId != null ? catById.get(tx.categoryId) : undefined;
   // Amber warning when the saved checkpoint no longer matches the recomputed
   // running balance — a transaction was edited, deleted, or back-imported
   // since the balance was frozen. Direct value comparison is correct here
@@ -143,33 +142,19 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
             </button>
           ) : (
             <>
-              {/* Sized to the selected option, not the widest one: an invisible
-                  copy of the current label (CSS content, so it isn't DOM text) shares the
-                  grid cell and sets the width; pr-7 leaves room for the chevron. */}
-              <div className="inline-grid">
-                <span
-                  aria-hidden
-                  data-label={selectedCategory ? formatCategoryPath(selectedCategory, catById) : '—'}
-                  className="invisible whitespace-nowrap border px-2 pr-7 text-xs [grid-area:1/1] after:content-[attr(data-label)]"
-                />
-                <select
-                  className="input-sm [grid-area:1/1]"
-                  value={tx.categoryId ?? ''}
-                  disabled={!!tx.transferGroupId}
-                  onChange={(e) =>
-                    onUpdateCategory(tx.id, {
-                      categoryId: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                >
-                  <option value="">—</option>
-                  {sortedCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {formatCategoryPath(c, catById)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Sized to the selected category, not the widest one. */}
+              <CategoryPicker
+                size="sm"
+                className="w-auto max-w-full"
+                categories={sortedCategories}
+                value={tx.categoryId ?? null}
+                noneLabel="—"
+                ariaLabel={t('table.columns.category')}
+                disabled={!!tx.transferGroupId}
+                onChange={(categoryId) => {
+                  if (categoryId !== (tx.categoryId ?? null)) onUpdateCategory(tx.id, { categoryId });
+                }}
+              />
               {tx.categorySource === 'manual' && <div className="text-[10px] text-ink-500 mt-1">{t('row.manualTag')}</div>}
             </>
           )}

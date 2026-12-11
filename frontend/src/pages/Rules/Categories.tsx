@@ -9,6 +9,7 @@ import { CategoryBreakdown } from '../../components/CategoryBreakdown';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SectionRule } from '../../components/SectionRule';
 import { CategoryColorPicker } from './CategoryColorPicker';
+import { EmojiPicker } from '../../components/EmojiPicker';
 import { buildOwnTotalsByCat } from './categoriesTotals';
 import { CategoriesTable } from './CategoriesTable';
 import { useCategoriesMutations } from './useCategoriesMutations';
@@ -27,6 +28,7 @@ export function Categories() {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [color, setColor] = useState('');
+  const [emoji, setEmoji] = useState<string | null>(null);
 
   const m = useCategoriesMutations();
   const [colorPickerFor, setColorPickerFor] = useState<Category | null>(null);
@@ -40,12 +42,14 @@ export function Categories() {
         name: name.trim(),
         kind,
         color: color || null,
+        emoji,
         parentId: null,
       },
       {
         onSuccess: () => {
           setName('');
           setColor('');
+          setEmoji(null);
         },
       },
     );
@@ -88,6 +92,14 @@ export function Categories() {
       </section>
 
       <form onSubmit={submit} className="surface p-4 md:p-5 flex flex-wrap items-end gap-3">
+        <div>
+          <span className="label mb-1.5 block">{t('categories.createForm.emojiLabel')}</span>
+          <EmojiPicker
+            value={emoji}
+            onChange={setEmoji}
+            ariaLabel={t('categories.createForm.emojiAriaLabel')}
+          />
+        </div>
         <div className="flex-1 min-w-[200px]">
           <label className="label mb-1.5 block" htmlFor="cat-create-name">{t('categories.createForm.nameLabel')}</label>
           <input

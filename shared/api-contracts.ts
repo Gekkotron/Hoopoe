@@ -26,6 +26,9 @@ export interface Category {
   name: string;
   kind: CategoryKind;
   color: string | null;
+  // One emoji shown before the name (backend migration 0053). Optional so
+  // older payloads and test fixtures still validate; missing reads as none.
+  emoji?: string | null;
   parentId: number | null;
   isDefault: boolean;
   isInternalTransfer: boolean;

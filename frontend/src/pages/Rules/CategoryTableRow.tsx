@@ -6,6 +6,7 @@ import type { ApiError } from '../../api/client';
 import type { Category, CategoryKind } from '../../api/types';
 import { kindBadgeClass, kindLabel, resolveCategoryColor } from '../../lib/categories';
 import { formatAmount } from '../../lib/format';
+import { EmojiPicker } from '../../components/EmojiPicker';
 
 export type UpdateMutation = ReturnType<typeof useMutation<
   unknown, ApiError, { id: number; patch: Partial<Category> }
@@ -91,6 +92,14 @@ export function CategoryTableRow(props: {
           <span
             className="h-2 w-2 rounded-full border border-ink-700 shrink-0"
             style={{ backgroundColor: resolveCategoryColor(c) }}
+          />
+          <EmojiPicker
+            size="sm"
+            value={c.emoji ?? null}
+            ariaLabel={t('categories.table.emojiAriaLabel', { name: c.name })}
+            onChange={(emoji) => {
+              if (emoji !== (c.emoji ?? null)) updateCategory.mutate({ id: c.id, patch: { emoji } });
+            }}
           />
 
           <input
