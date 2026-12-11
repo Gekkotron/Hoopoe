@@ -19,6 +19,11 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   that matches word starts, accents ignored (`ma` finds "Maison", not
   "Animaux"), with subcategories indented under their parent. Backups
   carry the emoji.
+- **MCP: split a transaction.** New `get_splits`, `set_splits` and
+  `clear_splits` tools let an assistant read, set and remove a transaction's
+  split across categories. `set_splits` and `clear_splits` need **Allow
+  changes**; the server rules (2+ splits, exact sum, same sign, no transfers)
+  are unchanged.
 - **Verifiable releases.** Every GitHub release now attaches a `SHA256SUMS`
   file for its installers, and every installer and GHCR image carries a
   signed build provenance attestation (`gh attestation verify`). The

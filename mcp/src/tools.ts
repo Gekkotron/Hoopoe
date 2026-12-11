@@ -141,6 +141,28 @@ export const TOOL_SPECS = [
     description: 'Delete a transaction by id.',
     schema: { id: z.number().int().positive() },
   },
+  {
+    name: 'get_splits', op: 'get_splits',
+    description: "Read how a transaction is split across categories (ventilation). Returns { splits: [{ id, transactionId, categoryId, amount, memo }] }; the list is empty when the transaction is not split.",
+    schema: { id: z.number().int().positive().describe('Transaction id (from search_transactions).') },
+  },
+  {
+    name: 'set_splits', op: 'set_splits',
+    description: "Split a transaction across several categories, replacing any existing split. Server rules: at least 2 splits (max 20); amounts are non-zero, have the same sign as the transaction, and sum exactly to the transaction amount; every categoryId must be one of yours (see list_categories); transfer transactions cannot be split. Violations return a French error and change nothing. Example: a -49.50 payment as [{categoryId: 3, amount: \"-19.50\"}, {categoryId: 4, amount: \"-30.00\"}].",
+    schema: {
+      id: z.number().int().positive().describe('Transaction id (from search_transactions).'),
+      splits: z.array(z.object({
+        categoryId: z.number().int().positive(),
+        amount: amountStr.describe('Signed like the transaction (negative for an expense).'),
+        memo: z.string().max(200).nullable().optional(),
+      })).min(2).max(20),
+    },
+  },
+  {
+    name: 'clear_splits', op: 'clear_splits',
+    description: "Remove the split of a transaction, so it goes back to its single category. Returns { deleted: <number of split rows removed> }.",
+    schema: { id: z.number().int().positive().describe('Transaction id (from search_transactions).') },
+  },
 ] as const;
 
 export async function callTool(client: RpcLike, op: string, args: Record<string, unknown>): Promise<unknown> {

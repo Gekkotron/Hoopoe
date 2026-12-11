@@ -171,6 +171,80 @@ describe.skipIf(!RUN)('POST /api/mcp/rpc', () => {
     }
   });
 
+  describe('splits ops', () => {
+    async function makeTx(amount: string, label: string) {
+      const acc = await app.inject({
+        method: 'POST', url: '/api/accounts', headers: { cookie },
+        payload: { name: `RPC-splits-${label}`, type: 'courant', openingDate: '2026-01-01' },
+      });
+      const accountId = acc.json().account.id;
+      const created = decode(await call('create_transaction', { accountId, date: '2026-02-01', amount, rawLabel: label }));
+      return created.body.transaction.id as number;
+    }
+    let catSeq = 0;
+    async function makeCats() {
+      const out: number[] = [];
+      catSeq += 1;
+      for (const name of [`Emilie-split-${catSeq}`, `Commun-split-${catSeq}`]) {
+        const r = await app.inject({ method: 'POST', url: '/api/categories', headers: { cookie }, payload: { name, kind: 'expense' } });
+        out.push(r.json().category.id);
+      }
+      return out as [number, number];
+    }
+
+    it('set_splits then get_splits round trip; wrong sum gets the French error', async () => {
+      const id = await makeTx('-49.50', 'MAAF');
+      const [a, b] = await makeCats();
+
+      const bad = decode(await call('set_splits', { id, splits: [
+        { categoryId: a, amount: '-19.50' }, { categoryId: b, amount: '-20.00' },
+      ] }));
+      expect(bad.status).toBe(400);
+      expect(bad.body.error).toBe('la somme des ventilations ne correspond pas au montant de la transaction');
+
+      const ok = decode(await call('set_splits', { id, splits: [
+        { categoryId: a, amount: '-19.50', memo: 'moto' }, { categoryId: b, amount: '-30.00' },
+      ] }));
+      expect(ok.status).toBe(200);
+      expect(ok.body.splits).toHaveLength(2);
+
+      const got = decode(await call('get_splits', { id }));
+      expect(got.status).toBe(200);
+      const byCat = new Map(got.body.splits.map((s: { categoryId: number; amount: string; memo: string | null }) => [s.categoryId, s]));
+      expect((byCat.get(a) as { amount: string }).amount).toBe('-19.50');
+      expect((byCat.get(a) as { memo: string }).memo).toBe('moto');
+      expect((byCat.get(b) as { amount: string }).amount).toBe('-30.00');
+
+      const cleared = decode(await call('clear_splits', { id }));
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.deleted).toBe(2);
+      expect(decode(await call('get_splits', { id })).body.splits).toEqual([]);
+    });
+
+    it('read-only token: get_splits works, set_splits and clear_splits get a 403 and change nothing', async () => {
+      const id = await makeTx('-10.00', 'RO-split');
+      const [a, b] = await makeCats();
+      await app.inject({ method: 'PUT', url: '/api/settings/mcp', headers: { cookie }, payload: { readOnly: true } });
+      try {
+        expect(decode(await call('get_splits', { id })).status).toBe(200);
+        const set = decode(await call('set_splits', { id, splits: [
+          { categoryId: a, amount: '-4.00' }, { categoryId: b, amount: '-6.00' },
+        ] }));
+        expect(set.status).toBe(403);
+        expect(set.body).toEqual({ error: 'read-only MCP token: set_splits is not allowed' });
+        expect(decode(await call('clear_splits', { id })).status).toBe(403);
+      } finally {
+        await app.inject({ method: 'PUT', url: '/api/settings/mcp', headers: { cookie }, payload: { readOnly: false } });
+      }
+      expect(decode(await call('get_splits', { id })).body.splits).toEqual([]);
+    });
+
+    it('a crafted id cannot reach a sibling route', async () => {
+      const res = decode(await call('get_splits', { id: '5/../x' }));
+      expect([400, 404]).toContain(res.status);
+    });
+  });
+
   describe('read-only scope', () => {
     async function setReadOnly(readOnly: boolean) {
       await app.inject({ method: 'PUT', url: '/api/settings/mcp', headers: { cookie }, payload: { readOnly } });

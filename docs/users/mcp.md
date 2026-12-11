@@ -41,7 +41,8 @@ create, update, delete, and search your transactions.
 
 A new MCP token is **read-only**: the assistant can list accounts and
 categories, search transactions and reconcile statements, but
-`create_transaction`, `update_transaction` and `delete_transaction` are
+`create_transaction`, `update_transaction`, `delete_transaction`,
+`set_splits` and `clear_splits` are
 refused by the backend with a clear "read-only MCP token" error. To let the
 assistant change your data, tick **Allow changes** in the same section.
 Untick it to go back to read-only. This switch does not rotate or revoke
@@ -156,10 +157,13 @@ knowledge of, or dependency on, which model is driving the conversation.
 | `create_transaction` | Create a transaction. Negative amount = expense, positive = income. | `accountId` (required), `date` (required, `YYYY-MM-DD`), `amount` (required, decimal string), `rawLabel` (required, 1–512 chars), `notes` (optional, ≤2000 chars), `categoryId` (optional), `lockYears` (optional, 0–99) |
 | `update_transaction` | Update fields of an existing transaction by id. | `id` (required), plus any of `accountId`, `date`, `amount`, `rawLabel`, `categoryId` (nullable), `notes` (nullable), `lockYears` (nullable) |
 | `delete_transaction` | Delete a transaction by id. | `id` (required) |
+| `get_splits` | Read how a transaction is split across categories (empty when not split). | `id` (required) |
+| `set_splits` | Split a transaction across categories, replacing any existing split. At least 2 splits, amounts non-zero, same sign as the transaction and summing exactly to its amount; internal transfers can't be split. | `id` (required), `splits` (required, 2–20 of `categoryId`, `amount` decimal string, optional `memo`) |
+| `clear_splits` | Remove a transaction's split. | `id` (required) |
 | `reconcile_statement` | Reconcile a bank-statement PDF against Hoopoe's transactions (read-only). See [Reconcile a statement](#reconcile-a-statement) below. | `path` (required, absolute PDF path), `accountId` (required), `fromDate`, `toDate` (`YYYY-MM-DD`) |
 
 Tools that change data (`create_transaction`, `update_transaction`,
-`delete_transaction`) require **Allow changes** to be on; the others are
+`delete_transaction`, `set_splits`, `clear_splits`) require **Allow changes** to be on; the others are
 always available.
 
 Amounts are decimal strings with up to 2 decimal places (e.g. `"-42.50"`).
