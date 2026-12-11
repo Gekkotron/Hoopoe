@@ -7,6 +7,7 @@ import {
   type CompiledRule,
   type Rule,
 } from '../matcher.js';
+import { normalizeLabel } from '../../imports/normalize.js';
 
 let nextId = 1;
 const rule = (o: Partial<Rule> = {}): Rule =>
@@ -54,6 +55,26 @@ describe('compileRule — word mode', () => {
     expect(c.test('paye mensuelle', -1)).toBe(true);
     expect(c.test('payweb', -1)).toBe(false);
     expect(c.test('prepaye', -1)).toBe(false);
+  });
+
+  it('treats a trailing number in the keyword as a reference prefix', () => {
+    // Bank references grow digits per transaction: the user types the stable
+    // head "BQ874" and expects "BQ8742435" to match.
+    const c = compileRule(rule({ keyword: 'HABITATION BQ874' }));
+    expect(c.test(normalizeLabel('HABITATION BQ8742435'), -500)).toBe(true);
+    expect(c.test(normalizeLabel('PRLV SEPA HABITATION BQ8742435 ECH 05/12'), -500)).toBe(true);
+    expect(c.test(normalizeLabel('HABITATION BQ874'), -500)).toBe(true);
+  });
+
+  it('keeps the leading boundary for a keyword ending in a number', () => {
+    const c = compileRule(rule({ keyword: 'BQ874' }));
+    expect(c.test('habitation xbq8742435', -1)).toBe(false);
+    expect(c.test('habitation bq8742435', -1)).toBe(true);
+  });
+
+  it('keeps whole-word matching when the keyword ends in a letter', () => {
+    expect(compileRule(rule({ keyword: 'carrefour' })).test('carrefourx', -1)).toBe(false);
+    expect(compileRule(rule({ keyword: 'habitation bq' })).test('habitation bqz', -1)).toBe(false);
   });
 
   it('is case-insensitive on the label', () => {

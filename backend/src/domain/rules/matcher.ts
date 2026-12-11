@@ -103,8 +103,12 @@ export function compileRule(rule: Rule): CompiledRule {
   }
 
   // word — the default. Word boundaries on the (already normalized) label
-  // prevent "paye" from matching "payweb".
-  const re = new RegExp(`\\b${escapeRegex(k)}\\b`, 'i');
+  // prevent "paye" from matching "payweb". A keyword ending in a digit is a
+  // reference prefix instead: bank references grow per transaction, so
+  // "habitation bq874" must match "habitation bq8742435". Only the trailing
+  // boundary is dropped; the leading one still applies.
+  const trailing = /\d$/.test(k) ? '' : '\\b';
+  const re = new RegExp(`\\b${escapeRegex(k)}${trailing}`, 'i');
   return {
     rule,
     test: (label, amount) =>

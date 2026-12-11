@@ -29,6 +29,11 @@ Matching is:
 - **Whole word by default.** `paye` won't match `payweb`. Switch a
   rule to **Substring** for a looser match, or to **Regex** for full
   control (the pattern is applied to the already-normalised label).
+- **A trailing number is a prefix.** When a keyword ends with a digit,
+  its last number may continue in the label: `HABITATION BQ874` matches
+  `HABITATION BQ8742435`. Use this for bank references that change
+  with every transaction. The start of the keyword still needs a word
+  boundary.
 - **Sign-guarded.** A rule can be restricted to positive-only or
   negative-only amounts. That's how you keep a `salaire` rule from
   catching a refund on your credit card, or a `carrefour` rule from
