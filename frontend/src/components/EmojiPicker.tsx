@@ -47,8 +47,13 @@ export function EmojiPicker(props: {
     setOpenAndReset(false);
   };
 
+  // The form is portalled out of the DOM, but React synthetic events still
+  // bubble through the React tree: without stopPropagation, submitting it
+  // would also submit a form the picker is rendered in (the category create
+  // form).
   const submitCustom = (e: FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const v = custom.trim();
     if (isSingleEmoji(v)) choose(v);
     else setInvalid(true);

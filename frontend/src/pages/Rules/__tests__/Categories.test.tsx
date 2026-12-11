@@ -170,6 +170,49 @@ describe('Categories page', () => {
     );
   });
 
+  // The picker's custom-emoji <form> is portalled, but React synthetic events
+  // bubble through the React tree: submitting it must not submit the
+  // surrounding create form too.
+  it('applies a custom emoji typed in the create form without submitting the form', async () => {
+    const posted: unknown[] = [];
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories' && !init) return { categories: [] };
+      if (path === '/api/reports/categories') return { rows: [] };
+      if (path === '/api/categories' && init?.method === 'POST') {
+        posted.push(jsonBody(init));
+        return { category: { ...jsonBody(init), id: 99 } };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('button', { name: /ajouter/i });
+    const pickerButton = () => screen.getByRole('button', { name: 'Emoji de la nouvelle catégorie' });
+
+    // Empty name: Enter in the custom field applies the emoji, no POST.
+    // fireEvent.change: user-event types an emoji as two broken surrogates.
+    await user.click(pickerButton());
+    const field = screen.getByRole('textbox', { name: 'Autre emoji' });
+    fireEvent.change(field, { target: { value: '🚀' } });
+    await user.type(field, '{Enter}');
+    expect(pickerButton()).toHaveTextContent('🚀');
+    expect(screen.queryByRole('textbox', { name: 'Autre emoji' })).not.toBeInTheDocument();
+
+    // Name typed: the "Valider" button applies the emoji, still no POST.
+    await user.type(screen.getAllByRole('textbox')[0]!, 'Voyage');
+    await user.click(pickerButton());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Autre emoji' }), { target: { value: '🧳' } });
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(pickerButton()).toHaveTextContent('🧳');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(posted).toHaveLength(0);
+
+    // The create form's own submit carries the custom emoji.
+    await user.click(screen.getByRole('button', { name: /ajouter/i }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ name: 'Voyage', emoji: '🧳' });
+  });
+
   it('PUTs the emoji picked on a category row, and null when removed', async () => {
     const puts: unknown[] = [];
     apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
