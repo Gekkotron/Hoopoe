@@ -122,6 +122,7 @@ export async function restoreCategoryTree(
         parentId: null,
         isDefault: c.isDefault,
         isInternalTransfer: c.isInternalTransfer ?? false,
+        emoji: c.emoji ?? null,
       })))
       .returning({ id: categories.id });
     for (let i = 0; i < returned.length; i++) {
@@ -152,6 +153,7 @@ export async function restoreCategoryTree(
         parentId,
         isDefault: c.isDefault,
         isInternalTransfer: c.isInternalTransfer ?? false,
+        emoji: c.emoji ?? null,
       })))
       .returning({ id: categories.id });
     for (let i = 0; i < returned.length; i++) {

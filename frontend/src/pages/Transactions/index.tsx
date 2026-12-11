@@ -47,7 +47,6 @@ export function Transactions() {
     deletingTx, setDeletingTx, deleteError, setDeleteError,
     selectedIds, setSelectedIds, expandedIds,
     confirmBulkDelete, setConfirmBulkDelete, bulkDeleteError, setBulkDeleteError,
-    bulkSelectValue, setBulkSelectValue,
     bulkCategorizeNotice, setBulkCategorizeNotice,
     bulkCategorizeError, setBulkCategorizeError,
     pendingCheckpointDate, setPendingCheckpointDate,
@@ -109,7 +108,7 @@ export function Transactions() {
   const multiAnchor = useTourAnchor('transactions:multi-select');
 
   const { updateCategory, updateNotes, deleteTransaction, bulkDelete, bulkCategorize, createCheckpointM, removeCheckpointM } =
-    useTransactionsMutations({ setDeletingTx, setDeleteError, setConfirmBulkDelete, setBulkDeleteError, setSelectedIds, setBulkSelectValue, setBulkCategorizeError, setBulkCategorizeNotice, setCheckpointError, setPendingCheckpointDate });
+    useTransactionsMutations({ setDeletingTx, setDeleteError, setConfirmBulkDelete, setBulkDeleteError, setSelectedIds, setBulkCategorizeError, setBulkCategorizeNotice, setCheckpointError, setPendingCheckpointDate });
 
   const accounts = accountsQ.data ?? EMPTY_ACCOUNTS;
   const categories = categoriesQ.data ?? EMPTY_CATEGORIES;
@@ -176,11 +175,9 @@ export function Transactions() {
         <BulkSelectionBar
           selectedIds={selectedIds}
           onClearSelection={() => setSelectedIds(new Set())}
-          bulkSelectValue={bulkSelectValue}
-          onBulkSelectValueChange={setBulkSelectValue}
           isBulkCategorizePending={bulkCategorize.isPending}
           onBulkCategorize={(categoryId) => bulkCategorize.mutate({ ids: Array.from(selectedIds), categoryId })}
-          sortedCategories={sortedCategories} catById={catById}
+          sortedCategories={sortedCategories}
           onStartBulkDelete={() => { setBulkDeleteError(null); setConfirmBulkDelete(true); }}
         />
       )}

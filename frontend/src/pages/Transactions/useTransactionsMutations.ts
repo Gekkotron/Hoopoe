@@ -10,7 +10,6 @@ type Callbacks = {
   setConfirmBulkDelete: (v: boolean) => void;
   setBulkDeleteError: (v: string | null) => void;
   setSelectedIds: (v: Set<number>) => void;
-  setBulkSelectValue: (v: string) => void;
   setBulkCategorizeError: (v: string | null) => void;
   setBulkCategorizeNotice: (v: { skipped: number } | null) => void;
   setCheckpointError: (v: string | null) => void;
@@ -75,12 +74,10 @@ export function useTransactionsMutations(cb: Callbacks) {
       }),
     onSuccess: ({ skipped }) => {
       cb.setSelectedIds(new Set());
-      cb.setBulkSelectValue('');
       cb.setBulkCategorizeError(null);
       cb.setBulkCategorizeNotice(skipped > 0 ? { skipped } : null);
     },
     onError: (err: ApiError) => {
-      cb.setBulkSelectValue('');
       cb.setBulkCategorizeError(err.message);
     },
     onSettled: refresh,

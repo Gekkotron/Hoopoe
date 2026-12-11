@@ -13,6 +13,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Category emoji and a searchable category picker.** A category can
+  carry one emoji (Rules → Categories), shown before its name everywhere.
+  Picking a category on a transaction now opens a list with a search box
+  that matches word starts, accents ignored (`ma` finds "Maison", not
+  "Animaux"), with subcategories indented under their parent. Backups
+  carry the emoji.
 - **MCP: split a transaction.** New `get_splits`, `set_splits` and
   `clear_splits` tools let an assistant read, set and remove a transaction's
   split across categories. `set_splits` and `clear_splits` need **Allow

@@ -57,5 +57,16 @@
       "genericUnavailable": "This feature is not available in the demo.",
       "installHint": "Install Hoopoe on your machine to use it — the demo keeps nothing on the server, it lives in your browser."
     }
+  },
+  "categoryPicker": {
+    "search": "Search categories…",
+    "noResults": "No category found"
+  },
+  "emojiPicker": {
+    "custom": "Other emoji",
+    "customPlaceholder": "Paste or type an emoji",
+    "apply": "Apply",
+    "invalid": "One emoji only, no text",
+    "remove": "Remove emoji"
   }
 }

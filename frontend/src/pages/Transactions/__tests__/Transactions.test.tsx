@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -108,8 +108,8 @@ describe('Transactions page — bulk category', () => {
     renderPage();
     await selectAllRows(user);
 
-    const sel = screen.getByLabelText('Changer la catégorie des transactions sélectionnées');
-    await user.selectOptions(sel, '10');
+    await user.click(screen.getByLabelText('Changer la catégorie des transactions sélectionnées'));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Courses' }));
 
     await waitFor(() => {
       const call = apiMock.mock.calls.find(([p, o]) =>
@@ -131,10 +131,8 @@ describe('Transactions page — bulk category', () => {
     renderPage();
     await selectAllRows(user);
 
-    await user.selectOptions(
-      screen.getByLabelText('Changer la catégorie des transactions sélectionnées'),
-      'none',
-    );
+    await user.click(screen.getByLabelText('Changer la catégorie des transactions sélectionnées'));
+    await user.click(screen.getByRole('option', { name: '— Aucune' }));
 
     await waitFor(() => {
       const call = apiMock.mock.calls.find(([p, o]) =>
@@ -156,10 +154,8 @@ describe('Transactions page — bulk category', () => {
     renderPage();
     await selectAllRows(user);
 
-    await user.selectOptions(
-      screen.getByLabelText('Changer la catégorie des transactions sélectionnées'),
-      '10',
-    );
+    await user.click(screen.getByLabelText('Changer la catégorie des transactions sélectionnées'));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Courses' }));
 
     await waitFor(() =>
       expect(screen.getByText(/1 ligne.*ignorée.*virements internes ou ventilations/i)).toBeInTheDocument(),
@@ -182,10 +178,8 @@ describe('Transactions page — bulk category', () => {
     renderPage();
     await selectAllRows(user);
 
-    await user.selectOptions(
-      screen.getByLabelText('Changer la catégorie des transactions sélectionnées'),
-      '10',
-    );
+    await user.click(screen.getByLabelText('Changer la catégorie des transactions sélectionnées'));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Courses' }));
 
     await waitFor(() => expect(screen.getByText(/catégorie inconnue/i)).toBeInTheDocument());
     // Selection bar still present (selection persists on error).

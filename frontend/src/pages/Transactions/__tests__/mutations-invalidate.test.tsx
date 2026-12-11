@@ -85,7 +85,7 @@ describe('useTransactionModalMutations', () => {
 describe('useTransactionsMutations', () => {
   const cb = {
     setDeletingTx: vi.fn(), setDeleteError: vi.fn(), setConfirmBulkDelete: vi.fn(),
-    setBulkDeleteError: vi.fn(), setSelectedIds: vi.fn(), setBulkSelectValue: vi.fn(),
+    setBulkDeleteError: vi.fn(), setSelectedIds: vi.fn(),
     setBulkCategorizeError: vi.fn(), setBulkCategorizeNotice: vi.fn(),
     setCheckpointError: vi.fn(), setPendingCheckpointDate: vi.fn(),
   };

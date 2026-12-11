@@ -135,7 +135,8 @@ describe('TransactionRow', () => {
     const user = userEvent.setup();
     const { onUpdateCategory } = renderRow();
 
-    await user.selectOptions(screen.getByRole('combobox'), '10');
+    await user.click(screen.getByRole('button', { name: 'Catégorie' }));
+    await user.click(screen.getByRole('option', { name: 'Livres' }));
 
     expect(onUpdateCategory).toHaveBeenCalledTimes(1);
     expect(onUpdateCategory).toHaveBeenCalledWith(1, { categoryId: 10 });

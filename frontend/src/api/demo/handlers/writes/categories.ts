@@ -10,6 +10,7 @@ function handleCategoryCreate(req: DemoRequest) {
     name: body.name ?? 'Sans nom',
     kind: body.kind ?? 'expense',
     color: body.color ?? null,
+    emoji: body.emoji ?? null,
     parentId: body.parentId ?? null,
     isDefault: false,
     isInternalTransfer: body.isInternalTransfer ?? false,

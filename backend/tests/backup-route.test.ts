@@ -335,6 +335,28 @@ describe.skipIf(!RUN)('/api/backup', () => {
       expect(txList.find((t) => t.amount === '-30.00')!.categoryId).toBe(restaurantVoyages);
     });
 
+    it('round-trips category emoji through export and import', async () => {
+      const parent = await app.inject({
+        method: 'POST', url: '/api/categories', headers: { cookie },
+        payload: { name: 'EmojiParent', kind: 'expense', emoji: '🏠' },
+      });
+      await app.inject({
+        method: 'POST', url: '/api/categories', headers: { cookie },
+        payload: { name: 'EmojiChild', kind: 'expense', emoji: '💡', parentId: parent.json().category.id },
+      });
+      const dump = await exportDump();
+      expect(dump.categories.find((c: { name: string }) => c.name === 'EmojiParent').emoji).toBe('🏠');
+      await wipeUserData();
+      const res = await app.inject({
+        method: 'POST', url: '/api/backup/import', headers: { cookie }, payload: dump,
+      });
+      expect(res.statusCode).toBe(200);
+      const cats = await app.inject({ method: 'GET', url: '/api/categories', headers: { cookie } });
+      const list = cats.json().categories as Array<{ name: string; emoji: string | null }>;
+      expect(list.find((c) => c.name === 'EmojiParent')!.emoji).toBe('🏠');
+      expect(list.find((c) => c.name === 'EmojiChild')!.emoji).toBe('💡');
+    });
+
     it('still restores a v3 dump (backward compatibility) where refs use name only', async () => {
       const dump = {
         version: 3,

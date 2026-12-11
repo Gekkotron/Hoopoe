@@ -5,6 +5,7 @@ import { db } from '../../db/client.js';
 import { categories } from '../../db/schema.js';
 import { pgError, parseId } from '../../lib/http.js';
 import { userId } from '../plugins/auth.js';
+import { CategoryEmoji } from '../../domain/categories/emoji.js';
 
 const kindEnum = z.enum(['expense', 'income', 'neutral']);
 
@@ -16,6 +17,7 @@ const CreateBody = z.object({
     .regex(/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'color must be #RRGGBB or #RRGGBBAA')
     .optional()
     .nullable(),
+  emoji: CategoryEmoji.optional(),
   parentId: z.number().int().positive().optional().nullable(),
   isInternalTransfer: z.boolean().optional(),
 });

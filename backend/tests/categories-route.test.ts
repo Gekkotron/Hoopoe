@@ -127,6 +127,57 @@ describe.skipIf(!RUN)('/api/categories', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('creates a category with an emoji and lists it', async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/categories', headers: { cookie },
+      payload: { name: 'Maison', kind: 'expense', emoji: '🏠' },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().category.emoji).toBe('🏠');
+    const list = await app.inject({ method: 'GET', url: '/api/categories', headers: { cookie } });
+    const maison = list.json().categories.find((c: { name: string }) => c.name === 'Maison');
+    expect(maison.emoji).toBe('🏠');
+  });
+
+  it('defaults emoji to null when omitted', async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/categories', headers: { cookie },
+      payload: { name: 'NoEmoji', kind: 'expense' },
+    });
+    expect(res.json().category.emoji).toBeNull();
+  });
+
+  it('rejects an emoji that is text or several emoji with 400', async () => {
+    for (const emoji of ['ma', '🏠🛒']) {
+      const res = await app.inject({
+        method: 'POST', url: '/api/categories', headers: { cookie },
+        payload: { name: `Bad ${emoji}`, kind: 'expense', emoji },
+      });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
+  it('PUT changes and clears the emoji', async () => {
+    const created = await app.inject({
+      method: 'POST', url: '/api/categories', headers: { cookie },
+      payload: { name: 'Voiture', kind: 'expense', emoji: '🚗' },
+    });
+    const id = created.json().category.id;
+    const changed = await app.inject({
+      method: 'PUT', url: `/api/categories/${id}`, headers: { cookie },
+      payload: { emoji: '⛽' },
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json().category.emoji).toBe('⛽');
+    expect(changed.json().category.name).toBe('Voiture');
+    const cleared = await app.inject({
+      method: 'PUT', url: `/api/categories/${id}`, headers: { cookie },
+      payload: { emoji: '' },
+    });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().category.emoji).toBeNull();
+  });
+
   it('updates a category name via PUT', async () => {
     const created = await app.inject({
       method: 'POST', url: '/api/categories',

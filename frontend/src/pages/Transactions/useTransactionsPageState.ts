@@ -29,7 +29,6 @@ export function useTransactionsPageState(initial: { accountId: number | undefine
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
-  const [bulkSelectValue, setBulkSelectValue] = useState('');
   const [bulkCategorizeNotice, setBulkCategorizeNotice] = useState<{ skipped: number } | null>(null);
   const [bulkCategorizeError, setBulkCategorizeError] = useState<string | null>(null);
   const [pendingCheckpointDate, setPendingCheckpointDate] = useState<string | null>(null);
@@ -82,7 +81,6 @@ export function useTransactionsPageState(initial: { accountId: number | undefine
     deletingTx, setDeletingTx, deleteError, setDeleteError,
     selectedIds, setSelectedIds, expandedIds,
     confirmBulkDelete, setConfirmBulkDelete, bulkDeleteError, setBulkDeleteError,
-    bulkSelectValue, setBulkSelectValue,
     bulkCategorizeNotice, setBulkCategorizeNotice,
     bulkCategorizeError, setBulkCategorizeError,
     pendingCheckpointDate, setPendingCheckpointDate,
