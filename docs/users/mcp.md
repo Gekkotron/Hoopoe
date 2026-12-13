@@ -40,10 +40,11 @@ create, update, delete, and search your transactions.
 ### Read-only by default
 
 A new MCP token is **read-only**: the assistant can list accounts and
-categories, search transactions and reconcile statements, but
-`create_transaction`, `update_transaction`, `delete_transaction`,
-`set_splits` and `clear_splits` are
-refused by the backend with a clear "read-only MCP token" error. To let the
+categories (`list_accounts`, `list_categories`), search transactions
+(`search_transactions`), read transaction splits (`get_splits`) and
+reconcile statements (`reconcile_statement`), but `create_transaction`,
+`update_transaction`, `delete_transaction`, `set_splits` and `clear_splits`
+are refused by the backend with a clear "read-only MCP token" error. To let the
 assistant change your data, tick **Allow changes** in the same section.
 Untick it to go back to read-only. This switch does not rotate or revoke
 the token.
