@@ -55,9 +55,11 @@ export function kindBadgeClass(kind: CategoryKind): string {
 //   orphaned  -> "Alimentation"  (parent missing from the local map)
 // The '›' glyph is U+203A; the same used in the design mocks.
 // Each level carries its emoji when it has one: "🏠 Maison › 💡 Électricité".
+// byId is any id lookup: a Map, or { get } over a list when building a Map
+// isn't worth it for a single label.
 export function formatCategoryPath(
   cat: Category,
-  byId: Map<number, Category>,
+  byId: { get(id: number): Category | undefined },
 ): string {
   if (cat.parentId == null) return categoryLabel(cat);
   const parent = byId.get(cat.parentId);

@@ -1,10 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '../../i18n';
 import { pinLocale } from '../../test/i18n';
 import { CategoryPicker } from '../CategoryPicker';
+import { filterCategoryTree } from '../../lib/categories';
 import type { Category } from '../../api/types';
+
+// The real tree builder, wrapped so a test can count calls to it.
+vi.mock('../../lib/categories', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/categories')>();
+  return { ...actual, filterCategoryTree: vi.fn(actual.filterCategoryTree) };
+});
 
 pinLocale();
 
@@ -135,5 +142,30 @@ describe('CategoryPicker', () => {
     const { user } = setup({ disabled: true });
     await user.click(screen.getByRole('button', { name: /Catégorie/ }));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  // The list lives in a portal at the end of <body>. Tab must give focus back
+  // to the button without cancelling the key, so the browser's own Tab then
+  // moves on from the button to the next (or previous) field.
+  it.each([false, true])('Tab (shift: %s) closes and gives focus back to the button without cancelling the key', async (shiftKey) => {
+    const { user, onChange } = setup();
+    const button = screen.getByRole('button', { name: /Catégorie/ });
+    await user.click(button);
+    const notCancelled = fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Tab', shiftKey });
+    expect(notCancelled).toBe(true);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('builds the category tree only while the list is open', async () => {
+    vi.mocked(filterCategoryTree).mockClear();
+    const { user } = setup({ value: 2 });
+    const button = screen.getByRole('button', { name: /Catégorie/ });
+    expect(button).toHaveTextContent('🏠 Maison › 💡 Électricité');
+    expect(filterCategoryTree).not.toHaveBeenCalled();
+    await user.click(button);
+    expect(filterCategoryTree).toHaveBeenCalled();
+    expect(optionNames()).toContain('💡 Électricité');
   });
 });

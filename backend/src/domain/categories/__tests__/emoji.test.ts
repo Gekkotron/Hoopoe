@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { isSingleEmoji, CategoryEmoji } from '../emoji.js';
 
 describe('isSingleEmoji', () => {
-  it.each(['🏠', '🛒', '🍽️', '❤️', '👨‍👩‍👧', '🇫🇷', '👍🏽', '1️⃣', '✈️'])('accepts %s', (e) => {
+  it.each(['🏠', '🛒', '🍽️', '❤️', '👨‍👩‍👧', '🇫🇷', '👍🏽', '1️⃣', '✈️', '☝🏽', '🏳️‍🌈', '©️'])('accepts %s', (e) => {
     expect(isSingleEmoji(e)).toBe(true);
   });
 
-  it.each(['', 'a', 'ab', '1', '#', '🏠🛒', '🏠 ', 'x🏠', '€', '→'])('rejects %j', (e) => {
+  it.each(['', 'a', 'ab', '1', '#', '🏠🛒', '🏠 ', 'x🏠', '€', '→', '©', '®', '™', '‼', '↔', '☺'])('rejects %j', (e) => {
     expect(isSingleEmoji(e)).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useFloating, autoUpdate, offset, flip, shift, size,
@@ -11,7 +11,10 @@ import { categoryLabel, filterCategoryTree, formatCategoryPath } from '../lib/ca
 // opens a list with a search box. Unfiltered, the list shows the hierarchy
 // (subcategories indented under their parent). Typing filters on the start of
 // words, accents ignored ("ma" finds Maison, not Animaux), and a matching
-// subcategory shows its parent path. Keyboard: arrows, Enter, Escape.
+// subcategory shows its parent path. Keyboard: arrows, Enter, Escape, Tab.
+//
+// A transaction list renders one picker per row, so a closed picker does no
+// tree work: the options are built only while the list is open.
 
 type Option = { key: string; id: number | null; label: string; depth: 0 | 1; muted: boolean };
 
@@ -42,29 +45,38 @@ export function CategoryPicker(props: {
   const listRef = useRef<HTMLUListElement | null>(null);
   const listId = useId();
 
-  const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const selected = value != null ? byId.get(value) : undefined;
-  const buttonText =
-    value === undefined ? (placeholder ?? noneLabel)
-      : selected ? formatCategoryPath(selected, byId)
-        : noneLabel;
+  // The button only needs the selected category and its parent: look them up
+  // in the list rather than building a Map for every closed picker.
+  const { selected, buttonText } = useMemo(() => {
+    const find = (catId: number) => categories.find((c) => c.id === catId);
+    const sel = value != null ? find(value) : undefined;
+    const text =
+      value === undefined ? (placeholder ?? noneLabel)
+        : sel ? formatCategoryPath(sel, { get: find })
+          : noneLabel;
+    return { selected: sel, buttonText: text };
+  }, [categories, value, placeholder, noneLabel]);
 
-  const options = useMemo<Option[]>(() => {
-    const filtering = query.trim() !== '';
+  const buildOptions = useCallback((q: string): Option[] => {
+    const filtering = q.trim() !== '';
     const out: Option[] = [];
     if (allowNone && !filtering) out.push({ key: 'none', id: null, label: noneLabel, depth: 0, muted: true });
-    for (const e of filterCategoryTree(categories, query)) {
+    const tree = filterCategoryTree(categories, q);
+    const byId = filtering ? new Map(categories.map((c) => [c.id, c])) : undefined;
+    for (const e of tree) {
       out.push({
         key: String(e.category.id),
         id: e.category.id,
         // Filtered results lose their tree context, so show the full path.
-        label: filtering ? formatCategoryPath(e.category, byId) : categoryLabel(e.category),
-        depth: filtering ? 0 : e.depth,
+        label: byId ? formatCategoryPath(e.category, byId) : categoryLabel(e.category),
+        depth: byId ? 0 : e.depth,
         muted: false,
       });
     }
     return out;
-  }, [categories, byId, query, allowNone, noneLabel]);
+  }, [categories, allowNone, noneLabel]);
+
+  const options = useMemo<Option[]>(() => (open ? buildOptions(query) : []), [open, query, buildOptions]);
 
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -95,7 +107,8 @@ export function CategoryPicker(props: {
 
   const openList = () => {
     if (disabled) return;
-    const current = options.findIndex((o) => o.id === (value ?? null));
+    // The list always opens unfiltered, on the current value.
+    const current = buildOptions('').findIndex((o) => o.id === (value ?? null));
     setActive(current >= 0 ? current : 0);
     setOpen(true);
   };
@@ -140,8 +153,10 @@ export function CategoryPicker(props: {
       e.stopPropagation();
       close();
     } else if (e.key === 'Tab') {
-      setOpen(false);
-      setQuery('');
+      // The list sits in a portal at the end of <body>. Put focus back on the
+      // button and let the key through: the browser's Tab then moves on from
+      // the button, to the next field (or the previous one with Shift).
+      close();
     }
   };
 
