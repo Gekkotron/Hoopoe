@@ -7,6 +7,7 @@ import {
   SettingsSchema,
   mergeSettings,
   mergeNotifications,
+  normalizeBankSyncPatch,
   toPublicSettings,
   type PublicSettings,
 } from '../../domain/settings/schema.js';
@@ -63,7 +64,10 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid input', issues: parsed.error.issues });
     }
-    const patch = parsed.data;
+    // Legacy `bankSyncHour` → `bankSyncHours: [n]` before storage, so an
+    // old client's single-hour change replaces the stored list instead of
+    // landing next to it and being shadowed.
+    const patch = normalizeBankSyncPatch(parsed.data);
     // JSONB `||` is a shallow merge at the top level — for the nested
     // `notifications` key that means a partial patch (e.g. one privacy
     // checkbox) would replace the whole notifications subtree in storage,

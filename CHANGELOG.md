@@ -13,6 +13,12 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Several bank sync times a day.** *Données → Synchronisation bancaire*
+  now takes one to four retrieval times instead of one: add a time with
+  **+ Ajouter une heure**, remove one with its **×**. "Prochaine
+  récupération" shows the nearest one. An app that was off across several
+  times catches up once at launch. Four is the PSD2 limit on syncs made
+  while you are not there. An existing single hour carries over unchanged.
 - **Category emoji and a searchable category picker.** A category can
   carry one emoji (Rules → Categories), shown before its name everywhere;
   text symbols such as ©, ™ or ↔ are refused. Picking a category on a

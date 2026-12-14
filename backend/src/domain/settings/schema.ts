@@ -7,6 +7,8 @@ import type {
   TransactionsDefaultAccount,
 } from './defaults.js';
 
+export const BANK_SYNC_MAX_HOURS = 4;
+
 const AccountIdKeyed = z.record(z.string().regex(/^\d+$/), z.number().nonnegative());
 
 // CallMeBot WhatsApp relay: user activates it by messaging the bot once from
@@ -113,7 +115,19 @@ export const SettingsSchema = z
         z.number().int().positive(),
       ])
       .optional(),
+    // Legacy single sync hour (before several hours a day). Still accepted
+    // so a stored blob or a cached old client keeps working: it reads as
+    // `bankSyncHours: [n]` (see normalizeBankSyncPatch). Never returned.
     bankSyncHour: z.number().int().min(0).max(23).optional(),
+    // 1 to 4 local hours a day — PSD2 lets an aggregator read an account
+    // without the user present at most 4 times in 24 h. Deduplicated and
+    // sorted so the stored list and the UI chips have one canonical order.
+    bankSyncHours: z
+      .array(z.number().int().min(0).max(23))
+      .min(1)
+      .max(BANK_SYNC_MAX_HOURS)
+      .transform((hs) => [...new Set(hs)].sort((a, b) => a - b))
+      .optional(),
     backupHour: z.number().int().min(0).max(23).optional(),
     displayCurrency: z
       .union([z.string().regex(/^[A-Z]{3}$/), z.null()])
@@ -213,7 +227,7 @@ export type FullSettings = {
   duplicateSimilarityThreshold: number;
   showForecast: boolean;
   transactionsDefaultAccount: TransactionsDefaultAccount;
-  bankSyncHour: number;
+  bankSyncHours: number[];
   backupHour: number;
   displayCurrency: string | null;
   language: 'en' | 'fr' | null;
@@ -296,8 +310,23 @@ export function mergeNotifications(
 // fall back to their default. This is the last line of defense: even if
 // something outside PATCH wrote garbage into the JSONB, GET returns a
 // clean, complete shape.
+// A legacy `bankSyncHour: n` (stored blob or old client's patch) becomes
+// `bankSyncHours: [n]` unless the same object already carries the list.
+// Used on the PATCH path so what lands in the JSONB is the list form.
+export function normalizeBankSyncPatch<T extends Partial<Settings>>(
+  patch: T,
+): Omit<T, 'bankSyncHour'> {
+  const { bankSyncHour, ...rest } = patch;
+  if (bankSyncHour === undefined || rest.bankSyncHours !== undefined) return rest;
+  return { ...rest, bankSyncHours: [bankSyncHour] };
+}
+
 export function mergeSettings(stored: unknown, patch: Partial<Settings> = {}): FullSettings {
-  const safe: FullSettings = { ...DEFAULTS, dashboardHiddenSections: [...DEFAULTS.dashboardHiddenSections] };
+  const safe: FullSettings = {
+    ...DEFAULTS,
+    bankSyncHours: [...DEFAULTS.bankSyncHours],
+    dashboardHiddenSections: [...DEFAULTS.dashboardHiddenSections],
+  };
   const src = withoutEncryptedSecrets(
     (stored && typeof stored === 'object') ? (stored as Record<string, unknown>) : {},
   );
@@ -306,12 +335,12 @@ export function mergeSettings(stored: unknown, patch: Partial<Settings> = {}): F
   // whole parse and resetting every setting. PATCH stays strict.
   const parsed = SettingsSchema.strip().safeParse(src);
   if (parsed.success) {
-    const { notifications: storedNotifications, ...rest } = parsed.data;
+    const { notifications: storedNotifications, ...rest } = normalizeBankSyncPatch(parsed.data);
     Object.assign(safe, rest);
     safe.notifications = mergeNotifications(safe.notifications, storedNotifications);
   }
   // patch has already been validated by the caller.
-  const { notifications: patchNotifications, ...restPatch } = patch;
+  const { notifications: patchNotifications, ...restPatch } = normalizeBankSyncPatch(patch);
   Object.assign(safe, restPatch);
   safe.notifications = mergeNotifications(safe.notifications, patchNotifications);
   return safe;

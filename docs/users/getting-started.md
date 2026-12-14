@@ -115,7 +115,7 @@ Two `.env` settings worth knowing:
 - `HOOPOE_VERSION` — the pinned version. The script manages it, but you
   can set it by hand to any tag from the releases page.
 - `TZ` (e.g. `TZ=Europe/Paris`) — without it the containers run on UTC,
-  so schedule-based features (the bank-sync retrieval hour) fire at UTC
+  so schedule-based features (the bank-sync retrieval times) fire at UTC
   hours instead of your wall-clock time.
 
 ### Option B — build from source

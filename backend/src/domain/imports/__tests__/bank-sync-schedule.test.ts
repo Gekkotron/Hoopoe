@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   isAutoSyncDue,
   lastScheduledOccurrence,
+  lastScheduledOccurrenceOf,
   nextScheduledOccurrence,
+  nextScheduledOccurrenceOf,
 } from '../bank-sync-core.js';
 
 // Local-time construction on purpose — the helpers are documented as
@@ -42,20 +44,65 @@ describe('isAutoSyncDue', () => {
   const now = at(2026, 8, 3, 10, 0);
 
   it('due when never attempted', () => {
-    expect(isAutoSyncDue(2, now, undefined)).toBe(true);
+    expect(isAutoSyncDue([2], now, undefined)).toBe(true);
   });
 
   it('not due again after an attempt past the occurrence', () => {
-    expect(isAutoSyncDue(2, now, at(2026, 8, 3, 2, 5).getTime())).toBe(false);
+    expect(isAutoSyncDue([2], now, at(2026, 8, 3, 2, 5).getTime())).toBe(false);
   });
 
   it('due again once a new occurrence passes', () => {
     const yesterdayRun = at(2026, 8, 2, 2, 5).getTime();
-    expect(isAutoSyncDue(2, now, yesterdayRun)).toBe(true);
+    expect(isAutoSyncDue([2], now, yesterdayRun)).toBe(true);
   });
 
   it('not due before the first occurrence of the day when attempted yesterday', () => {
     const beforeHour = at(2026, 8, 3, 1, 0);
-    expect(isAutoSyncDue(2, beforeHour, at(2026, 8, 2, 2, 10).getTime())).toBe(false);
+    expect(isAutoSyncDue([2], beforeHour, at(2026, 8, 2, 2, 10).getTime())).toBe(false);
+  });
+});
+
+describe('lastScheduledOccurrenceOf (several hours a day)', () => {
+  it('is the latest hour already passed today', () => {
+    expect(lastScheduledOccurrenceOf([2, 14], at(2026, 8, 3, 15))).toEqual(at(2026, 8, 3, 14));
+    expect(lastScheduledOccurrenceOf([2, 14], at(2026, 8, 3, 10))).toEqual(at(2026, 8, 3, 2));
+  });
+
+  it("is yesterday's last hour before today's first one", () => {
+    expect(lastScheduledOccurrenceOf([2, 14], at(2026, 8, 3, 1))).toEqual(at(2026, 8, 2, 14));
+  });
+
+  it('does not depend on the order of the hours', () => {
+    expect(lastScheduledOccurrenceOf([14, 2], at(2026, 8, 3, 15))).toEqual(at(2026, 8, 3, 14));
+  });
+});
+
+describe('nextScheduledOccurrenceOf (several hours a day)', () => {
+  it('is the nearest hour still ahead today', () => {
+    expect(nextScheduledOccurrenceOf([2, 14, 20], at(2026, 8, 3, 10))).toEqual(at(2026, 8, 3, 14));
+  });
+
+  it("is tomorrow's first hour once today's last one passed", () => {
+    expect(nextScheduledOccurrenceOf([2, 14], at(2026, 8, 3, 15))).toEqual(at(2026, 8, 4, 2));
+  });
+
+  it('is strictly after now at an exact scheduled moment', () => {
+    expect(nextScheduledOccurrenceOf([2, 14], at(2026, 8, 3, 14))).toEqual(at(2026, 8, 4, 2));
+  });
+});
+
+describe('isAutoSyncDue with several hours', () => {
+  it('fires again at the second hour of the day', () => {
+    const morningRun = at(2026, 8, 3, 2, 5).getTime();
+    expect(isAutoSyncDue([2, 14], at(2026, 8, 3, 13, 50), morningRun)).toBe(false);
+    expect(isAutoSyncDue([2, 14], at(2026, 8, 3, 14, 5), morningRun)).toBe(true);
+  });
+
+  it('catches up once, not once per missed hour', () => {
+    // App closed since yesterday 02:05; 14:00 yesterday and 02:00 today
+    // were both missed. One attempt clears every missed slot.
+    const now = at(2026, 8, 3, 9);
+    expect(isAutoSyncDue([2, 14], now, at(2026, 8, 2, 2, 5).getTime())).toBe(true);
+    expect(isAutoSyncDue([2, 14], now, now.getTime())).toBe(false);
   });
 });

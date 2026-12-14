@@ -3,8 +3,11 @@
 export interface BankSyncAutoInfo {
   // False when the operator disabled the scheduler (BANK_SYNC_AUTO=0).
   enabled: boolean;
-  // Configured local hour (server clock) — mirror of settings.bankSyncHour.
+  // First configured local hour (server clock), kept for older servers.
   hour: number;
+  // Configured local hours — mirror of settings.bankSyncHours. Optional:
+  // absent from servers that predate several sync times a day.
+  hours?: number[];
   // Newest lastSyncedAt across the user's mapped accounts (previous fetch).
   lastSyncedAt: string | null;
   // Next scheduled occurrence; null when the scheduler is disabled.

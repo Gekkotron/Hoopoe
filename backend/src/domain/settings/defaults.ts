@@ -15,9 +15,10 @@ export const DEFAULTS = {
   // means: auto-pick the earliest `type: 'checking'` account. Users can
   // pin a specific id or 'all' via Settings.
   transactionsDefaultAccount: 'first-checking',
-  // Local hour (0-23, server clock) of the unattended bank sync. 02:00 by
+  // Local hours (0-23, server clock) of the unattended bank sync, 1 to 4 a
+  // day (PSD2 caps unattended account access at 4 per 24 h). 02:00 by
   // default — banks have usually booked the previous day by then.
-  bankSyncHour: 2,
+  bankSyncHours: [2] as readonly number[],
   // Local hour (0-23, server clock) of the unattended remote backup.
   // 03:00 by default — after the 02:00 bank sync so the backup catches it.
   backupHour: 3,

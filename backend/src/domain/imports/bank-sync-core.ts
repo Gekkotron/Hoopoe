@@ -93,10 +93,11 @@ export function firstSyncStart(
 }
 
 // --- Auto-sync schedule -------------------------------------------------------
-// The unattended sync fires at a user-configured local hour
-// (settings.bankSyncHour). Occurrence math is local-time on purpose: the
-// deployment targets are a home server and the desktop app, where "02:00"
-// means the machine's own clock. Pure and injectable for tests.
+// The unattended sync fires at the user-configured local hours
+// (settings.bankSyncHours, 1 to 4 a day). Occurrence math is local-time on
+// purpose: the deployment targets are a home server and the desktop app,
+// where "02:00" means the machine's own clock. Pure and injectable for tests.
+// The single-hour helpers are shared with the remote-backup scheduler.
 
 // Most recent moment the schedule fired (hour:00 local) at or before `now`.
 export function lastScheduledOccurrence(hour: number, now: Date): Date {
@@ -112,13 +113,29 @@ export function nextScheduledOccurrence(hour: number, now: Date): Date {
   return occ;
 }
 
+// Same as above over several hours a day: the latest of the per-hour past
+// occurrences, and the earliest of the per-hour next ones. `hours` is never
+// empty (the settings schema requires at least one).
+export function lastScheduledOccurrenceOf(hours: readonly number[], now: Date): Date {
+  return new Date(Math.max(...hours.map((h) => lastScheduledOccurrence(h, now).getTime())));
+}
+
+export function nextScheduledOccurrenceOf(hours: readonly number[], now: Date): Date {
+  return new Date(Math.min(...hours.map((h) => nextScheduledOccurrence(h, now).getTime())));
+}
+
 // Catch-up dueness: a user is due when their last attempt predates the most
 // recent scheduled occurrence. Covers both deployments — an always-on server
-// syncs within one tick of hour:00; a desktop app that was closed overnight
-// catches up on the first tick after launch. `lastAttemptMs` of 0/undefined
-// (never attempted this process lifetime) is always due.
-export function isAutoSyncDue(hour: number, now: Date, lastAttemptMs: number | undefined): boolean {
-  return (lastAttemptMs ?? 0) < lastScheduledOccurrence(hour, now).getTime();
+// syncs within one tick of each hour:00; a desktop app that was closed
+// across several hours catches up once on the first tick after launch (one
+// attempt clears every missed slot). `lastAttemptMs` of 0/undefined (never
+// attempted this process lifetime) is always due.
+export function isAutoSyncDue(
+  hours: readonly number[],
+  now: Date,
+  lastAttemptMs: number | undefined,
+): boolean {
+  return (lastAttemptMs ?? 0) < lastScheduledOccurrenceOf(hours, now).getTime();
 }
 
 // One scheduler tick over every user with stored credentials. Each user runs
