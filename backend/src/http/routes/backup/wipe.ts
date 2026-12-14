@@ -152,7 +152,7 @@ export async function wipeUserData(
     await tx.execute(sql`TRUNCATE
       ${extra}user_totp_recovery_codes, user_totp,
       savings_goal_events, savings_goals,
-      account_valuations, loans,
+      account_valuations, loan_transactions, loans,
       transaction_splits, transaction_attachments,
       rule_splits,
       recurring_series_transactions, recurring_series,

@@ -98,3 +98,65 @@ describe('demo /api/loans', () => {
     expect((err as ApiError).status).toBe(404);
   });
 });
+
+describe('demo /api/loans/:id/transactions', () => {
+  const debit = (id: number, date: string, amount: string, rawLabel: string) => ({
+    id, accountId: 1, date, amount, rawLabel, normalizedLabel: rawLabel.toLowerCase(), memo: null, notes: null,
+    fitid: null, dedupKey: `d${id}`, categoryId: null, categorySource: 'auto', transferGroupId: null,
+    sourceFileId: null, importedAt: '2026-01-01T00:00:00.000Z', splits: [],
+  });
+
+  async function setup() {
+    const { setState } = await import('../store');
+    setState((s) => {
+      s.transactions.push(
+        debit(9001, '2026-08-06', '-100.00', 'PRLV VELO 1'),
+        debit(9002, '2026-09-04', '-100.00', 'PRLV VELO 2'),
+        debit(9003, '2026-09-10', '-99.00', 'AUTRE'),
+      );
+    });
+    return (await api<{ loan: Loan }>('/api/loans', { method: 'POST', json: input() })).loan.id;
+  }
+
+  it('suggests, associates, links by hand and unlinks like the server', async () => {
+    const id = await setup();
+    expect(await api(`/api/loans/${id}/transactions`)).toEqual({ match: null, links: [] });
+    const { suggestions } = await api<{ suggestions: Array<{ instalmentDate: string; transaction: { id: number } }> }>(
+      `/api/loans/${id}/transactions/suggest`, { method: 'POST', json: { accountId: 1, keyword: 'velo' } },
+    );
+    expect(suggestions.map((s) => [s.instalmentDate, s.transaction.id])).toEqual([['2026-08-05', 9001], ['2026-09-05', 9002]]);
+
+    const after = await api<{ match: unknown; links: unknown[] }>(`/api/loans/${id}/transactions/associate`, {
+      method: 'POST',
+      json: { accountId: 1, keyword: 'velo', links: [{ instalmentDate: '2026-08-05', transactionId: 9001 }] },
+    });
+    expect(after.match).toEqual({ accountId: 1, keyword: 'velo' });
+    expect(after.links).toEqual([{
+      instalmentDate: '2026-08-05', source: 'auto',
+      transaction: { id: 9001, accountId: 1, date: '2026-08-06', amount: '-100.00', label: 'PRLV VELO 1' },
+    }]);
+
+    const { candidates } = await api<{ candidates: Array<{ id: number }> }>(
+      `/api/loans/${id}/transactions/candidates`, { query: { instalmentDate: '2026-09-05' } },
+    );
+    expect(candidates.map((c) => c.id)).toEqual([9002, 9003]);
+    const { link } = await api<{ link: { source: string } }>(`/api/loans/${id}/transactions`, {
+      method: 'POST', json: { instalmentDate: '2026-09-05', transactionId: 9003 },
+    });
+    expect(link.source).toBe('manual');
+    await expect(api(`/api/loans/${id}/transactions`, {
+      method: 'POST', json: { instalmentDate: '2026-09-05', transactionId: 9002 },
+    })).rejects.toMatchObject({ status: 409 });
+
+    await api(`/api/loans/${id}/transactions/9003`, { method: 'DELETE' });
+    expect((await api<{ links: unknown[] }>(`/api/loans/${id}/transactions`)).links).toHaveLength(1);
+  });
+
+  it('deleting the loan drops its links', async () => {
+    const id = await setup();
+    await api(`/api/loans/${id}/transactions`, { method: 'POST', json: { instalmentDate: '2026-08-05', transactionId: 9001 } });
+    await api(`/api/loans/${id}`, { method: 'DELETE' });
+    const { getState } = await import('../store');
+    expect(getState().loanLinks ?? []).toEqual([]);
+  });
+});

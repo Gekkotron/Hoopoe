@@ -226,6 +226,14 @@ export const BackupBody = z.object({
   loans: z.array(
     LoanBody.omit({ sourceLoanId: true }).extend({
       sourceLoan: z.string().nullable(),
+      // Matching rule and instalment links (migration 0054). The account is
+      // named; a link points at its transaction by index in `transactions`.
+      match: z.object({ account: z.string(), keyword: z.string().trim().min(1).max(100) }).nullable().optional(),
+      transactions: z.array(z.object({
+        instalmentDate: realIsoDate,
+        tx: z.number().int().min(0),
+        source: z.enum(['auto', 'manual']),
+      })).optional(),
       createdAt: z.string().datetime().optional(),
       updatedAt: z.string().datetime().optional(),
     }),

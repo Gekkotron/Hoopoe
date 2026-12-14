@@ -928,12 +928,40 @@ export const loans = pgTable(
     periods: jsonb('periods').$type<FixedPeriod[]>().notNull().default([]),
     finalPeriod: jsonb('final_period').$type<FinalPeriod>().notNull(),
     earlyRepayments: jsonb('early_repayments').$type<EarlyRepayment[]>().notNull().default([]),
+    // Saved matching rule (migration 0054): account + label keyword that
+    // the import fan-out uses to link new debits. Both null = no rule.
+    matchAccountId: integer('match_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    matchKeyword: text('match_keyword'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     uqUserName: unique('loans_user_name_uq').on(t.userId, t.name),
     idxUser: index('loans_user_idx').on(t.userId),
+  }),
+);
+
+// ---------------------------------------------------------------------------
+// loan_transactions — which debit paid which instalment of a real loan
+// (migration 0054). Display only. A debit pays one loan; an instalment has
+// one debit. Ownership is transitive through loan_id.
+// ---------------------------------------------------------------------------
+
+export const loanTransactions = pgTable(
+  'loan_transactions',
+  {
+    loanId: integer('loan_id').notNull().references(() => loans.id, { onDelete: 'cascade' }),
+    transactionId: bigint('transaction_id', { mode: 'number' })
+      .notNull()
+      .references(() => transactions.id, { onDelete: 'cascade' }),
+    instalmentDate: date('instalment_date').notNull(),
+    source: text('source').notNull().default('auto'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.loanId, t.transactionId] }),
+    uqTx: unique('loan_transactions_tx_uq').on(t.transactionId),
+    uqInstalment: unique('loan_transactions_instalment_uq').on(t.loanId, t.instalmentDate),
   }),
 );
 

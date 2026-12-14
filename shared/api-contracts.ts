@@ -346,3 +346,37 @@ export interface LoanSimulation {
   summary: LoanSummary;
   warnings: LoanIssue[];
 }
+
+// Loan ↔ transaction links (migration 0054). Mirrors
+// backend/src/domain/loans/links.ts. Display only: the schedule ignores them.
+export interface LoanLinkTransaction {
+  id: number;
+  accountId: number;
+  date: string;
+  amount: string; // signed; a debit is negative
+  label: string; // raw label
+}
+
+export interface LoanLink {
+  instalmentDate: string;
+  source: 'auto' | 'manual';
+  transaction: LoanLinkTransaction;
+}
+
+// Saved rule: the import links new debits of this account whose label
+// contains the keyword.
+export interface LoanMatch {
+  accountId: number;
+  keyword: string;
+}
+
+export interface LoanLinks {
+  match: LoanMatch | null;
+  links: LoanLink[];
+}
+
+export interface LoanSuggestion {
+  instalmentDate: string;
+  expected: string; // payment + insurance
+  transaction: LoanLinkTransaction;
+}

@@ -109,7 +109,7 @@ export function registerRestoreRoute(app: FastifyInstance): void {
         dump.accountValuations ?? [],
         accountIdByName,
       );
-      const loansInserted = await restoreLoans(tx, uid, dump.loans ?? []);
+      const loansInserted = await restoreLoans(tx, uid, dump.loans ?? [], accountIdByName, txIdByDumpIndex);
       const envelopes = await restoreEnvelopes(
         tx,
         uid,

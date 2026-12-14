@@ -34,7 +34,8 @@ total*), rate changes (variable rate, renegotiation) and early repayments
 
 ## Non-goals (v1)
 
-- Linking a loan to an account or matching transactions.
+- Linking a loan to an account or matching transactions (done later, see
+  `2026-12-14-loan-transactions-design.md`).
 - Counting capital owed as a liability on the Dashboard / net worth.
 - MCP tools for loans (the backend engine makes this cheap in v2).
 - TAEG / effective annual rate.

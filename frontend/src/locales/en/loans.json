@@ -73,7 +73,30 @@
   "schedule": {
     "title": "Schedule",
     "year": "{{year}}",
-    "cols": { "date": "Date", "payment": "Payment", "interest": "Interest", "capital": "Capital", "insurance": "Insurance", "early": "Early repayment", "balance": "Owed after" }
+    "cols": { "date": "Date", "payment": "Payment", "interest": "Interest", "capital": "Capital", "insurance": "Insurance", "early": "Early repayment", "balance": "Owed after", "transaction": "Transaction" }
+  },
+  "links": {
+    "title": "Bank transactions",
+    "matched": "Past instalments matched: {{count}} of {{total}}",
+    "rule": "New imports into {{account}} whose label contains \"{{keyword}}\" are linked automatically.",
+    "noRule": "Link the loan's debits to see which instalments were paid.",
+    "associate": "Associate transactions",
+    "dialogTitle": "Associate the loan's debits",
+    "account": "Debited account",
+    "chooseAccount": "Choose an account",
+    "keyword": "Label contains",
+    "keywordHint": "E.g. \"MORTGAGE\". Future imports into this account will be linked automatically.",
+    "search": "Search",
+    "found": "Debits found",
+    "none": "No debit found for the unlinked instalments.",
+    "expected": "expected {{amount}}",
+    "confirm": "Link ({{count}})",
+    "saveRule": "Save the rule",
+    "link": "Link…",
+    "unlink": "Unlink the transaction of {{date}}",
+    "missing": "missing",
+    "pickTitle": "Transaction for the {{date}} instalment",
+    "noCandidates": "No debit within 15 days of this instalment."
   },
   "form": {
     "createTitle": "New loan",

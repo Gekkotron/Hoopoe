@@ -11,7 +11,8 @@ de fin** et **ce qu'il coûte vraiment** : intérêts + assurance + frais +
 indemnités de remboursement anticipé.
 
 Les prêts ont leur propre page (**Prêts** dans le menu). Ils ne modifient
-ni vos comptes ni vos transactions.
+ni vos comptes ni vos transactions ; vous pouvez seulement y rattacher les
+prélèvements de chaque échéance (voir plus bas).
 
 ## Créer un prêt
 
@@ -56,6 +57,30 @@ compte comme payée dès que sa date est passée.
 **Changer la mensualité à partir de…** gère « à partir de mars je passe à
 1 400 € » : les échéances précédentes restent telles quelles et la date de
 fin est recalculée.
+
+## Rattacher les prélèvements
+
+Pour voir quelles échéances ont bien été débitées, ouvrez le prêt puis
+**Rattacher les opérations** :
+
+1. Choisissez le **compte débité** et un mot du libellé du prélèvement
+   (par ex. `PRET IMMO`).
+2. **Chercher** propose, pour chaque échéance non rattachée, le débit de ce
+   compte daté à ± 10 jours de l'échéance, d'un montant proche (à 5 % près)
+   de la mensualité, assurance comprise ou non (assurance prélevée à part).
+3. Décochez ce qui ne convient pas, puis **Rattacher**.
+
+Le tableau d'amortissement affiche alors une colonne **Opération** : la
+date et le montant du débit rattaché (× pour le détacher), ou
+**Rattacher…** sur une échéance passée sans débit, pour choisir l'opération
+à la main parmi les débits à ± 15 jours. Le bloc **Opérations bancaires**
+compte les échéances passées rattachées.
+
+La règle (compte + mot du libellé) est enregistrée : les prochains imports
+de ce compte rattachent automatiquement les nouveaux prélèvements. Un
+débit détaché à la main n'est jamais rattaché de nouveau tout seul. Les
+rattachements sont seulement affichés : les montants du prêt restent ceux
+du calcul. Ils sont inclus dans les sauvegardes.
 
 ## « Et si… » et simulations
 

@@ -1,23 +1,70 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LoanScheduleRow } from '../../api/loans';
+import type { LoanLink, LoanScheduleRow } from '../../api/loans';
 import { formatAmount, formatDate } from '../../lib/format';
 import { groupByYear } from './schedule-groups';
 
-const COLS = ['date', 'payment', 'interest', 'capital', 'insurance', 'early', 'balance'] as const;
+const BASE_COLS = ['date', 'payment', 'interest', 'capital', 'insurance', 'early', 'balance'] as const;
+const LINK_COLS = [...BASE_COLS, 'transaction'] as const;
+
+// The bank debit of each instalment (real loans only). Without it the
+// table has no "Transaction" column.
+export interface ScheduleLinks {
+  byDate: Map<string, LoanLink>;
+  onLink: (instalmentDate: string) => void;
+  onUnlink: (link: LoanLink) => void;
+}
 
 interface Props {
   schedule: LoanScheduleRow[];
   asOf: string;
   currency: string;
+  links?: ScheduleLinks;
 }
 
 // Year-grouped amortisation table: the current year is expanded and the
 // instalment of the current month is highlighted (aria-current="date").
-export function ScheduleTable({ schedule, asOf, currency }: Props) {
+export function ScheduleTable({ schedule, asOf, currency, links }: Props) {
   const { t } = useTranslation('loans');
   const groups = useMemo(() => groupByYear(schedule), [schedule]);
   const fmt = (v: string) => formatAmount(v, currency);
+  const cols = links ? LINK_COLS : BASE_COLS;
+  const linkCell = (date: string) => {
+    if (!links) return null;
+    const link = links.byDate.get(date);
+    if (link) {
+      const tx = link.transaction;
+      return (
+        <td className="px-2 py-1 text-right whitespace-nowrap">
+          <span className="font-mono private" title={tx.label}>
+            {formatDate(tx.date)} · {fmt(tx.amount.replace(/^-/, ''))}
+          </span>
+          <button
+            type="button"
+            className="ml-1 text-ink-500 hover:text-ink-100"
+            aria-label={t('links.unlink', { date: formatDate(date) })}
+            onClick={() => links.onUnlink(link)}
+          >
+            ×
+          </button>
+        </td>
+      );
+    }
+    return (
+      <td className="px-2 py-1 text-right">
+        {date <= asOf ? (
+          <button
+            type="button"
+            className="text-amber-300 hover:underline"
+            title={t('links.missing')}
+            onClick={() => links.onLink(date)}
+          >
+            {t('links.link')}
+          </button>
+        ) : '—'}
+      </td>
+    );
+  };
   const currentDate = schedule.find((r) => r.date.slice(0, 7) === asOf.slice(0, 7))?.date ?? null;
   return (
     <section>
@@ -33,7 +80,7 @@ export function ScheduleTable({ schedule, asOf, currency }: Props) {
               <table className="w-full text-[11px] tabular-nums">
                 <thead>
                   <tr className="text-ink-500">
-                    {COLS.map((c) => (
+                    {cols.map((c) => (
                       <th key={c} scope="col" className="px-2 py-1 text-right first:text-left font-normal">
                         {t(`schedule.cols.${c}`)}
                       </th>
@@ -51,6 +98,7 @@ export function ScheduleTable({ schedule, asOf, currency }: Props) {
                         ))}
                         <td className="px-2 py-1 text-right font-mono private">{r.earlyRepayment ? fmt(r.earlyRepayment) : '—'}</td>
                         <td className="px-2 py-1 text-right font-mono private">{fmt(r.balance)}</td>
+                        {linkCell(r.date)}
                       </tr>
                     );
                   })}
