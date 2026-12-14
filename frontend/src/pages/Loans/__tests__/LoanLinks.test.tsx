@@ -133,6 +133,57 @@ describe('LoanDrawer — linked transactions', () => {
     });
   });
 
+  it('saves only the rule when every suggestion is unticked, and says when nothing is found', async () => {
+    vi.mocked(getLoanLinks).mockResolvedValue({ match: { accountId: 2, keyword: 'livret' }, links: [] });
+    vi.mocked(suggestLoanLinks)
+      .mockResolvedValueOnce({ suggestions: [] })
+      .mockResolvedValueOnce({ suggestions: [{ instalmentDate: '2026-01-05', expected: '1000.00', transaction: janTx }] });
+    vi.mocked(associateLoanLinks).mockResolvedValue({ match: { accountId: 2, keyword: 'livret' }, links: [] });
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rattacher les opérations' }));
+    const dialog = screen.getByRole('dialog', { name: 'Rattacher les prélèvements du prêt' });
+    expect(within(dialog).getByLabelText('Le libellé contient')).toHaveValue('livret');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Chercher' }));
+    expect(await within(dialog).findByText('Aucun prélèvement trouvé pour les échéances non rattachées.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Chercher' }));
+    await userEvent.click(await within(dialog).findByRole('checkbox', { name: /PRET AUTO 01/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la règle' }));
+    expect(associateLoanLinks).toHaveBeenCalledWith(4, { accountId: 2, keyword: 'livret', links: [] });
+  });
+
+  it('shows a search error and closes on cancel', async () => {
+    vi.mocked(suggestLoanLinks).mockRejectedValue(new Error('boom'));
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rattacher les opérations' }));
+    const dialog = screen.getByRole('dialog', { name: 'Rattacher les prélèvements du prêt' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Chercher' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('boom');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog', { name: 'Rattacher les prélèvements du prêt' })).toBeNull();
+  });
+
+  it('says when an instalment has no candidate, and closes the picker on cancel', async () => {
+    vi.mocked(loanLinkCandidates).mockResolvedValue({ candidates: [] });
+    renderDrawer();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Rattacher…' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: /Opération de l'échéance du/ });
+    expect(await within(dialog).findByText('Aucun débit à ± 15 jours de cette échéance.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog', { name: /Opération de l'échéance du/ })).toBeNull();
+  });
+
+  it('shows a link error in the picker', async () => {
+    vi.mocked(loanLinkCandidates).mockResolvedValue({
+      candidates: [{ id: 77, accountId: 1, date: '2026-02-07', amount: '-1000.00', label: 'VIR BANQUE' }],
+    });
+    vi.mocked(linkLoanTransaction).mockRejectedValue(new Error('already linked'));
+    renderDrawer();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Rattacher…' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: /Opération de l'échéance du/ });
+    await userEvent.click(await within(dialog).findByRole('button', { name: /VIR BANQUE/ }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('already linked');
+  });
+
   it('a simulation has no transactions section', async () => {
     vi.mocked(getLoan).mockResolvedValue(detail({ ...loan, isSimulation: true }));
     renderDrawer();

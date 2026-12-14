@@ -160,3 +160,33 @@ describe('demo /api/loans/:id/transactions', () => {
     expect(getState().loanLinks ?? []).toEqual([]);
   });
 });
+
+describe('demo /api/loans/:id/transactions — errors', () => {
+  const post = (url: string, json: unknown) => api(url, { method: 'POST', json });
+
+  it('answers 400/404 like the server', async () => {
+    const id = (await api<{ loan: Loan }>('/api/loans', { method: 'POST', json: input() })).loan.id;
+    const sim = (await api<{ loan: Loan }>('/api/loans', { method: 'POST', json: input({ name: 'Sim', isSimulation: true }) })).loan.id;
+    const base = `/api/loans/${id}/transactions`;
+    await expect(post(`/api/loans/${sim}/transactions/suggest`, { accountId: 1, keyword: 'x' })).rejects.toMatchObject({ status: 400 });
+    await expect(post(`${base}/suggest`, { accountId: 1, keyword: ' ' })).rejects.toMatchObject({ status: 400 });
+    await expect(post(`${base}/suggest`, { accountId: 999, keyword: 'x' })).rejects.toMatchObject({ status: 404 });
+    await expect(post(`${base}/associate`, { accountId: 1, keyword: 'x' })).rejects.toMatchObject({ status: 400 });
+    await expect(api(`${base}/candidates`, { query: { instalmentDate: '2026-08-06' } })).rejects.toMatchObject({ status: 400 });
+    await expect(post(base, { instalmentDate: '2026-08-05' })).rejects.toMatchObject({ status: 400 });
+    await expect(post(base, { instalmentDate: '2026-08-06', transactionId: 1 })).rejects.toMatchObject({ status: 400 });
+    await expect(post(base, { instalmentDate: '2026-08-05', transactionId: 123456 })).rejects.toMatchObject({ status: 404 });
+    await expect(api(`${base}/123456`, { method: 'DELETE' })).rejects.toMatchObject({ status: 404 });
+    await expect(api('/api/loans/9999/transactions')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('associate skips pairs off the schedule or on unknown transactions, and replaces the rule', async () => {
+    const id = (await api<{ loan: Loan }>('/api/loans', { method: 'POST', json: input() })).loan.id;
+    await post(`/api/loans/${id}/transactions/associate`, { accountId: 1, keyword: 'a', links: [] });
+    const res = await post(`/api/loans/${id}/transactions/associate`, {
+      accountId: 1, keyword: 'b',
+      links: [{ instalmentDate: '2026-08-06', transactionId: 1 }, { instalmentDate: '2026-08-05', transactionId: 123456 }],
+    });
+    expect(res).toEqual({ match: { accountId: 1, keyword: 'b' }, links: [] });
+  });
+});
