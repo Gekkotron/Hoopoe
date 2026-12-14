@@ -67,6 +67,22 @@
     "customPlaceholder": "Paste or type an emoji",
     "apply": "Apply",
     "invalid": "One emoji only, no text",
-    "remove": "Remove emoji"
+    "remove": "Remove emoji",
+    "search": "Search emoji",
+    "quick": "Quick picks",
+    "loading": "Loading…",
+    "noResults": "No emoji found",
+    "loadError": "Couldn't load the emoji list",
+    "groups": {
+      "smileys": "Smileys & emotion",
+      "people": "People & body",
+      "nature": "Animals & nature",
+      "food": "Food & drink",
+      "travel": "Travel & places",
+      "activities": "Activities",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    }
   }
 }

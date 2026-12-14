@@ -67,6 +67,22 @@
     "customPlaceholder": "Collez ou tapez un emoji",
     "apply": "Valider",
     "invalid": "Un seul emoji, pas de texte",
-    "remove": "Retirer l'emoji"
+    "remove": "Retirer l'emoji",
+    "search": "Rechercher un emoji",
+    "quick": "Suggestions",
+    "loading": "Chargement…",
+    "noResults": "Aucun emoji trouvé",
+    "loadError": "Impossible de charger la liste des emoji",
+    "groups": {
+      "smileys": "Smileys et émotions",
+      "people": "Personnes et corps",
+      "nature": "Animaux et nature",
+      "food": "Nourriture et boissons",
+      "travel": "Voyages et lieux",
+      "activities": "Activités",
+      "objects": "Objets",
+      "symbols": "Symboles",
+      "flags": "Drapeaux"
+    }
   }
 }

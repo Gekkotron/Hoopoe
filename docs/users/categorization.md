@@ -90,9 +90,14 @@ recategorised, still-unknown, and preserved manual.
 Each category can carry one emoji, shown in front of its name wherever
 the category appears ("🏠 Maison › 💡 Électricité"). Set it in **Rules →
 Categories**: click the square before a category's name (or before the
-name field when you create one) and pick a common emoji, or type or
-paste any other one. **Remove emoji** clears it. Only a single emoji is
-accepted, not text.
+name field when you create one). The picker opens on common budget
+emoji; the tabs below the search box show the full list group by group
+(smileys, people, animals and nature, food and drink, travel, activities,
+objects, symbols, flags). The search box looks through every emoji by
+name or keyword, in English or French, ignoring case and accents:
+`water` or `eau` finds 💧, `elec` finds ⚡ and 🔌, `bar` finds 🍺 and 🍸.
+You can also type or paste any other emoji in the field at the bottom.
+**Remove emoji** clears it. Only a single emoji is accepted, not text.
 
 The category picker on a transaction (table row, edit window, bulk
 selection bar, and the mobile quick-edit sheet) has a search box. It
