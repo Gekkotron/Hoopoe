@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createAutoSyncGate,
   isAutoSyncDue,
   lastScheduledOccurrence,
   lastScheduledOccurrenceOf,
   nextScheduledOccurrence,
   nextScheduledOccurrenceOf,
+  scheduleChangedAt,
 } from '../bank-sync-core.js';
 
 // Local-time construction on purpose — the helpers are documented as
@@ -104,5 +106,88 @@ describe('isAutoSyncDue with several hours', () => {
     const now = at(2026, 8, 3, 9);
     expect(isAutoSyncDue([2, 14], now, at(2026, 8, 2, 2, 5).getTime())).toBe(true);
     expect(isAutoSyncDue([2, 14], now, now.getTime())).toBe(false);
+  });
+});
+
+describe('scheduleChangedAt', () => {
+  const prev = at(2026, 8, 3, 14, 50).getTime();
+  const now = at(2026, 8, 3, 15, 5).getTime();
+
+  it("is the settings row's updated_at when it falls between the two ticks", () => {
+    expect(scheduleChangedAt(prev, now, at(2026, 8, 3, 15))).toBe(at(2026, 8, 3, 15).getTime());
+  });
+
+  it('is clamped to the previous tick when updated_at is older (a writer that does not bump it)', () => {
+    expect(scheduleChangedAt(prev, now, at(2026, 8, 1, 9))).toBe(prev);
+  });
+
+  it('is clamped to now when updated_at is ahead of the clock', () => {
+    expect(scheduleChangedAt(prev, now, at(2026, 8, 3, 16))).toBe(now);
+  });
+
+  it('falls back to the previous tick without updated_at', () => {
+    expect(scheduleChangedAt(prev, now, null)).toBe(prev);
+  });
+});
+
+describe('createAutoSyncGate', () => {
+  const USER = 1;
+
+  it('runs on first observation when the user never synced', () => {
+    const gate = createAutoSyncGate();
+    expect(gate.claim(USER, [2], at(2026, 8, 3, 10))).toBe(true);
+    expect(gate.claim(USER, [2], at(2026, 8, 3, 10, 15))).toBe(false);
+  });
+
+  it('does not run right away when a time that already passed today is added (review of #152)', () => {
+    // hours [2], last sync 02:05; at 15:00 the user saves [0, 6, 12, 18].
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 3, 2, 5).getTime());
+    expect(gate.claim(USER, [2], at(2026, 8, 3, 14, 50))).toBe(false);
+    const hours = [0, 6, 12, 18];
+    const saved = at(2026, 8, 3, 15);
+    expect(gate.claim(USER, hours, at(2026, 8, 3, 15, 5), saved)).toBe(false);
+    // The first run is the one the UI shows as "Prochaine récupération".
+    expect(nextScheduledOccurrenceOf(hours, saved)).toEqual(at(2026, 8, 3, 18));
+    expect(gate.claim(USER, hours, at(2026, 8, 3, 17, 50), saved)).toBe(false);
+    expect(gate.claim(USER, hours, at(2026, 8, 3, 18, 5), saved)).toBe(true);
+    // Then one run per configured hour: 4 in the next 24 h, not 5.
+    const runs = [];
+    for (let t = at(2026, 8, 3, 18, 20).getTime(); t < at(2026, 8, 4, 18).getTime(); t += 15 * 60_000) {
+      if (gate.claim(USER, hours, new Date(t), saved)) runs.push(new Date(t).getHours());
+    }
+    expect(runs).toEqual([0, 6, 12]);
+  });
+
+  it('still runs at an added hour that is ahead of the save', () => {
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 3, 2, 5).getTime());
+    expect(gate.claim(USER, [2], at(2026, 8, 3, 14, 50))).toBe(false);
+    // Saved at 14:58 with 15:00 added: the 15:05 tick runs it.
+    expect(gate.claim(USER, [2, 15], at(2026, 8, 3, 15, 5), at(2026, 8, 3, 14, 58))).toBe(true);
+  });
+
+  it('does not cancel a run the old schedule already owed', () => {
+    // Last sync yesterday 02:05. The user adds 14:00 at 02:01, before the
+    // 02:05 tick: today's 02:00 run is still owed under both schedules.
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 2, 2, 5).getTime());
+    expect(gate.claim(USER, [2], at(2026, 8, 3, 1, 50))).toBe(false);
+    expect(gate.claim(USER, [2, 14], at(2026, 8, 3, 2, 5), at(2026, 8, 3, 2, 1))).toBe(true);
+  });
+
+  it('treats a reordered list as the same schedule', () => {
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 2, 14, 5).getTime());
+    expect(gate.claim(USER, [14, 2], at(2026, 8, 3, 1, 50))).toBe(false);
+    // Same hours, newer updated_at (another setting changed): the 02:00 run is not lost.
+    expect(gate.claim(USER, [2, 14], at(2026, 8, 3, 2, 5), at(2026, 8, 3, 2, 3))).toBe(true);
+  });
+
+  it('keeps users apart', () => {
+    const gate = createAutoSyncGate();
+    gate.seed(1, at(2026, 8, 3, 2, 5).getTime());
+    expect(gate.claim(1, [2], at(2026, 8, 3, 10))).toBe(false);
+    expect(gate.claim(2, [2], at(2026, 8, 3, 10))).toBe(true);
   });
 });
