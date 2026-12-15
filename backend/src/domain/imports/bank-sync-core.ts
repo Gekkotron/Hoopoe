@@ -138,6 +138,72 @@ export function isAutoSyncDue(
   return (lastAttemptMs ?? 0) < lastScheduledOccurrenceOf(hours, now).getTime();
 }
 
+// Best estimate of when the configured hours changed, given that the
+// scheduler saw the old hours at `prevObservedMs` and the new ones at
+// `nowMs`: the settings row's updated_at, clamped into that interval (a
+// writer that does not bump updated_at, or a skewed clock, falls back to
+// one of the two ticks).
+export function scheduleChangedAt(
+  prevObservedMs: number,
+  nowMs: number,
+  settingsUpdatedAt: Date | null | undefined,
+): number {
+  const updatedMs = settingsUpdatedAt?.getTime();
+  if (updatedMs === undefined || !Number.isFinite(updatedMs)) return prevObservedMs;
+  return Math.min(nowMs, Math.max(prevObservedMs, updatedMs));
+}
+
+const sameHours = (a: readonly number[], b: readonly number[]): boolean => {
+  const sa = new Set(a);
+  const sb = new Set(b);
+  return sa.size === sb.size && [...sa].every((h) => sb.has(h));
+};
+
+// Per-user dueness state of the scheduler: the last attempt (in memory,
+// seeded once from the persisted lastSyncedAt) and the hours seen on the
+// previous tick.
+//
+// A schedule change counts as a fresh attempt. Without that, adding a time
+// that already passed today (hours [2] synced at 02:05, [0, 6, 12, 18]
+// saved at 15:00) makes today's 12:00 the latest occurrence, later than
+// the 02:05 attempt, so the next tick would sync right away. The UI shows
+// 18:00 as the next run, and that extra run can put 5 unattended accesses
+// into one 24 h window. Exception: when the old schedule already owed a run
+// at the moment of the change (it was saved between an hour:00 and the
+// tick that serves it), the change does not cancel that run.
+//
+// Moving the times can still bring two runs closer than the old spacing
+// (e.g. [0, 6, 12, 18] moved to [13, 19, 1, 7] at 12:30 runs at 12:00 and
+// 13:00); the schedule is the user's, and manual syncs are attended.
+export function createAutoSyncGate(): {
+  seed(userId: number, attemptMs: number | undefined): void;
+  claim(userId: number, hours: readonly number[], now: Date, settingsUpdatedAt?: Date | null): boolean;
+} {
+  const lastAttempt = new Map<number, number>();
+  const observed = new Map<number, { hours: readonly number[]; atMs: number }>();
+  return {
+    seed(userId, attemptMs) {
+      if (attemptMs !== undefined) lastAttempt.set(userId, attemptMs);
+    },
+    // true when the user is due now; the attempt is then recorded.
+    claim(userId, hours, now, settingsUpdatedAt) {
+      const nowMs = now.getTime();
+      const prev = observed.get(userId);
+      observed.set(userId, { hours: [...hours], atMs: nowMs });
+      const last = lastAttempt.get(userId);
+      if (prev && last !== undefined && !sameHours(prev.hours, hours)) {
+        const changedMs = scheduleChangedAt(prev.atMs, nowMs, settingsUpdatedAt);
+        if (!isAutoSyncDue(prev.hours, new Date(changedMs), last)) {
+          lastAttempt.set(userId, Math.max(last, changedMs));
+        }
+      }
+      if (!isAutoSyncDue(hours, now, lastAttempt.get(userId))) return false;
+      lastAttempt.set(userId, nowMs);
+      return true;
+    },
+  };
+}
+
 // One scheduler tick over every user with stored credentials. Each user runs
 // in its own try/catch: a throw (DB hiccup, timed-out bank call, notification
 // hook) is logged and the next user still syncs. Returns the total number of

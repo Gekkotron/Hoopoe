@@ -19,8 +19,8 @@ import {
 } from '../../services/enable-banking/client.js';
 import { runImport } from './import-service.js';
 import {
+  createAutoSyncGate,
   firstSyncStart,
-  isAutoSyncDue,
   normalizeEbTransaction,
   runScheduledSyncForUsers,
   syncWindowStart,
@@ -72,7 +72,7 @@ async function latestTransactionDate(userId: number, accountId: number): Promise
 }
 
 // Newest lastSyncedAt across the user's mapped accounts, in ms epoch. Used
-// to seed the scheduler's in-memory lastAttempt map on first observation so
+// to seed the scheduler's in-memory last attempt on first observation so
 // a container rebuild after today's scheduled sync does not clear that gate
 // and re-fire catch-up. undefined when no account has ever synced.
 async function latestAttemptMsFor(userId: number): Promise<number | undefined> {
@@ -252,24 +252,30 @@ export async function syncUserConnections(
 const TICK_INTERVAL_MS = 15 * 60_000;
 const BOOT_DELAY_MS = 5 * 60_000;
 
-async function syncHoursFor(uid: number): Promise<number[]> {
+// The configured hours, plus the settings row's updated_at: the scheduler
+// uses it as the time of a schedule change (see createAutoSyncGate).
+async function syncScheduleFor(uid: number): Promise<{ hours: number[]; updatedAt: Date | null }> {
   const [row] = await db
-    .select({ settings: userSettings.settings })
+    .select({ settings: userSettings.settings, updatedAt: userSettings.updatedAt })
     .from(userSettings)
     .where(eq(userSettings.userId, uid));
-  return mergeSettings(row?.settings ?? {}).bankSyncHours;
+  return {
+    hours: mergeSettings(row?.settings ?? {}).bankSyncHours,
+    updatedAt: row?.updatedAt ? new Date(row.updatedAt) : null,
+  };
 }
 
 export function startBankSyncScheduler(app: FastifyInstance): void {
   if (env.NODE_ENV === 'test' || !env.BANK_SYNC_AUTO) return;
   let running = false;
-  // Per-user last attempt, ms epoch. In-memory, but seeded on first
-  // observation from the newest persisted lastSyncedAt across the user's
-  // mapped accounts — without that seed, a container rebuild after today's
-  // scheduled sync would clear the map and the 5-min post-boot tick would
-  // catch-up-fire an unwanted second sync. A user whose accounts have never
-  // synced seeds to undefined, so the very first sync still fires.
-  const lastAttempt = new Map<number, number>();
+  // Per-user last attempt and last-seen hours (createAutoSyncGate). The
+  // attempt is in-memory, but seeded on first observation from the newest
+  // persisted lastSyncedAt across the user's mapped accounts — without that
+  // seed, a container rebuild after today's scheduled sync would clear it
+  // and the 5-min post-boot tick would catch-up-fire an unwanted second
+  // sync. A user whose accounts have never synced is not seeded, so the
+  // very first sync still fires.
+  const gate = createAutoSyncGate();
   const seededFromDb = new Set<number>();
   const tick = (): void => {
     if (running) return;
@@ -282,14 +288,12 @@ export function startBankSyncScheduler(app: FastifyInstance): void {
       const imported = await runScheduledSyncForUsers(
         credRows.map((r) => r.userId),
         async (userId) => {
-          const hours = await syncHoursFor(userId);
+          const { hours, updatedAt } = await syncScheduleFor(userId);
           if (!seededFromDb.has(userId)) {
-            const seed = await latestAttemptMsFor(userId);
-            if (seed !== undefined) lastAttempt.set(userId, seed);
+            gate.seed(userId, await latestAttemptMsFor(userId));
             seededFromDb.add(userId);
           }
-          if (!isAutoSyncDue(hours, now, lastAttempt.get(userId))) return 0;
-          lastAttempt.set(userId, now.getTime());
+          if (!gate.claim(userId, hours, now, updatedAt)) return 0;
           const creds = await getCredentials(userId);
           if (!creds) return 0;
           const results = await syncUserConnections(userId, createEnableBankingClient(creds));
