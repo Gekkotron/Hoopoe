@@ -64,7 +64,8 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
   const [picking, setPicking] = useState<string | null>(null);
   const unlink = useMutation({
     mutationFn: (l: LoanLink) => unlinkLoanTransaction(id, l.transaction.id),
-    onSuccess: refreshLinks,
+    // On failure too: a 404 after a concurrent unlink means the link is gone.
+    onSettled: refreshLinks,
   });
   const linkRows = linksQ.data?.links;
   const unlinkOne = unlink.mutate;
@@ -142,6 +143,11 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
                 asOf={d.summary.today.asOf}
                 onAssociate={() => setAssociating(true)}
               />
+            )}
+            {unlink.error && (
+              <div role="alert" className="text-xs text-clay-300">
+                {t('links.unlinkError', { message: unlink.error.message })}
+              </div>
             )}
             <ScheduleTable
               schedule={d.schedule}

@@ -94,6 +94,7 @@
     "saveRule": "Save the rule",
     "link": "Link…",
     "unlink": "Unlink the transaction of {{date}}",
+    "unlinkError": "Couldn't unlink the transaction: {{message}}",
     "missing": "missing",
     "pickTitle": "Transaction for the {{date}} instalment",
     "noCandidates": "No debit within 15 days of this instalment."

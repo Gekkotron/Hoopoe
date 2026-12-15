@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { LoanLink, LoanScheduleRow } from '../../api/loans';
 import { formatAmount, formatDate } from '../../lib/format';
 import { groupByYear } from './schedule-groups';
+import { hasSomethingToPay } from './links/payable';
 
 const BASE_COLS = ['date', 'payment', 'interest', 'capital', 'insurance', 'early', 'balance'] as const;
 const LINK_COLS = [...BASE_COLS, 'transaction'] as const;
@@ -29,8 +30,9 @@ export function ScheduleTable({ schedule, asOf, currency, links }: Props) {
   const groups = useMemo(() => groupByYear(schedule), [schedule]);
   const fmt = (v: string) => formatAmount(v, currency);
   const cols = links ? LINK_COLS : BASE_COLS;
-  const linkCell = (date: string) => {
+  const linkCell = (r: LoanScheduleRow) => {
     if (!links) return null;
+    const { date } = r;
     const link = links.byDate.get(date);
     if (link) {
       const tx = link.transaction;
@@ -52,7 +54,7 @@ export function ScheduleTable({ schedule, asOf, currency, links }: Props) {
     }
     return (
       <td className="px-2 py-1 text-right">
-        {date <= asOf ? (
+        {date <= asOf && hasSomethingToPay(r) ? (
           <button
             type="button"
             className="text-amber-300 hover:underline"
@@ -98,7 +100,7 @@ export function ScheduleTable({ schedule, asOf, currency, links }: Props) {
                         ))}
                         <td className="px-2 py-1 text-right font-mono private">{r.earlyRepayment ? fmt(r.earlyRepayment) : '—'}</td>
                         <td className="px-2 py-1 text-right font-mono private">{fmt(r.balance)}</td>
-                        {linkCell(r.date)}
+                        {linkCell(r)}
                       </tr>
                     );
                   })}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { buildSchedule } from '../../../../../backend/src/domain/loans/engine/index';
@@ -88,6 +88,25 @@ describe('LoanDrawer — linked transactions', () => {
     });
     renderDrawer();
     expect(await screen.findByText('Échéances passées rattachées : 1 sur 3')).toBeInTheDocument();
+  });
+
+  it('leaves out a past instalment with nothing to pay', async () => {
+    // A total deferral without insurance: no debit can ever match February.
+    const d = detail();
+    d.schedule = d.schedule.map((r) => (r.date === '2026-02-05' ? { ...r, payment: '0.00', insurance: '0.00' } : r));
+    vi.mocked(getLoan).mockResolvedValue(d);
+    renderDrawer();
+    expect(await screen.findByText('Échéances passées rattachées : 1 sur 2')).toBeInTheDocument();
+    // Only March can still be linked by hand.
+    expect(screen.getAllByRole('button', { name: 'Rattacher…' })).toHaveLength(1);
+  });
+
+  it('shows an unlink error and reloads the links', async () => {
+    vi.mocked(unlinkLoanTransaction).mockRejectedValue(new Error('not found'));
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: /Détacher l'opération du/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Impossible de détacher l'opération : not found");
+    await waitFor(() => expect(getLoanLinks).toHaveBeenCalledTimes(2));
   });
 
   it('unlinks an instalment', async () => {
