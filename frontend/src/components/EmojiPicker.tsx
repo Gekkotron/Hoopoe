@@ -139,7 +139,7 @@ export function EmojiPicker(props: {
       aria-pressed={!searching && tab === key}
       onClick={() => { setTab(key); setQuery(''); }}
       className={
-        'h-7 w-7 shrink-0 rounded-md text-sm leading-none transition ' +
+        'h-7 min-w-0 flex-1 rounded-md text-sm leading-none transition ' +
         (!searching && tab === key ? 'bg-ink-800 ring-1 ring-ink-600' : 'opacity-60 hover:opacity-100 hover:bg-ink-800')
       }
     >
@@ -185,7 +185,9 @@ export function EmojiPicker(props: {
                 placeholder={t('emojiPicker.search')}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <div className="mt-2 flex gap-0.5 overflow-x-auto">
+              {/* The tabs share the row instead of a fixed width each, so the
+                  row fits the popover at any width (narrow phones included). */}
+              <div className="mt-2 flex gap-0.5">
                 {tabButton('quick', '★', t('emojiPicker.quick'))}
                 {EMOJI_GROUPS.map((g) => tabButton(g.key, g.icon, t(`emojiPicker.groups.${g.key}`)))}
               </div>

@@ -86,6 +86,22 @@ describe('EmojiPicker', () => {
     expect(screen.queryByRole('button', { name: /^drapeau\s?: France$/ })).not.toBeInTheDocument();
   });
 
+  // jsdom has no layout: e2e/emoji-picker.spec.ts measures the row in a real
+  // browser. This guards the classes that make it fit: ten fixed 28px tabs
+  // overflowed the popover's content width.
+  it('lets the group tabs share the row instead of a fixed width', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    const first = screen.getByRole('button', { name: 'Suggestions' });
+    const row = first.parentElement!;
+    expect(row.children).toHaveLength(10);
+    expect(row).not.toHaveClass('overflow-x-auto');
+    for (const tab of row.children) {
+      expect(tab).toHaveClass('flex-1', 'min-w-0');
+      expect(tab).not.toHaveClass('w-7');
+    }
+  });
+
   it('searches every emoji by name or keyword', async () => {
     const { user, onChange } = setup();
     await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
