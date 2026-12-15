@@ -12,7 +12,8 @@
     "composite": true,
     "emitDeclarationOnly": true,
     "declaration": true,
-    "outDir": "./dist-types-node"
+    "outDir": "./dist-types-node",
+    "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "pwa.ts", "pwa.test.ts"]
 }

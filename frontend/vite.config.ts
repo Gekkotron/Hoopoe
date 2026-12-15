@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { emojiDataChunk, pwaWorkbox } from './pwa.ts';
 
 // VITE_DEMO=1 enables the browser-only demo build: output goes to
 // dist-demo/ so the real dist/ is never overwritten, and the demo API
@@ -43,16 +44,9 @@ export default defineConfig(({ mode }) => {
             { src: '/hoopoe-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
           ],
         },
-        workbox: {
-          // Precache the app shell. Route-level chunks are still fetched
-          // on-demand; the SW just serves cached copies when the network
-          // is slow or absent. Every /api/* and /events/* request always
-          // hits the network so cookie auth + SSE stay correct.
-          navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/events\//],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-          runtimeCaching: [],
-        },
+        // App shell only; the emoji picker's name lists are left to a
+        // runtime cache (see pwa.ts).
+        workbox: pwaWorkbox,
       }),
     ].filter(Boolean),
     base: isDemo ? demoBase : '/',
@@ -61,9 +55,9 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: isDemo ? 'dist-demo' : 'dist',
-      // The emoji picker's name lists (emojibase-data en/fr, ~600 kB each,
-      // ~90 kB gzipped) are lazy chunks loaded on first open, not app code:
-      // allow them without the size warning.
+      // The emoji picker's name lists (emoji-data-en/fr, ~600 kB each, ~90 kB
+      // gzipped) are lazy chunks loaded on first open, not app code: allow
+      // them without the size warning.
       chunkSizeWarningLimit: 650,
       // Split hot vendor deps out of the main entry so the browser can cache
       // them independently of app code. React updates rarely; app routes ship
@@ -76,6 +70,8 @@ export default defineConfig(({ mode }) => {
           // runtime bundled into the main index chunk.
           manualChunks(id) {
             if (!id.includes('node_modules')) return;
+            const emojiData = emojiDataChunk(id);
+            if (emojiData) return emojiData;
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
               return 'react-vendor';
             }
