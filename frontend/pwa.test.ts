@@ -56,12 +56,17 @@ describe('PWA precache', () => {
   });
 });
 
-// Bare package specifiers a source file loads, in every ES form: static and
-// side-effect imports, `export … from` re-exports and dynamic import(), with
-// either quote. Relative paths and node: builtins are not packages.
+// Bare package specifiers a source file loads, in every form: static and
+// side-effect imports and `export … from` re-exports (indented or not),
+// dynamic import(), and require() / require.resolve() (which also covers TS
+// `import x = require(…)`). Dynamic loads accept a template-literal specifier
+// unless it interpolates, since that cannot be checked statically. An
+// import/export statement must start its line, so a quoted import inside a
+// string (like the fixtures below) does not count. Relative paths and node:
+// builtins are not packages.
 function packageImports(source: string): string[] {
   const pattern =
-    /^(?:import|export)\s[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/gm;
+    /^[ \t]*(?:import|export)\s[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^[ \t]*import\s*['"]([^'"]+)['"]|(?<![\w$])(?:import|require(?:\s*\.\s*resolve)?)\s*\(\s*['"`]([^'"`$]+)['"`]/gm;
   return [...source.matchAll(pattern)]
     .map((m) => m.slice(1).find((spec) => spec !== undefined)!)
     .filter((spec) => !spec.startsWith('.') && !spec.startsWith('node:'));
@@ -75,6 +80,7 @@ describe('node-side build files', () => {
     // This file is itself scanned below: spell the dynamic calls through a
     // variable so the fixtures don't read as imports of this file.
     const dynamic = 'import';
+    const req = 'require';
     const source = [
       "import { a } from 'static-single';",
       'import { b } from "static-double";',
@@ -89,11 +95,23 @@ describe('node-side build files', () => {
       "import { i } from './relative';",
       "import { j } from 'node:fs';",
       `const k = ${dynamic}('../relative-dynamic');`,
+      `const l = await ${dynamic}(\`dynamic-backtick\`);`,
+      `const m = await ${dynamic}(\`./locale-\${'$'}{lang}\`);`,
+      "  import { n } from 'indented-static';",
+      "\timport 'indented-side-effect';",
+      "  export * from 'indented-re-export';",
+      `const o = ${req}('cjs-require');`,
+      `const p = ${req}.resolve("cjs-resolve");`,
+      `import q = ${req}('ts-import-equals');`,
+      `const r = ${req}(\`cjs-backtick\`);`,
+      `const s = ${req}('./relative-require');`,
     ].join('\n');
     expect(packageImports(source)).toEqual([
       'static-single', 'static-double', 'multi-line', '@scope/types/sub',
       'side-effect-single', 'side-effect-double', 're-export', 're-export-all',
-      'dynamic-single', 'dynamic-double',
+      'dynamic-single', 'dynamic-double', 'dynamic-backtick',
+      'indented-static', 'indented-side-effect', 'indented-re-export',
+      'cjs-require', 'cjs-resolve', 'ts-import-equals', 'cjs-backtick',
     ]);
   });
 
