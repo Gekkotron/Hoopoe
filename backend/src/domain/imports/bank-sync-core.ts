@@ -147,13 +147,17 @@ export function isAutoSyncDue(
 // it alone. Persisted, the change survives a restart between the save and
 // the next tick.
 
-export type StoredScheduleChange = { at: string; prevHours: number[] };
-export type ScheduleChange = { atMs: number; prevHours: readonly number[] };
+// `floor` marks the oldest entry kept when the cap dropped older ones (see
+// recordScheduleChange).
+export type StoredScheduleChange = { at: string; prevHours: number[]; floor?: true };
+export type ScheduleChange = { atMs: number; prevHours: readonly number[]; floor?: true };
 
 // Older entries can no longer affect dueness (every schedule fires at least
-// once per 24 h, past any older change); the cap bounds the column.
+// once per 24 h, past any older change). The cap bounds the column: the UI
+// saves on every hour added or removed, so it is well above one editing
+// session.
 const CHANGE_RETENTION_MS = 48 * 3600_000;
-const CHANGE_MAX = 8;
+const CHANGE_MAX = 32;
 // How far past `now` a change may be dated and still count (createAutoSyncGate).
 const CHANGE_FUTURE_MARGIN_MS = 5 * 60_000;
 
@@ -166,14 +170,15 @@ function readStoredChanges(raw: unknown): StoredScheduleChange[] {
     const { at, prevHours } = e as { at?: unknown; prevHours?: unknown };
     if (typeof at !== 'string' || !Number.isFinite(Date.parse(at))) return [];
     if (!Array.isArray(prevHours) || prevHours.length === 0 || !prevHours.every(isHour)) return [];
-    return [{ at, prevHours: [...prevHours] }];
+    const floor = (e as { floor?: unknown }).floor === true;
+    return [{ at, prevHours: [...prevHours], ...(floor ? { floor: true as const } : {}) }];
   });
 }
 
 // The stored changes, oldest first, ready for createAutoSyncGate.claim.
 export function parseScheduleChanges(raw: unknown): ScheduleChange[] {
   return readStoredChanges(raw)
-    .map((c) => ({ atMs: Date.parse(c.at), prevHours: c.prevHours }))
+    .map((c) => ({ atMs: Date.parse(c.at), prevHours: c.prevHours, ...(c.floor ? { floor: c.floor } : {}) }))
     .sort((a, b) => a.atMs - b.atMs);
 }
 
@@ -186,6 +191,16 @@ const sameHours = (a: readonly number[], b: readonly number[]): boolean => {
 // The value to store after the hours go from `prevHours` to `nextHours` at
 // `now`, or null when the hours did not change (a reordered list included):
 // then the stored value must stay as it is.
+//
+// Past the cap the oldest entries are dropped, and the oldest kept one is
+// marked as a floor. Without the mark, the next entry's prevHours would be
+// checked against occurrences from before that schedule existed, could look
+// owed, and the scheduler would sync right away. A floor raises the attempt
+// to its time unconditionally (createAutoSyncGate). That is never earlier
+// than the full record would have raised it: each entry raises the attempt
+// to at most its own time, so the dropped ones end at or below the floor.
+// The cost is at worst a run owed before the floor waiting for the next
+// scheduled hour.
 export function recordScheduleChange(
   stored: unknown,
   prevHours: readonly number[],
@@ -195,7 +210,10 @@ export function recordScheduleChange(
   if (sameHours(prevHours, nextHours)) return null;
   const nowMs = now.getTime();
   const kept = readStoredChanges(stored).filter((c) => Date.parse(c.at) > nowMs - CHANGE_RETENTION_MS);
-  return [...kept, { at: now.toISOString(), prevHours: [...prevHours] }].slice(-CHANGE_MAX);
+  const all = [...kept, { at: now.toISOString(), prevHours: [...prevHours] }];
+  if (all.length <= CHANGE_MAX) return all;
+  const [oldest, ...rest] = all.slice(-CHANGE_MAX);
+  return [{ ...oldest!, floor: true }, ...rest];
 }
 
 // Per-user dueness state of the scheduler: the last attempt, in memory and
@@ -240,7 +258,9 @@ export function createAutoSyncGate(): {
           // before the change and sync right away.
           if (c.atMs > nowMs + CHANGE_FUTURE_MARGIN_MS) continue;
           const atMs = Math.min(c.atMs, nowMs);
-          if (!isAutoSyncDue(c.prevHours, new Date(atMs), last)) last = Math.max(last, atMs);
+          // A floor stands for dropped older entries (recordScheduleChange):
+          // whether a run was owed before it is unknown, so it always raises.
+          if (c.floor || !isAutoSyncDue(c.prevHours, new Date(atMs), last)) last = Math.max(last, atMs);
         }
         lastAttempt.set(userId, last);
       }

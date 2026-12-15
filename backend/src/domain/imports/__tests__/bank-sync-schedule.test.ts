@@ -128,13 +128,26 @@ describe('recordScheduleChange', () => {
     ]);
   });
 
-  it('drops entries older than 48 h and keeps the 8 newest', () => {
+  it('drops entries older than 48 h without marking anything', () => {
     const old = change(at(2026, 8, 1, 14, 59), [1]);
-    const recent = Array.from({ length: 8 }, (_, i) => change(at(2026, 8, 3, 6 + i), [i]));
-    const out = recordScheduleChange([old, ...recent], [2], [3], now)!;
-    expect(out).toHaveLength(8);
-    expect(out[0]).toEqual(recent[1]);
+    const recent = change(at(2026, 8, 3, 6), [0]);
+    expect(recordScheduleChange([old, recent], [2], [3], now)).toEqual([recent, change(now, [2])]);
+  });
+
+  // Past the cap the oldest entries go, and the oldest kept one becomes a
+  // floor: the gate then raises the attempt to it unconditionally, since it
+  // can no longer tell whether a run was owed before it (T-728).
+  it('keeps the 32 newest and marks the oldest kept one as a floor', () => {
+    const recent = Array.from({ length: 32 }, (_, i) => change(new Date(at(2026, 8, 3, 6).getTime() + i * 60_000), [i % 24]));
+    const out = recordScheduleChange(recent, [2], [3], now)!;
+    expect(out).toHaveLength(32);
+    expect(out[0]).toEqual({ ...recent[1], floor: true });
+    expect(out.slice(1, -1)).toEqual(recent.slice(2));
     expect(out.at(-1)).toEqual(change(now, [2]));
+    // The next overflow moves the floor to the new oldest entry.
+    const next = recordScheduleChange(out, [3], [4], at(2026, 8, 3, 16))!;
+    expect(next[0]).toEqual({ ...recent[2], floor: true });
+    expect(next.filter((c) => 'floor' in c)).toHaveLength(1);
   });
 
   it('ignores a stored value it cannot read', () => {
@@ -153,6 +166,15 @@ describe('parseScheduleChanges', () => {
       { atMs: at(2026, 8, 3, 10).getTime(), prevHours: [2, 6] },
     ]);
     expect(parseScheduleChanges(null)).toEqual([]);
+  });
+
+  it('keeps the floor mark', () => {
+    const a = { ...change(at(2026, 8, 3, 9), [2]), floor: true };
+    const b = { ...change(at(2026, 8, 3, 10), [2, 6]), floor: 'yes' };
+    expect(parseScheduleChanges([a, b])).toEqual([
+      { atMs: at(2026, 8, 3, 9).getTime(), prevHours: [2], floor: true },
+      { atMs: at(2026, 8, 3, 10).getTime(), prevHours: [2, 6] },
+    ]);
   });
 });
 
@@ -226,6 +248,36 @@ describe('createAutoSyncGate', () => {
     const recorded = changes(change(at(2026, 8, 3, 14, 5), [0, 6, 12, 18]), change(at(2026, 8, 3, 14), [2]));
     expect(gate.claim(USER, [0, 6, 12, 19], at(2026, 8, 3, 14, 15), recorded)).toBe(false);
     expect(gate.claim(USER, [0, 6, 12, 19], at(2026, 8, 3, 19, 5), recorded)).toBe(true);
+  });
+
+  it('does not run right away after more changes than the record keeps (T-728)', () => {
+    // [2] synced at 02:05; from 14:00 the user edits the schedule 40 times,
+    // every intermediate one keeping 12:00. Dropping the first entry (its
+    // prevHours [2]) would leave only entries whose old hours owed 12:00
+    // against the 02:05 attempt, so the 14:45 tick would sync right away.
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 3, 2, 5).getTime());
+    let stored: unknown = [];
+    let hours = [2];
+    for (let i = 0; i < 40; i++) {
+      const next = i % 2 === 0 ? [0, 6, 12, 18] : [0, 6, 12, 19];
+      stored = recordScheduleChange(stored, hours, next, new Date(at(2026, 8, 3, 14).getTime() + i * 60_000));
+      hours = next;
+    }
+    const recorded = parseScheduleChanges(stored);
+    expect(recorded.length).toBeLessThan(40);
+    expect(gate.claim(USER, hours, at(2026, 8, 3, 14, 45), recorded)).toBe(false);
+    expect(gate.claim(USER, hours, at(2026, 8, 3, 19, 5), recorded)).toBe(true);
+  });
+
+  it('raises the attempt to a floor entry even when its old hours owed a run', () => {
+    // Without the floor, [2] owed 02:00 against yesterday's attempt and the
+    // 02:05 tick would run; the floor says older history is gone.
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 2, 2, 5).getTime());
+    const recorded = parseScheduleChanges([{ ...change(at(2026, 8, 3, 2, 1), [2]), floor: true }]);
+    expect(gate.claim(USER, [2, 14], at(2026, 8, 3, 2, 5), recorded)).toBe(false);
+    expect(gate.claim(USER, [2, 14], at(2026, 8, 3, 14, 5), recorded)).toBe(true);
   });
 
   it('ignores a change dated after now (clock skew)', () => {

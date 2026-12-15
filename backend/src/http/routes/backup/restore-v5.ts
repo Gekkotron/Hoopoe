@@ -179,8 +179,9 @@ export async function restoreFxRates(
 // Upserts the settings JSON, and records a change of the sync hours. The
 // row's other columns (MCP key and flags, dismissed tips) are never touched
 // on an existing row; when the wipe emptied the table (single-user TRUNCATE
-// path) they are re-inserted from the pre-wipe snapshot. The target's notification secrets are carried over by
-// fromDumpedSettings, read from that same snapshot.
+// path) they are re-inserted from the pre-wipe snapshot. The target's
+// notification secrets are carried over by fromDumpedSettings, read from
+// that same snapshot.
 export async function restoreUserSettings(
   tx: Tx,
   uid: number,

@@ -292,6 +292,37 @@ describe.skipIf(!RUN)('/api/settings', () => {
     expect(second[1]!.prevHours).toEqual([2, 15]);
   });
 
+  // Two hour PATCHes at once (two tabs) must not read the same row and
+  // overwrite each other's change entry (T-728): each change is recorded,
+  // and the second one's prevHours are the first one's new hours.
+  it('concurrent bankSyncHours PATCHes record both changes', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { userSettings } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    for (const withRow of [false, true]) {
+      await db.delete(userSettings);
+      if (withRow) await patch({ dashboardRange: '6m' });
+      const [a, b] = await Promise.all([
+        patch({ bankSyncHours: [2, 6] }),
+        patch({ bankSyncHours: [2, 6, 15] }),
+      ]);
+      expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
+      const [row] = await db
+        .select({ changes: userSettings.bankSyncHoursChanges, settings: userSettings.settings })
+        .from(userSettings)
+        .where(eq(userSettings.userId, await myId()));
+      const changes = row!.changes as Array<{ at: string; prevHours: number[] }>;
+      expect(changes).toHaveLength(2);
+      const finalHours = (row!.settings as { bankSyncHours: number[] }).bankSyncHours;
+      // Whichever PATCH ran second saw the other's hours as its previous ones.
+      expect(changes[0]!.prevHours).toEqual([2]);
+      expect(changes[1]!.prevHours).toEqual(finalHours.length === 2 ? [2, 6, 15] : [2, 6]);
+      if (withRow) {
+        expect((row!.settings as { dashboardRange: string }).dashboardRange).toBe('6m');
+      }
+    }
+  });
+
   it('PATCH bankSyncHours with more than 4 hours returns 400', async () => {
     const res = await app.inject({
       method: 'PATCH', url: '/api/settings', headers: { cookie },
