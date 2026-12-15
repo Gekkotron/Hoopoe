@@ -414,4 +414,32 @@ describe.skipIf(!RUN)('backup format v5', () => {
     expect(after.series.map((x) => x.label)).toContain('netflix');
     expect(after.links).toEqual([]);
   });
+
+  // A restore that brings back other sync hours is a schedule change too:
+  // it is recorded for the scheduler like a settings PATCH (T-710).
+  it('records a bankSyncHours change when the restore brings back other hours', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { userSettings } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const changes = async () => {
+      const [row] = await db
+        .select({ changes: userSettings.bankSyncHoursChanges })
+        .from(userSettings)
+        .where(eq(userSettings.userId, uid));
+      return (row?.changes ?? []) as Array<{ at: string; prevHours: number[] }>;
+    };
+    expect((await call('PATCH', '/api/settings', { bankSyncHours: [2] })).statusCode).toBe(200);
+    const dump = await exportDump();
+    expect((await call('PATCH', '/api/settings', { bankSyncHours: [0, 6, 12, 18] })).statusCode).toBe(200);
+    const beforeRestore = (await changes()).length;
+
+    await importDump(dump);
+    const after = await changes();
+    expect(after).toHaveLength(beforeRestore + 1);
+    expect(after.at(-1)!.prevHours).toEqual([0, 6, 12, 18]);
+
+    // Restoring the same hours again is not a change.
+    await importDump(dump);
+    expect(await changes()).toEqual(after);
+  });
 });

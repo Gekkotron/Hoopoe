@@ -138,19 +138,41 @@ export function isAutoSyncDue(
   return (lastAttemptMs ?? 0) < lastScheduledOccurrenceOf(hours, now).getTime();
 }
 
-// Best estimate of when the configured hours changed, given that the
-// scheduler saw the old hours at `prevObservedMs` and the new ones at
-// `nowMs`: the settings row's updated_at, clamped into that interval (a
-// writer that does not bump updated_at, or a skewed clock, falls back to
-// one of the two ticks).
-export function scheduleChangedAt(
-  prevObservedMs: number,
-  nowMs: number,
-  settingsUpdatedAt: Date | null | undefined,
-): number {
-  const updatedMs = settingsUpdatedAt?.getTime();
-  if (updatedMs === undefined || !Number.isFinite(updatedMs)) return prevObservedMs;
-  return Math.min(nowMs, Math.max(prevObservedMs, updatedMs));
+// --- Schedule changes ----------------------------------------------------------
+// Each write that changes settings.bankSyncHours (the settings PATCH, a
+// backup restore) appends { at, prevHours } to
+// user_settings.bank_sync_hours_changes, in the same write. The scheduler
+// reads them back on every tick (createAutoSyncGate). Recorded by the
+// writer, the change time is exact: saving another setting later leaves
+// it alone. Persisted, the change survives a restart between the save and
+// the next tick.
+
+export type StoredScheduleChange = { at: string; prevHours: number[] };
+export type ScheduleChange = { atMs: number; prevHours: readonly number[] };
+
+// Older entries can no longer affect dueness (every schedule fires at least
+// once per 24 h, past any older change); the cap bounds the column.
+const CHANGE_RETENTION_MS = 48 * 3600_000;
+const CHANGE_MAX = 8;
+
+const isHour = (h: unknown): h is number => Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
+
+function readStoredChanges(raw: unknown): StoredScheduleChange[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((e: unknown) => {
+    if (!e || typeof e !== 'object') return [];
+    const { at, prevHours } = e as { at?: unknown; prevHours?: unknown };
+    if (typeof at !== 'string' || !Number.isFinite(Date.parse(at))) return [];
+    if (!Array.isArray(prevHours) || prevHours.length === 0 || !prevHours.every(isHour)) return [];
+    return [{ at, prevHours: [...prevHours] }];
+  });
+}
+
+// The stored changes, oldest first, ready for createAutoSyncGate.claim.
+export function parseScheduleChanges(raw: unknown): ScheduleChange[] {
+  return readStoredChanges(raw)
+    .map((c) => ({ atMs: Date.parse(c.at), prevHours: c.prevHours }))
+    .sort((a, b) => a.atMs - b.atMs);
 }
 
 const sameHours = (a: readonly number[], b: readonly number[]): boolean => {
@@ -159,9 +181,23 @@ const sameHours = (a: readonly number[], b: readonly number[]): boolean => {
   return sa.size === sb.size && [...sa].every((h) => sb.has(h));
 };
 
-// Per-user dueness state of the scheduler: the last attempt (in memory,
-// seeded once from the persisted lastSyncedAt) and the hours seen on the
-// previous tick.
+// The value to store after the hours go from `prevHours` to `nextHours` at
+// `now`, or null when the hours did not change (a reordered list included):
+// then the stored value must stay as it is.
+export function recordScheduleChange(
+  stored: unknown,
+  prevHours: readonly number[],
+  nextHours: readonly number[],
+  now: Date,
+): StoredScheduleChange[] | null {
+  if (sameHours(prevHours, nextHours)) return null;
+  const nowMs = now.getTime();
+  const kept = readStoredChanges(stored).filter((c) => Date.parse(c.at) > nowMs - CHANGE_RETENTION_MS);
+  return [...kept, { at: now.toISOString(), prevHours: [...prevHours] }].slice(-CHANGE_MAX);
+}
+
+// Per-user dueness state of the scheduler: the last attempt, in memory and
+// seeded once from the persisted lastSyncedAt.
 //
 // A schedule change counts as a fresh attempt. Without that, adding a time
 // that already passed today (hours [2] synced at 02:05, [0, 6, 12, 18]
@@ -172,32 +208,37 @@ const sameHours = (a: readonly number[], b: readonly number[]): boolean => {
 // at the moment of the change (it was saved between an hour:00 and the
 // tick that serves it), the change does not cancel that run.
 //
+// The recorded changes are applied on every claim, oldest first. That is
+// idempotent: once the attempt is at or past a change, applying it again
+// changes nothing. So the gate needs no memory of which changes it has
+// seen, and a restarted process applies them the same way.
+//
 // Moving the times can still bring two runs closer than the old spacing
 // (e.g. [0, 6, 12, 18] moved to [13, 19, 1, 7] at 12:30 runs at 12:00 and
 // 13:00); the schedule is the user's, and manual syncs are attended.
 export function createAutoSyncGate(): {
   seed(userId: number, attemptMs: number | undefined): void;
-  claim(userId: number, hours: readonly number[], now: Date, settingsUpdatedAt?: Date | null): boolean;
+  claim(userId: number, hours: readonly number[], now: Date, changes?: readonly ScheduleChange[]): boolean;
 } {
   const lastAttempt = new Map<number, number>();
-  const observed = new Map<number, { hours: readonly number[]; atMs: number }>();
   return {
     seed(userId, attemptMs) {
       if (attemptMs !== undefined) lastAttempt.set(userId, attemptMs);
     },
     // true when the user is due now; the attempt is then recorded.
-    claim(userId, hours, now, settingsUpdatedAt) {
+    claim(userId, hours, now, changes = []) {
       const nowMs = now.getTime();
-      const prev = observed.get(userId);
-      observed.set(userId, { hours: [...hours], atMs: nowMs });
-      const last = lastAttempt.get(userId);
-      if (prev && last !== undefined && !sameHours(prev.hours, hours)) {
-        const changedMs = scheduleChangedAt(prev.atMs, nowMs, settingsUpdatedAt);
-        if (!isAutoSyncDue(prev.hours, new Date(changedMs), last)) {
-          lastAttempt.set(userId, Math.max(last, changedMs));
+      let last = lastAttempt.get(userId);
+      if (last !== undefined) {
+        for (const c of changes) {
+          // A change dated after now (skewed clock) would hold every run
+          // back until then.
+          if (c.atMs > nowMs) continue;
+          if (!isAutoSyncDue(c.prevHours, new Date(c.atMs), last)) last = Math.max(last, c.atMs);
         }
+        lastAttempt.set(userId, last);
       }
-      if (!isAutoSyncDue(hours, now, lastAttempt.get(userId))) return false;
+      if (!isAutoSyncDue(hours, now, last)) return false;
       lastAttempt.set(userId, nowMs);
       return true;
     },

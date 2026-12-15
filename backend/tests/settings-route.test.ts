@@ -260,6 +260,38 @@ describe.skipIf(!RUN)('/api/settings', () => {
     expect(get.json().settings.bankSyncHours).toEqual([7]);
   });
 
+  // The scheduler reads these records as the time each schedule change
+  // happened (T-710): only a real change of the hours writes one, so saving
+  // an unrelated setting later cannot move it.
+  it('PATCH records a bankSyncHours change only when the hours change', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { userSettings } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const changes = async () => {
+      const [row] = await db
+        .select({ changes: userSettings.bankSyncHoursChanges })
+        .from(userSettings)
+        .where(eq(userSettings.userId, await myId()));
+      return row?.changes as Array<{ at: string; prevHours: number[] }>;
+    };
+
+    const before = Date.now();
+    await patch({ bankSyncHours: [2, 15] });
+    const first = await changes();
+    expect(first).toHaveLength(1);
+    expect(first[0]!.prevHours).toEqual([2]); // the default the scheduler saw
+    expect(Date.parse(first[0]!.at)).toBeGreaterThanOrEqual(before);
+
+    await patch({ dashboardRange: '6m' }); // unrelated setting
+    await patch({ bankSyncHours: [15, 2] }); // same hours, other order
+    expect(await changes()).toEqual(first);
+
+    await patch({ bankSyncHours: [2, 15, 20] });
+    const second = await changes();
+    expect(second).toHaveLength(2);
+    expect(second[1]!.prevHours).toEqual([2, 15]);
+  });
+
   it('PATCH bankSyncHours with more than 4 hours returns 400', async () => {
     const res = await app.inject({
       method: 'PATCH', url: '/api/settings', headers: { cookie },

@@ -28,6 +28,9 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   récupération" shows the nearest one. An app that was off across several
   times catches up once at launch. Four is the PSD2 limit on syncs made
   while you are not there. An existing single hour carries over unchanged.
+  Adding a time that already passed today waits for the next one shown,
+  even when another setting is saved or the app restarts before the
+  next check. Migration `0055_bank_sync_hours_changes.sql`.
 - **Category emoji and a searchable category picker.** A category can
   carry one emoji (Rules → Categories), shown before its name everywhere;
   text symbols such as ©, ™ or ↔ are refused. The emoji picker offers the
