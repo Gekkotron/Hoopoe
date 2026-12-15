@@ -124,6 +124,7 @@ describe.skipIf(!RUN)('/api/bank-sync credentials', () => {
     const auto = status.json().autoSync;
     expect(auto).toBeDefined();
     expect(auto.hour).toBe(2);
+    expect(auto.hours).toEqual([2]);
     expect(auto.lastSyncedAt).toBeNull();
     expect(typeof auto.enabled).toBe('boolean');
     if (auto.enabled) {

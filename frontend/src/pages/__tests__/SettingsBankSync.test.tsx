@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -265,40 +265,78 @@ describe('SettingsBankSync', () => {
     expect(screen.getByTestId('bank-sync-expiry-banner')).toHaveTextContent(/expire le/);
   });
 
-  it('renders the auto-sync schedule and saves a new hour', async () => {
-    const user = userEvent.setup();
-    routeApi({
-      'GET /api/bank-sync/status': {
-        configured: true,
-        applicationId: 'app-123',
-        autoSync: {
-          enabled: true,
-          hour: 2,
-          lastSyncedAt: '2026-08-02T02:00:05.000Z',
-          nextAt: '2026-08-04T02:00:00.000Z',
-        },
+  const scheduleRoutes = (hours: number[], patched: number[]) => ({
+    'GET /api/bank-sync/status': {
+      configured: true,
+      applicationId: 'app-123',
+      autoSync: {
+        enabled: true,
+        hour: hours[0],
+        hours,
+        lastSyncedAt: '2026-08-02T02:00:05.000Z',
+        nextAt: '2026-08-04T02:00:00.000Z',
       },
-      'GET /api/bank-sync/connections': { connections: [] },
-      'GET /api/bank-sync/aspsps': { aspsps: [] },
-      'GET /api/settings': { settings: { bankSyncHour: 2 } },
-      'PATCH /api/settings': { settings: { bankSyncHour: 5 } },
-    });
+    },
+    'GET /api/bank-sync/connections': { connections: [] },
+    'GET /api/bank-sync/aspsps': { aspsps: [] },
+    'GET /api/settings': { settings: { bankSyncHours: hours } },
+    'PATCH /api/settings': { settings: { bankSyncHours: patched } },
+  });
+
+  it('renders the auto-sync schedule and adds a second retrieval time', async () => {
+    const user = userEvent.setup();
+    routeApi(scheduleRoutes([2], [2, 14]));
 
     renderSection();
 
     const schedule = await screen.findByTestId('bank-sync-schedule');
     expect(schedule).toHaveTextContent('Dernière récupération');
     expect(schedule).toHaveTextContent('Prochaine récupération');
+    expect(await within(schedule).findByText('02:00')).toBeInTheDocument();
+    // The only time cannot be removed: the scheduler needs at least one.
+    expect(screen.getByRole('button', { name: 'Retirer 02:00' })).toBeDisabled();
 
-    const select = screen.getByRole('combobox', { name: 'Heure de récupération' });
-    await waitFor(() => expect(select).toBeEnabled());
-    await user.selectOptions(select, '5');
+    const add = screen.getByRole('combobox', { name: 'Ajouter une heure' });
+    await waitFor(() => expect(add).toBeEnabled());
+    // Hours already in the list are not offered again.
+    expect(within(add).queryByRole('option', { name: '02:00' })).toBeNull();
+    await user.selectOptions(add, '14');
     await waitFor(() => {
       expect(apiMock).toHaveBeenCalledWith('/api/settings', {
         method: 'PATCH',
-        json: { bankSyncHour: 5 },
+        json: { bankSyncHours: [2, 14] },
       });
     });
+  });
+
+  it('removes a retrieval time', async () => {
+    const user = userEvent.setup();
+    routeApi(scheduleRoutes([2, 14], [14]));
+
+    renderSection();
+
+    const remove = await screen.findByRole('button', { name: 'Retirer 02:00' });
+    await waitFor(() => expect(remove).toBeEnabled());
+    await user.click(remove);
+    await waitFor(() => {
+      expect(apiMock).toHaveBeenCalledWith('/api/settings', {
+        method: 'PATCH',
+        json: { bankSyncHours: [14] },
+      });
+    });
+  });
+
+  it('hides the add control once 4 times are set', async () => {
+    routeApi(scheduleRoutes([2, 8, 14, 20], [2, 8, 14, 20]));
+
+    renderSection();
+
+    const schedule = await screen.findByTestId('bank-sync-schedule');
+    // Wait for the saved hours (before that the defaults show, with 20:00
+    // still offered in the add list).
+    expect(await screen.findByRole('button', { name: 'Retirer 20:00' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Ajouter une heure' })).toBeNull();
+    expect(schedule).toHaveTextContent('4 récupérations par jour au plus');
   });
 
   // Without this guard the section renders the credentials form on a failed

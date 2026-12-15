@@ -131,12 +131,16 @@
       },
       "schedule": {
         "label": "Synchronisation automatique",
-        "hourLabel": "Heure de récupération",
+        "hourLabel": "Heures de récupération",
+        "addHour": "Ajouter une heure",
+        "removeHour": "Retirer {{time}}",
+        "lastHourHint": "Il faut au moins une heure de récupération.",
+        "maxReached": "4 récupérations par jour au plus : au-delà, les banques peuvent refuser les accès automatiques.",
         "disabled": "Désactivée sur ce serveur (BANK_SYNC_AUTO=0). Les synchronisations manuelles restent possibles.",
         "lastRun": "Dernière récupération : {{date}}",
         "neverRun": "Aucune récupération pour l'instant.",
         "nextRun": "Prochaine récupération : {{date}}",
-        "hint": "Heure locale du serveur. Si l'application est éteinte à cette heure, la récupération a lieu au prochain démarrage."
+        "hint": "Heures locales du serveur. Si l'application est éteinte à l'une de ces heures, la récupération a lieu une fois au prochain démarrage."
       },
       "expiryBanner": "Le consentement {{name}} expire le {{date}} — reconnectez la banque pour éviter une interruption de la synchronisation."
     },

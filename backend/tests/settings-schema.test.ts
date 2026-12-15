@@ -89,19 +89,20 @@ describe('dashboardHiddenSections', () => {
   });
 });
 
-describe('bankSyncHour', () => {
-  it('defaults to 2', () => {
-    expect(mergeSettings({}, {}).bankSyncHour).toBe(2);
+describe('bankSyncHours', () => {
+  it('defaults to [2]', () => {
+    expect(mergeSettings({}, {}).bankSyncHours).toEqual([2]);
   });
 
   it('accepts the full 0-23 range', () => {
-    expect(mergeSettings({ bankSyncHour: 0 }, {}).bankSyncHour).toBe(0);
-    expect(mergeSettings({ bankSyncHour: 23 }, {}).bankSyncHour).toBe(23);
+    expect(mergeSettings({ bankSyncHours: [0, 23] }, {}).bankSyncHours).toEqual([0, 23]);
+    expect(mergeSettings({ bankSyncHour: 23 }, {}).bankSyncHours).toEqual([23]);
   });
 
   it('rejects out-of-range or fractional hours (falls back to default)', () => {
-    expect(mergeSettings({ bankSyncHour: -1 }, {}).bankSyncHour).toBe(2);
-    expect(mergeSettings({ bankSyncHour: 24 }, {}).bankSyncHour).toBe(2);
-    expect(mergeSettings({ bankSyncHour: 1.5 }, {}).bankSyncHour).toBe(2);
+    expect(mergeSettings({ bankSyncHours: [-1] }, {}).bankSyncHours).toEqual([2]);
+    expect(mergeSettings({ bankSyncHours: [24] }, {}).bankSyncHours).toEqual([2]);
+    expect(mergeSettings({ bankSyncHours: [1.5] }, {}).bankSyncHours).toEqual([2]);
+    expect(mergeSettings({ bankSyncHour: 24 }, {}).bankSyncHours).toEqual([2]);
   });
 });
