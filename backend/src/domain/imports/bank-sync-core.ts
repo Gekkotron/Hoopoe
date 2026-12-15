@@ -154,6 +154,8 @@ export type ScheduleChange = { atMs: number; prevHours: readonly number[] };
 // once per 24 h, past any older change); the cap bounds the column.
 const CHANGE_RETENTION_MS = 48 * 3600_000;
 const CHANGE_MAX = 8;
+// How far past `now` a change may be dated and still count (createAutoSyncGate).
+const CHANGE_FUTURE_MARGIN_MS = 5 * 60_000;
 
 const isHour = (h: unknown): h is number => Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
 
@@ -231,10 +233,14 @@ export function createAutoSyncGate(): {
       let last = lastAttempt.get(userId);
       if (last !== undefined) {
         for (const c of changes) {
-          // A change dated after now (skewed clock) would hold every run
-          // back until then.
-          if (c.atMs > nowMs) continue;
-          if (!isAutoSyncDue(c.prevHours, new Date(c.atMs), last)) last = Math.max(last, c.atMs);
+          // A change dated well after now (skewed clock) would hold every
+          // run back until then: skip it. One dated just after now (saved
+          // while this tick ran, or a small clock step) is applied at now;
+          // skipping it would check the new hours against the attempt
+          // before the change and sync right away.
+          if (c.atMs > nowMs + CHANGE_FUTURE_MARGIN_MS) continue;
+          const atMs = Math.min(c.atMs, nowMs);
+          if (!isAutoSyncDue(c.prevHours, new Date(atMs), last)) last = Math.max(last, atMs);
         }
         lastAttempt.set(userId, last);
       }

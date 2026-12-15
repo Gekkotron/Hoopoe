@@ -234,6 +234,19 @@ describe('createAutoSyncGate', () => {
     expect(gate.claim(USER, [2], at(2026, 8, 3, 2, 5), changes(change(at(2026, 8, 3, 9), [14])))).toBe(true);
   });
 
+  it('applies a change dated just after now at now', () => {
+    // [2] synced at 02:05; [0, 6, 12, 18] saved at 15:00:40, read by a
+    // claim dated 15:00. Skipping the change would check the new hours
+    // against 02:05 (12:00 owed) and sync right away.
+    const gate = createAutoSyncGate();
+    gate.seed(USER, at(2026, 8, 3, 2, 5).getTime());
+    const savedAt = new Date(at(2026, 8, 3, 15).getTime() + 40_000);
+    const recorded = changes(change(savedAt, [2]));
+    expect(gate.claim(USER, [0, 6, 12, 18], at(2026, 8, 3, 15), recorded)).toBe(false);
+    expect(gate.claim(USER, [0, 6, 12, 18], at(2026, 8, 3, 15, 15), recorded)).toBe(false);
+    expect(gate.claim(USER, [0, 6, 12, 18], at(2026, 8, 3, 18, 5), recorded)).toBe(true);
+  });
+
   it('keeps users apart', () => {
     const gate = createAutoSyncGate();
     gate.seed(1, at(2026, 8, 3, 2, 5).getTime());

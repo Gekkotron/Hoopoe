@@ -286,7 +286,6 @@ export function startBankSyncScheduler(app: FastifyInstance): void {
       const credRows = await db
         .select({ userId: bankSyncCredentials.userId })
         .from(bankSyncCredentials);
-      const now = new Date();
       const imported = await runScheduledSyncForUsers(
         credRows.map((r) => r.userId),
         async (userId) => {
@@ -295,6 +294,10 @@ export function startBankSyncScheduler(app: FastifyInstance): void {
             gate.seed(userId, await latestAttemptMsFor(userId));
             seededFromDb.add(userId);
           }
+          // Taken per user, after the schedule read: users run one after
+          // another, so a tick-wide time could predate a change saved while
+          // an earlier user's sync ran.
+          const now = new Date();
           if (!gate.claim(userId, hours, now, changes)) return 0;
           const creds = await getCredentials(userId);
           if (!creds) return 0;
