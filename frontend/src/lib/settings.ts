@@ -115,8 +115,9 @@ export interface Settings {
   // means: auto-pick the earliest `type: 'checking'` account. Users can
   // pin a specific id or 'all' via Settings.
   transactionsDefaultAccount: TransactionsDefaultAccount;
-  // Local hour (0-23, server clock) of the unattended bank sync.
-  bankSyncHour: number;
+  // Local hours (0-23, server clock) of the unattended bank sync: 1 to 4,
+  // sorted (the backend dedupes and sorts on write).
+  bankSyncHours: number[];
   // Local hour (0-23, server clock) of the unattended remote backup.
   backupHour: number;
   // 3-letter uppercase ISO currency code multi-currency totals are
@@ -192,7 +193,7 @@ export const DEFAULTS: Settings = {
   duplicateSimilarityThreshold: 0,
   showForecast: false,
   transactionsDefaultAccount: 'first-checking',
-  bankSyncHour: 2,
+  bankSyncHours: [2],
   backupHour: 3,
   displayCurrency: null,
   language: null,

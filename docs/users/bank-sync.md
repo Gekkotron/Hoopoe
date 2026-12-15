@@ -56,13 +56,17 @@ synced. You can change the mapping at any time from Données → Synchronisation
 
 ## Syncing
 
-Once connected, Hoopoe syncs automatically **once a day at the hour you
-choose** in *Données → Synchronisation bancaire* (default 02:00; disable
-entirely with `BANK_SYNC_AUTO=0` — see the
-[configuration reference](../reference/configuration.md)). If the server
-or the desktop app was down at that hour, the sync catches up on the next
-launch — but a rebuild or restart made after a successful sync on the
-same day no longer triggers a second automatic run. Every connection
+Once connected, Hoopoe syncs automatically **at the times you choose** in
+*Données → Synchronisation bancaire*: one to four times a day (default
+02:00 only; disable entirely with `BANK_SYNC_AUTO=0` — see the
+[configuration reference](../reference/configuration.md)). Add a time with
+**+ Ajouter une heure** and remove one with the **×** on its chip; at least
+one time stays. Four is the most banks allow for syncs made while you are
+not there (a European PSD2 rule); beyond that they may refuse access. If the
+server or the desktop app was down at one or more of those times, the sync
+catches up **once** on the next launch — but a rebuild or restart made
+after a successful sync no longer triggers another automatic run before
+the next scheduled time. Every connection
 card also has a **Synchroniser** button for an immediate pull.
 
 Synced transactions go through the exact same pipeline as file imports:

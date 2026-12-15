@@ -11,16 +11,17 @@ import {
   EnableBankingError,
 } from '../../../services/enable-banking/client.js';
 import { setCredentials, deleteCredentials, getStatus } from '../../../domain/bank-sync/store.js';
-import { nextScheduledOccurrence } from '../../../domain/imports/bank-sync-core.js';
+import { nextScheduledOccurrenceOf } from '../../../domain/imports/bank-sync-core.js';
 import { mergeSettings } from '../../../domain/settings/schema.js';
 
-// Auto-sync block of GET /api/bank-sync/status: the configured hour (from
-// user settings), whether the scheduler is active at all (BANK_SYNC_AUTO),
+// Auto-sync block of GET /api/bank-sync/status: the configured hours (from
+// user settings; `hour` is the first one, kept for older clients), whether the scheduler is active at all (BANK_SYNC_AUTO),
 // the newest lastSyncedAt across the user's mapped accounts (previous
 // fetch), and the next scheduled occurrence (server-local clock).
 async function autoSyncInfo(uid: number): Promise<{
   enabled: boolean;
   hour: number;
+  hours: number[];
   lastSyncedAt: string | null;
   nextAt: string | null;
 }> {
@@ -28,7 +29,7 @@ async function autoSyncInfo(uid: number): Promise<{
     .select({ settings: userSettings.settings })
     .from(userSettings)
     .where(eq(userSettings.userId, uid));
-  const hour = mergeSettings(row?.settings ?? {}).bankSyncHour;
+  const hours = mergeSettings(row?.settings ?? {}).bankSyncHours;
   const [last] = await db
     .select({ last: sql<Date | null>`max(${bankConnectionAccounts.lastSyncedAt})` })
     .from(bankConnectionAccounts)
@@ -42,9 +43,10 @@ async function autoSyncInfo(uid: number): Promise<{
   const lastSyncedAt = last?.last ? new Date(last.last).toISOString() : null;
   return {
     enabled,
-    hour,
+    hour: hours[0] ?? 2,
+    hours,
     lastSyncedAt,
-    nextAt: enabled ? nextScheduledOccurrence(hour, new Date()).toISOString() : null,
+    nextAt: enabled ? nextScheduledOccurrenceOf(hours, new Date()).toISOString() : null,
   };
 }
 

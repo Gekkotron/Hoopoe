@@ -131,12 +131,16 @@
       },
       "schedule": {
         "label": "Automatic sync",
-        "hourLabel": "Retrieval time",
+        "hourLabel": "Retrieval times",
+        "addHour": "Add a time",
+        "removeHour": "Remove {{time}}",
+        "lastHourHint": "At least one retrieval time is required.",
+        "maxReached": "At most 4 retrievals a day: beyond that, banks may refuse unattended access.",
         "disabled": "Disabled on this server (BANK_SYNC_AUTO=0). Manual syncs still work.",
         "lastRun": "Last retrieval: {{date}}",
         "neverRun": "No retrieval yet.",
         "nextRun": "Next retrieval: {{date}}",
-        "hint": "Server local time. If the app is off at that time, the retrieval happens on the next launch."
+        "hint": "Server local time. If the app is off at one of these times, the retrieval happens once on the next launch."
       },
       "expiryBanner": "The {{name}} consent expires on {{date}} — reconnect the bank to avoid a sync interruption."
     },

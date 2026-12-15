@@ -241,23 +241,23 @@ export async function syncUserConnections(
 
 // --- Scheduler ---------------------------------------------------------------
 
-// Unattended sync at the user-configured local hour (settings.bankSyncHour,
-// default 02:00). The loop ticks every 15 minutes and applies catch-up
-// dueness (see isAutoSyncDue): an always-on server syncs within one tick of
-// the configured hour; a desktop app that was closed overnight catches up on
-// the first tick after launch. Overlap-guarded, unref'd, cleared onClose.
+// Unattended sync at the user-configured local hours (settings.bankSyncHours,
+// 1 to 4 a day, default 02:00). The loop ticks every 15 minutes and applies
+// catch-up dueness (see isAutoSyncDue): an always-on server syncs within one
+// tick of each configured hour; a desktop app that was closed across one or
+// more of them catches up once on the first tick after launch. Overlap-guarded, unref'd, cleared onClose.
 // First tick is delayed after boot so a crash-looping process never hammers
 // the Enable Banking API. Disabled with BANK_SYNC_AUTO=0 and never active
 // under tests; a user with no stored credentials costs one SELECT per tick.
 const TICK_INTERVAL_MS = 15 * 60_000;
 const BOOT_DELAY_MS = 5 * 60_000;
 
-async function syncHourFor(uid: number): Promise<number> {
+async function syncHoursFor(uid: number): Promise<number[]> {
   const [row] = await db
     .select({ settings: userSettings.settings })
     .from(userSettings)
     .where(eq(userSettings.userId, uid));
-  return mergeSettings(row?.settings ?? {}).bankSyncHour;
+  return mergeSettings(row?.settings ?? {}).bankSyncHours;
 }
 
 export function startBankSyncScheduler(app: FastifyInstance): void {
@@ -282,13 +282,13 @@ export function startBankSyncScheduler(app: FastifyInstance): void {
       const imported = await runScheduledSyncForUsers(
         credRows.map((r) => r.userId),
         async (userId) => {
-          const hour = await syncHourFor(userId);
+          const hours = await syncHoursFor(userId);
           if (!seededFromDb.has(userId)) {
             const seed = await latestAttemptMsFor(userId);
             if (seed !== undefined) lastAttempt.set(userId, seed);
             seededFromDb.add(userId);
           }
-          if (!isAutoSyncDue(hour, now, lastAttempt.get(userId))) return 0;
+          if (!isAutoSyncDue(hours, now, lastAttempt.get(userId))) return 0;
           lastAttempt.set(userId, now.getTime());
           const creds = await getCredentials(userId);
           if (!creds) return 0;

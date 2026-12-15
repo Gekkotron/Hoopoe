@@ -17,7 +17,7 @@ describe('PATCH /api/settings — demo write handler', () => {
     });
     expect(r.settings.backupHour).toBe(7);
     // Untouched defaults still present.
-    expect(r.settings.bankSyncHour).toBe(DEFAULTS.bankSyncHour);
+    expect(r.settings.bankSyncHours).toEqual(DEFAULTS.bankSyncHours);
     expect(r.settings.notifications).toEqual(DEFAULTS.notifications);
   });
 
@@ -25,10 +25,10 @@ describe('PATCH /api/settings — demo write handler', () => {
     await api('/api/settings', { method: 'PATCH', json: { backupHour: 11 } });
     const r = await api<{ settings: typeof DEFAULTS }>('/api/settings', {
       method: 'PATCH',
-      json: { bankSyncHour: 5 },
+      json: { bankSyncHours: [5, 17] },
     });
     expect(r.settings.backupHour).toBe(11);
-    expect(r.settings.bankSyncHour).toBe(5);
+    expect(r.settings.bankSyncHours).toEqual([5, 17]);
   });
 });
 

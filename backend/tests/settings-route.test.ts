@@ -59,7 +59,7 @@ describe.skipIf(!RUN)('/api/settings', () => {
       duplicateSimilarityThreshold: 0,
       showForecast: false,
       transactionsDefaultAccount: 'first-checking',
-      bankSyncHour: 2,
+      bankSyncHours: [2],
       backupHour: 3,
       displayCurrency: null,
       language: null,
@@ -81,7 +81,7 @@ describe.skipIf(!RUN)('/api/settings', () => {
       duplicateSimilarityThreshold: 0,
       showForecast: false,
       transactionsDefaultAccount: 'first-checking',
-      bankSyncHour: 2,
+      bankSyncHours: [2],
       backupHour: 3,
       displayCurrency: null,
       language: null,
@@ -239,6 +239,33 @@ describe.skipIf(!RUN)('/api/settings', () => {
     const raw = await rawJson();
     expect(raw).not.toContain(HOOK);
     expect(raw).toContain('webhookUrlEnc');
+  });
+
+  it('PATCH bankSyncHours stores the sorted list and a legacy bankSyncHour replaces it', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/settings', headers: { cookie },
+      payload: { bankSyncHours: [14, 2] },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().settings.bankSyncHours).toEqual([2, 14]);
+    expect(res.json().settings).not.toHaveProperty('bankSyncHour');
+
+    // An old client still sending the single hour must win over the stored list.
+    const legacy = await app.inject({
+      method: 'PATCH', url: '/api/settings', headers: { cookie },
+      payload: { bankSyncHour: 7 },
+    });
+    expect(legacy.json().settings.bankSyncHours).toEqual([7]);
+    const get = await app.inject({ method: 'GET', url: '/api/settings', headers: { cookie } });
+    expect(get.json().settings.bankSyncHours).toEqual([7]);
+  });
+
+  it('PATCH bankSyncHours with more than 4 hours returns 400', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/settings', headers: { cookie },
+      payload: { bankSyncHours: [0, 5, 10, 15, 20] },
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   it('PATCH with an out-of-range value returns 400', async () => {
