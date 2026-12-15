@@ -15,8 +15,8 @@ export function LoanLinksSection({ links, schedule, asOf, onAssociate }: Props) 
   const { t } = useTranslation('loans');
   const accounts = useAccounts().data;
   const pastDates = new Set(schedule.filter((r) => r.date <= asOf).map((r) => r.date));
-  // Only links on a current instalment count: editing the loan's terms can
-  // leave a link on a date the schedule no longer has.
+  // Only links on a past instalment count. Saving new terms drops the links
+  // whose date left the schedule, so every link has a row to unlink it from.
   const matched = links.links.filter((l) => pastDates.has(l.instalmentDate)).length;
   const past = pastDates.size;
   const account = links.match ? accounts?.find((a) => a.id === links.match!.accountId)?.name ?? '' : '';

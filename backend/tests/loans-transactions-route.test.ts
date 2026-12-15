@@ -41,7 +41,7 @@ async function addTx(date: string, amount: string, label: string, acct = account
   return row!.id;
 }
 
-const inject = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown, c = cookie) =>
+const inject = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: unknown, c = cookie) =>
   app.inject({ method, url, headers: { cookie: c }, ...(payload !== undefined ? { payload } : {}) });
 
 describe.skipIf(!RUN)('/api/loans/:id/transactions', () => {
@@ -153,6 +153,42 @@ describe.skipIf(!RUN)('/api/loans/:id/transactions', () => {
     expect((await inject('POST', `/api/loans/${id}/transactions/suggest`, { accountId: otherAccountId, keyword: 'pret' })).statusCode).toBe(404);
     expect((await inject('GET', `/api/loans/${id}/transactions`, undefined, otherCookie)).statusCode).toBe(404);
     expect((await inject('POST', `/api/loans/${id}/transactions/suggest`, { accountId, keyword: '' })).statusCode).toBe(400);
+  });
+
+  it('editing the terms drops the links whose instalment left the schedule', async () => {
+    const id = await createLoan();
+    const jan = await addTx('2026-01-06', '-1000.00', 'PRET AUTO');
+    const dec = await addTx('2026-12-04', '-1000.00', 'PRET AUTO');
+    await inject('POST', `/api/loans/${id}/transactions/associate`, {
+      accountId, keyword: 'pret auto',
+      links: [{ instalmentDate: '2026-01-05', transactionId: jan }, { instalmentDate: '2026-12-05', transactionId: dec }],
+    });
+
+    // Same start date, two months shorter: January stays, December is gone.
+    expect((await inject('PUT', `/api/loans/${id}`, loanBody({ finalPeriod: { solve: 'payment', endDate: '2026-10' } }))).statusCode).toBe(200);
+    const links = (await inject('GET', `/api/loans/${id}/transactions`)).json().links;
+    expect(links.map((l: { transaction: { id: number } }) => l.transaction.id)).toEqual([jan]);
+
+    // New start day: every instalment moves, so no link survives and the
+    // January debit is offered again for the new 10th.
+    expect((await inject('PUT', `/api/loans/${id}`, loanBody({ startDate: '2026-01-10' }))).statusCode).toBe(200);
+    expect((await inject('GET', `/api/loans/${id}/transactions`)).json().links).toEqual([]);
+    const sug = await inject('POST', `/api/loans/${id}/transactions/suggest`, { accountId, keyword: 'pret auto' });
+    expect(sug.json().suggestions).toMatchObject([
+      { instalmentDate: '2026-01-10', transaction: { id: jan } },
+      { instalmentDate: '2026-12-10', transaction: { id: dec } },
+    ]);
+  });
+
+  it('turning a loan into a simulation drops all its links', async () => {
+    const id = await createLoan();
+    const jan = await addTx('2026-01-05', '-1000.00', 'PRET AUTO');
+    await inject('POST', `/api/loans/${id}/transactions`, { instalmentDate: '2026-01-05', transactionId: jan });
+    expect((await inject('PUT', `/api/loans/${id}`, loanBody({ isSimulation: true }))).statusCode).toBe(200);
+    const { db } = await import('../src/db/client.js');
+    const { loanTransactions } = await import('../src/db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    expect(await db.select().from(loanTransactions).where(eq(loanTransactions.loanId, id))).toEqual([]);
   });
 
   it('auto-links freshly imported debits by the saved rule, and only those', async () => {

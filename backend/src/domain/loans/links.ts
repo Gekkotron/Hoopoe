@@ -1,6 +1,6 @@
 // Loan ↔ transaction links (migration 0054): which debit paid which
 // instalment of a real loan. Display only — the schedule never reads them.
-import { and, asc, eq, gte, inArray, isNotNull, lt, lte, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt, lte, notExists, notInArray, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { loanTransactions, loans, transactions } from '../../db/schema.js';
 import {
@@ -90,6 +90,17 @@ export async function linkedDates(loanId: number, q: Q = db): Promise<Set<string
     .from(loanTransactions)
     .where(eq(loanTransactions.loanId, loanId));
   return new Set(rows.map((r) => r.d));
+}
+
+// After a loan's terms change: drop the links whose instalment date is no
+// longer a schedule row (`dates`), or every link when `dates` is null (the
+// loan became a simulation). Their debits become linkable again; otherwise
+// a stale link would hold its debit with no row to unlink it from.
+export async function pruneLinks(loanId: number, dates: string[] | null, q: Q = db): Promise<void> {
+  const where = dates === null || dates.length === 0
+    ? eq(loanTransactions.loanId, loanId)
+    : and(eq(loanTransactions.loanId, loanId), notInArray(loanTransactions.instalmentDate, dates));
+  await q.delete(loanTransactions).where(where);
 }
 
 function shiftDays(iso: string, days: number): string {

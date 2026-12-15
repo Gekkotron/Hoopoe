@@ -94,7 +94,7 @@ function readInput(req: DemoRequest, selfId: number | null) {
   }
   const res = run(input);
   if (!res.ok) invalid(res.errors);
-  return { input, summary: res.summary };
+  return { input, summary: res.summary, schedule: res.schedule };
 }
 
 function handleList() {
@@ -128,10 +128,13 @@ function handleCreate(req: DemoRequest) {
 function handleUpdate(req: DemoRequest) {
   const id = Number(req.query.id);
   const current = loanOrThrow(id);
-  const { input, summary } = readInput(req, id);
+  const { input, summary, schedule } = readInput(req, id);
   const loan: Loan = { ...input, id, createdAt: current.createdAt, updatedAt: new Date().toISOString() };
   setState((s) => {
     s.loans = (s.loans ?? []).map((l) => (l.id === id ? loan : l));
+    // Same as the backend PUT: drop the links that no longer point at a
+    // schedule row, and every link when the loan becomes a simulation.
+    s.loanLinks = (s.loanLinks ?? []).filter((k) => k.loanId !== id || (!input.isSimulation && schedule.some((r) => r.date === k.instalmentDate)));
   });
   return { loan, summary };
 }

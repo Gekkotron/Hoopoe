@@ -42,6 +42,9 @@ PK `(loan_id, transaction_id)`, unique `(transaction_id)`, unique
 `(loan_id, instalment_date)`. Ownership is transitive through the loan.
 
 Links are only for real loans; simulations cannot have any.
+`PUT /api/loans/:id` keeps them in step with the new terms: it deletes the
+links whose `instalment_date` is no longer a schedule row (their debits
+become linkable again), and all of them when the body says `isSimulation`.
 
 The rule columns are kept out of `LoanInput`, so the editor's full-replace
 `PUT /api/loans/:id` never wipes them.

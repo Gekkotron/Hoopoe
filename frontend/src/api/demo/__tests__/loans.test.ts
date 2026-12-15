@@ -159,6 +159,34 @@ describe('demo /api/loans/:id/transactions', () => {
     const { getState } = await import('../store');
     expect(getState().loanLinks ?? []).toEqual([]);
   });
+
+  it('editing the terms drops the links whose instalment left the schedule', async () => {
+    const id = await setup();
+    const links = async () =>
+      (await api<{ links: Array<{ instalmentDate: string }> }>(`/api/loans/${id}/transactions`)).links.map((l) => l.instalmentDate);
+    await api(`/api/loans/${id}/transactions`, { method: 'POST', json: { instalmentDate: '2026-08-05', transactionId: 9001 } });
+    await api(`/api/loans/${id}/transactions`, { method: 'POST', json: { instalmentDate: '2026-09-05', transactionId: 9002 } });
+
+    // Same dates, other amounts: the links stay.
+    await api(`/api/loans/${id}`, { method: 'PUT', json: input({ principal: '1800' }) });
+    expect(await links()).toEqual(['2026-08-05', '2026-09-05']);
+
+    // New start day: every instalment moves, the debits are free again.
+    await api(`/api/loans/${id}`, { method: 'PUT', json: input({ startDate: '2026-08-10' }) });
+    expect(await links()).toEqual([]);
+    const { candidates } = await api<{ candidates: Array<{ id: number }> }>(
+      `/api/loans/${id}/transactions/candidates`, { query: { instalmentDate: '2026-08-10' } },
+    );
+    expect(candidates.map((c) => c.id)).toContain(9001);
+  });
+
+  it('turning a loan into a simulation drops all its links', async () => {
+    const id = await setup();
+    await api(`/api/loans/${id}/transactions`, { method: 'POST', json: { instalmentDate: '2026-08-05', transactionId: 9001 } });
+    await api(`/api/loans/${id}`, { method: 'PUT', json: input({ isSimulation: true }) });
+    const { getState } = await import('../store');
+    expect((getState().loanLinks ?? []).filter((k) => k.loanId === id)).toEqual([]);
+  });
 });
 
 describe('demo /api/loans/:id/transactions — errors', () => {
