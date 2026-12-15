@@ -1,14 +1,26 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { convertSimulation, deleteLoan, getLoan, type Loan, type LoanDetail } from '../../api/loans';
+import {
+  convertSimulation,
+  deleteLoan,
+  getLoan,
+  getLoanLinks,
+  unlinkLoanTransaction,
+  type Loan,
+  type LoanDetail,
+  type LoanLink,
+} from '../../api/loans';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ErrorState, LoadingBlock } from '../../components/StateBlocks';
 import { SummaryStrip } from './SummaryStrip';
 import { CapitalChart } from './CapitalChart';
 import { PeriodsTimeline } from './PeriodsTimeline';
-import { ScheduleTable } from './ScheduleTable';
+import { ScheduleTable, type ScheduleLinks } from './ScheduleTable';
 import { SourceComparison } from './whatif/SourceComparison';
+import { LoanLinksSection } from './links/LoanLinksSection';
+import { AssociateDialog } from './links/AssociateDialog';
+import { PickTransactionDialog } from './links/PickTransactionDialog';
 
 type Action = (d: LoanDetail) => void;
 
@@ -43,6 +55,27 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
     },
   });
   const d = q.data;
+  // Bank debits linked to the instalments — real loans only.
+  const linkable = !!d && !d.loan.isSimulation && !!d.summary;
+  const linksKey = ['loans', 'links', id];
+  const linksQ = useQuery({ queryKey: linksKey, queryFn: () => getLoanLinks(id), enabled: linkable });
+  const refreshLinks = () => qc.invalidateQueries({ queryKey: linksKey });
+  const [associating, setAssociating] = useState(false);
+  const [picking, setPicking] = useState<string | null>(null);
+  const unlink = useMutation({
+    mutationFn: (l: LoanLink) => unlinkLoanTransaction(id, l.transaction.id),
+    onSuccess: refreshLinks,
+  });
+  const linkRows = linksQ.data?.links;
+  const unlinkOne = unlink.mutate;
+  const scheduleLinks = useMemo((): ScheduleLinks | undefined => {
+    if (!linkRows) return undefined;
+    return {
+      byDate: new Map(linkRows.map((l) => [l.instalmentDate, l])),
+      onLink: setPicking,
+      onUnlink: (l) => unlinkOne(l),
+    };
+  }, [linkRows, unlinkOne]);
   const actions: Array<[string, Action | undefined]> = [
     ['actions.edit', onEdit],
     ['actions.changePayment', onChangePayment],
@@ -102,7 +135,38 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
             )}
             <CapitalChart schedule={d.schedule} principal={d.loan.principal} asOf={d.summary.today.asOf} />
             <PeriodsTimeline schedule={d.schedule} currency={d.loan.currency} />
-            <ScheduleTable schedule={d.schedule} asOf={d.summary.today.asOf} currency={d.loan.currency} />
+            {linkable && linksQ.data && (
+              <LoanLinksSection
+                links={linksQ.data}
+                schedule={d.schedule}
+                asOf={d.summary.today.asOf}
+                onAssociate={() => setAssociating(true)}
+              />
+            )}
+            <ScheduleTable
+              schedule={d.schedule}
+              asOf={d.summary.today.asOf}
+              currency={d.loan.currency}
+              links={linkable ? scheduleLinks : undefined}
+            />
+            {associating && (
+              <AssociateDialog
+                loanId={id}
+                match={linksQ.data?.match ?? null}
+                currency={d.loan.currency}
+                onClose={() => setAssociating(false)}
+                onDone={async () => { await refreshLinks(); setAssociating(false); }}
+              />
+            )}
+            {picking && (
+              <PickTransactionDialog
+                loanId={id}
+                instalmentDate={picking}
+                currency={d.loan.currency}
+                onClose={() => setPicking(null)}
+                onDone={async () => { await refreshLinks(); setPicking(null); }}
+              />
+            )}
           </>
         ) : (
           <div role="alert" className="surface-soft p-4 text-sm text-amber-300">{t('drawer.invalid')}</div>

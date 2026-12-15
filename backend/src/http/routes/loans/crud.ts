@@ -4,7 +4,8 @@ import { db } from '../../../db/client.js';
 import { loans } from '../../../db/schema.js';
 import { userId } from '../../plugins/auth.js';
 import { parseId, pgError } from '../../../lib/http.js';
-import { buildSchedule, type LoanSummary } from '../../../domain/loans/engine/index.js';
+import { buildSchedule, type LoanSummary, type ScheduleRow } from '../../../domain/loans/engine/index.js';
+import { pruneLinks } from '../../../domain/loans/links.js';
 import { todayIso, toColumns, toRecord, toTerms } from '../../../domain/loans/record.js';
 import { AsOfQuery, LoanBody, type LoanBodyT } from './schemas.js';
 
@@ -23,7 +24,7 @@ async function readBody(
   raw: unknown,
   reply: FastifyReply,
   selfId: number | null,
-): Promise<{ values: LoanBodyT; summary: LoanSummary } | null> {
+): Promise<{ values: LoanBodyT; summary: LoanSummary; schedule: ScheduleRow[] } | null> {
   const parsed = LoanBody.safeParse(raw);
   if (!parsed.success) {
     reply.code(400).send({ error: 'invalid input', issues: parsed.error.issues });
@@ -45,7 +46,7 @@ async function readBody(
     reply.code(422).send({ error: 'invalid loan', errors: res.errors });
     return null;
   }
-  return { values, summary: res.summary };
+  return { values, summary: res.summary, schedule: res.schedule };
 }
 
 export function registerCrud(app: FastifyInstance): void {
@@ -86,11 +87,18 @@ export function registerCrud(app: FastifyInstance): void {
     const input = await readBody(uid, req.body, reply, id);
     if (!input) return reply;
     try {
-      const [row] = await db
-        .update(loans)
-        .set({ ...toColumns(input.values), updatedAt: new Date() })
-        .where(and(eq(loans.id, id), eq(loans.userId, uid)))
-        .returning();
+      const row = await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(loans)
+          .set({ ...toColumns(input.values), updatedAt: new Date() })
+          .where(and(eq(loans.id, id), eq(loans.userId, uid)))
+          .returning();
+        if (!updated) return null;
+        // New terms can move or remove instalments, and a simulation has no
+        // links: drop the links that no longer point at a schedule row.
+        await pruneLinks(id, input.values.isSimulation ? null : input.schedule.map((r) => r.date), tx);
+        return updated;
+      });
       if (!row) return reply.code(404).send({ error: 'not found' });
       return { loan: toRecord(row), summary: input.summary };
     } catch (err) {

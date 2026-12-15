@@ -30,6 +30,19 @@ export const DEMO_SCHEMA_VERSION = 9;
 const STORAGE_KEY = 'hoopoe_demo_state';
 const PERSIST_DEBOUNCE_MS = 250;
 
+export interface DemoLoanLink {
+  loanId: number;
+  transactionId: number;
+  instalmentDate: string;
+  source: 'auto' | 'manual';
+}
+
+export interface DemoLoanMatch {
+  loanId: number;
+  accountId: number;
+  keyword: string;
+}
+
 export interface DemoState {
   v: number;
   accounts: Account[];
@@ -55,6 +68,10 @@ export interface DemoState {
   accountValuations?: DemoAccountValuation[];
   // Loans + saved simulations (v9). Optional like the other late additions.
   loans?: Loan[];
+  // Loan ↔ transaction links and saved matching rules (migration 0054).
+  // Optional, so older snapshots hydrate without a reseed.
+  loanLinks?: DemoLoanLink[];
+  loanMatches?: DemoLoanMatch[];
   settings: Record<string, unknown>;
   // Remote-backup destination (Sauvegarde distante card). Non-secret parts
   // only — the demo never stores passwords or passphrases. Optional so

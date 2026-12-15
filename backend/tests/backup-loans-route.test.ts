@@ -104,6 +104,45 @@ describe.skipIf(!RUN)('backup: loans', () => {
     expect((await exportDump()).loans[0].insuranceAmount).toBe('42.71');
   });
 
+  it('round-trips the matching rule and the instalment links', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { accounts, transactions } = await import('../src/db/schema.js');
+    const me = (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } })).json();
+    const uid = (me.user?.id ?? me.id) as number;
+    const [acct] = await db.insert(accounts).values({
+      userId: uid, name: 'Courant prêt', type: 'checking', openingDate: '2026-01-01',
+    }).returning();
+    const [txRow] = await db.insert(transactions).values({
+      userId: uid, accountId: acct!.id, date: '2026-01-06', amount: '-1000.00',
+      rawLabel: 'PRET AUTO', normalizedLabel: 'pret auto', dedupKey: 'backup-loan-link-1',
+    }).returning();
+    const created = await app.inject({
+      method: 'POST', url: '/api/loans', headers: { cookie },
+      payload: {
+        name: 'Linked', kind: 'auto', principal: '12000.00', startDate: '2026-01-05', annualRate: '0',
+        finalPeriod: { solve: 'payment', endDate: '2026-12' },
+      },
+    });
+    const loanId = created.json().loan.id;
+    await app.inject({
+      method: 'POST', url: `/api/loans/${loanId}/transactions/associate`, headers: { cookie },
+      payload: { accountId: acct!.id, keyword: 'pret auto', links: [{ instalmentDate: '2026-01-05', transactionId: txRow!.id }] },
+    });
+
+    const dump = await exportDump();
+    const dumped = dump.loans.find((l: { name: string }) => l.name === 'Linked');
+    expect(dumped.match).toEqual({ account: 'Courant prêt', keyword: 'pret auto' });
+    expect(dumped.transactions).toHaveLength(1);
+    expect(dump.transactions[dumped.transactions[0].tx].rawLabel).toBe('PRET AUTO');
+
+    const imp = await app.inject({ method: 'POST', url: '/api/backup/import', headers: { cookie }, payload: dump });
+    expect(imp.statusCode).toBe(200);
+    const restored = (await listLoans()).find((l) => l.name === 'Linked')!;
+    const links = (await app.inject({ method: 'GET', url: `/api/loans/${restored.id}/transactions`, headers: { cookie } })).json();
+    expect(links.match.keyword).toBe('pret auto');
+    expect(links.links).toMatchObject([{ instalmentDate: '2026-01-05', source: 'auto', transaction: { label: 'PRET AUTO', date: '2026-01-06' } }]);
+  });
+
   it('rejects a malformed loan entry with 400', async () => {
     const dump = await exportDump();
     const bad = { ...dump.loans[0], annualRate: '150' };

@@ -5,8 +5,12 @@ import type {
   LoanDetail,
   LoanInput,
   LoanIssue,
+  LoanLink,
+  LoanLinkTransaction,
+  LoanLinks,
   LoanListItem,
   LoanSimulation,
+  LoanSuggestion,
   LoanSummary,
   LoanTermsInput,
 } from '../../../shared/api-contracts';
@@ -22,7 +26,12 @@ export type {
   LoanInsuranceBasis,
   LoanIssue,
   LoanKind,
+  LoanLink,
+  LoanLinkTransaction,
+  LoanLinks,
   LoanListItem,
+  LoanMatch,
+  LoanSuggestion,
   LoanRepaymentEffect,
   LoanScheduleRow,
   LoanSimulation,
@@ -56,6 +65,37 @@ export function convertSimulation(id: number) {
 
 export function simulateLoan(terms: LoanTermsInput) {
   return api<LoanSimulation>('/api/loans/simulate', { method: 'POST', json: terms });
+}
+
+// --- Transactions linked to a real loan's instalments ---
+
+export function getLoanLinks(id: number) {
+  return api<LoanLinks>(`/api/loans/${id}/transactions`);
+}
+
+export function suggestLoanLinks(id: number, rule: { accountId: number; keyword: string }) {
+  return api<{ suggestions: LoanSuggestion[] }>(`/api/loans/${id}/transactions/suggest`, { method: 'POST', json: rule });
+}
+
+export function associateLoanLinks(
+  id: number,
+  body: { accountId: number; keyword: string; links: Array<{ instalmentDate: string; transactionId: number }> },
+) {
+  return api<LoanLinks>(`/api/loans/${id}/transactions/associate`, { method: 'POST', json: body });
+}
+
+export function loanLinkCandidates(id: number, instalmentDate: string) {
+  return api<{ candidates: LoanLinkTransaction[] }>(`/api/loans/${id}/transactions/candidates`, {
+    query: { instalmentDate },
+  });
+}
+
+export function linkLoanTransaction(id: number, instalmentDate: string, transactionId: number) {
+  return api<{ link: LoanLink }>(`/api/loans/${id}/transactions`, { method: 'POST', json: { instalmentDate, transactionId } });
+}
+
+export function unlinkLoanTransaction(id: number, transactionId: number) {
+  return api<{ ok: true }>(`/api/loans/${id}/transactions/${transactionId}`, { method: 'DELETE' });
 }
 
 // The engine's issues carried by a 422; null for every other failure.

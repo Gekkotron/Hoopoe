@@ -8,6 +8,7 @@ import {
   categories,
   categoryBudgets,
   fileImports,
+  loanTransactions,
   loans,
   ruleSplits,
   rules,
@@ -32,7 +33,7 @@ export async function buildDump(uid: number) {
   {
     const [
       accs, cats, patterns, rls, txs, fimps, checkpoints, splits, budgets,
-      goals, goalEvents, ruleSplitRows, valuations, loanRows, v5Rows,
+      goals, goalEvents, ruleSplitRows, valuations, loanRows, loanLinkRows, v5Rows,
     ] = await Promise.all([
       db.select().from(accounts).where(eq(accounts.userId, uid)),
       db.select().from(categories).where(eq(categories.userId, uid)),
@@ -58,6 +59,12 @@ export async function buildDump(uid: number) {
         .then((rows) => rows.map((r) => r.rule_splits)),
       db.select().from(accountValuations).where(eq(accountValuations.userId, uid)),
       db.select().from(loans).where(eq(loans.userId, uid)),
+      db
+        .select()
+        .from(loanTransactions)
+        .innerJoin(loans, eq(loanTransactions.loanId, loans.id))
+        .where(eq(loans.userId, uid))
+        .then((rows) => rows.map((r) => r.loan_transactions)),
       loadV5Rows(uid),
     ]);
     const ruleSplitsByRule = new Map<number, Array<typeof ruleSplitRows[number]>>();
@@ -230,6 +237,17 @@ export async function buildDump(uid: number) {
       })),
       loans: (() => {
         const nameById = new Map(loanRows.map((l) => [l.id, l.name]));
+        // Links point at their transaction by its index in `transactions`
+        // above, like recurring series do.
+        const txIndexById = new Map(txs.map((t, i) => [t.id, i]));
+        const linksByLoan = new Map<number, Array<{ instalmentDate: string; tx: number; source: 'auto' | 'manual' }>>();
+        for (const link of loanLinkRows) {
+          const idx = txIndexById.get(link.transactionId);
+          if (idx === undefined) continue;
+          const arr = linksByLoan.get(link.loanId) ?? [];
+          arr.push({ instalmentDate: link.instalmentDate, tx: idx, source: link.source === 'manual' ? 'manual' : 'auto' });
+          linksByLoan.set(link.loanId, arr);
+        }
         return loanRows.map((l) => ({
           name: l.name,
           kind: l.kind,
@@ -246,6 +264,10 @@ export async function buildDump(uid: number) {
           periods: l.periods,
           finalPeriod: l.finalPeriod,
           earlyRepayments: l.earlyRepayments,
+          match: l.matchAccountId !== null && l.matchKeyword
+            ? { account: accountById.get(l.matchAccountId)?.name ?? '', keyword: l.matchKeyword }
+            : null,
+          transactions: (linksByLoan.get(l.id) ?? []).sort((a, b) => a.instalmentDate.localeCompare(b.instalmentDate)),
           createdAt: l.createdAt.toISOString(),
           updatedAt: l.updatedAt.toISOString(),
         }));

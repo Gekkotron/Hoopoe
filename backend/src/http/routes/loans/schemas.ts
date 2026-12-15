@@ -70,3 +70,25 @@ export const LoanBody = LoanTermsBody.extend({
 export type LoanBodyT = z.infer<typeof LoanBody>;
 
 export const AsOfQuery = z.object({ asOf: realIsoDate.optional() });
+
+// --- Loan ↔ transaction links (migration 0054) ---
+
+const keyword = z.string().trim().min(1, 'keyword is required').max(100);
+const entityId = z.number().int().positive();
+
+export const MatchRuleBody = z.object({ accountId: entityId, keyword }).strict();
+
+const LinkPair = z.object({ instalmentDate: realIsoDate, transactionId: entityId }).strict();
+
+export const LinkBody = LinkPair;
+
+export const AssociateBody = z
+  .object({ accountId: entityId, keyword, links: z.array(LinkPair).max(600) })
+  .strict();
+
+export const CandidatesQuery = z.object({ instalmentDate: realIsoDate });
+
+export const LinkParams = z.object({
+  id: z.coerce.number().int().positive(),
+  transactionId: z.coerce.number().int().positive(),
+});

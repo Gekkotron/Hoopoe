@@ -10,8 +10,9 @@ see, at any time, **how much capital you still owe**, **when the loan
 ends** and **what it really costs**: interest + insurance + fees +
 early-repayment penalties.
 
-Loans live on their own page (**Loans** in the sidebar). They don't touch
-your accounts or transactions.
+Loans live on their own page (**Loans** in the sidebar). They don't change
+your accounts or transactions; you can only link each instalment's debit
+to them (see below).
 
 ## Create a loan
 
@@ -55,6 +56,29 @@ An instalment counts as paid once its date has passed.
 **Change payment from…** handles "from March my payment goes up to
 1 400 €": earlier instalments are kept as they were and the end date is
 recomputed.
+
+## Link the monthly debits
+
+To see which instalments were actually debited, open the loan and click
+**Associate transactions**:
+
+1. Pick the **debited account** and a word from the debit's label (e.g.
+   `MORTGAGE`).
+2. **Search** suggests, for each unlinked instalment, the debit on that
+   account dated within 10 days of it, for an amount close (within 5 %) to
+   the payment, with or without the insurance (insurance debited
+   separately).
+3. Untick anything wrong, then **Link**.
+
+The schedule then shows a **Transaction** column: the linked debit's date
+and amount (× unlinks it), or **Link…** on a past instalment with no
+debit, to pick the transaction by hand among the debits within 15 days.
+The **Bank transactions** block counts the past instalments matched.
+
+The rule (account + label word) is saved: later imports into that account
+link new debits automatically. A debit you unlinked by hand is never
+linked again on its own. Links are display only: the loan's figures stay
+the computed ones. Backups include them.
 
 ## What-if and simulations
 

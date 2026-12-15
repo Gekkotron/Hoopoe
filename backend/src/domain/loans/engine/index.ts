@@ -19,3 +19,4 @@ export function buildSchedule(terms: LoanTerms, asOf: string): LoanResult {
     warnings: res.warnings,
   };
 }
+export * from './match.js';

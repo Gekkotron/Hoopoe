@@ -13,6 +13,15 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Loans: link the monthly debits.** On a loan, **Associate transactions**
+  takes an account and a label word, suggests the debit of each instalment
+  (±10 days, amount within 5 %, insurance included or not) and links the
+  ones you keep. The schedule gains a Transaction column (linked debit,
+  or **Link…** to pick one by hand), and the drawer counts the past
+  instalments matched. The rule is saved, so later imports into that
+  account link new debits automatically. Display only: the computed
+  schedule is unchanged. Backups carry the rule and the links. Migration
+  `0054_loan_transactions.sql`.
 - **Several bank sync times a day.** *Données → Synchronisation bancaire*
   now takes one to four retrieval times instead of one: add a time with
   **+ Ajouter une heure**, remove one with its **×**. "Prochaine

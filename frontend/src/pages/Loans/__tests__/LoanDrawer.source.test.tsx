@@ -9,6 +9,7 @@ import type { Loan, LoanDetail } from '../../../api/loans';
 vi.mock('../../../api/loans', async (orig) => ({
   ...(await orig<typeof import('../../../api/loans')>()),
   getLoan: vi.fn(),
+  getLoanLinks: vi.fn(async () => ({ match: null, links: [] })),
 }));
 import { getLoan } from '../../../api/loans';
 

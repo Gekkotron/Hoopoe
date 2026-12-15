@@ -73,7 +73,30 @@
   "schedule": {
     "title": "Tableau d'amortissement",
     "year": "{{year}}",
-    "cols": { "date": "Date", "payment": "Échéance", "interest": "Intérêts", "capital": "Capital", "insurance": "Assurance", "early": "Remb. anticipé", "balance": "Restant dû" }
+    "cols": { "date": "Date", "payment": "Échéance", "interest": "Intérêts", "capital": "Capital", "insurance": "Assurance", "early": "Remb. anticipé", "balance": "Restant dû", "transaction": "Opération" }
+  },
+  "links": {
+    "title": "Opérations bancaires",
+    "matched": "Échéances passées rattachées : {{count}} sur {{total}}",
+    "rule": "Les prochains imports de {{account}} dont le libellé contient « {{keyword}} » sont rattachés automatiquement.",
+    "noRule": "Rattachez les prélèvements du prêt pour voir quelles échéances ont été débitées.",
+    "associate": "Rattacher les opérations",
+    "dialogTitle": "Rattacher les prélèvements du prêt",
+    "account": "Compte débité",
+    "chooseAccount": "Choisir un compte",
+    "keyword": "Le libellé contient",
+    "keywordHint": "Par ex. « PRET IMMO ». Les prochains imports de ce compte seront rattachés automatiquement.",
+    "search": "Chercher",
+    "found": "Prélèvements trouvés",
+    "none": "Aucun prélèvement trouvé pour les échéances non rattachées.",
+    "expected": "attendu {{amount}}",
+    "confirm": "Rattacher ({{count}})",
+    "saveRule": "Enregistrer la règle",
+    "link": "Rattacher…",
+    "unlink": "Détacher l'opération du {{date}}",
+    "missing": "manquante",
+    "pickTitle": "Opération de l'échéance du {{date}}",
+    "noCandidates": "Aucun débit à ± 15 jours de cette échéance."
   },
   "form": {
     "createTitle": "Nouveau prêt",
