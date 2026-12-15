@@ -571,6 +571,12 @@ export const userSettings = pgTable('user_settings', {
   mcpEnabled: boolean('mcp_enabled').notNull().default(false),
   mcpKeyWrapped: text('mcp_key_wrapped'),
   mcpReadOnly: boolean('mcp_read_only').notNull().default(true),
+  // Recent bankSyncHours changes, recorded by the writers that change the
+  // hours; the bank-sync scheduler reads them (see recordScheduleChange).
+  bankSyncHoursChanges: jsonb('bank_sync_hours_changes')
+    .$type<Array<{ at: string; prevHours: number[] }>>()
+    .notNull()
+    .default([]),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

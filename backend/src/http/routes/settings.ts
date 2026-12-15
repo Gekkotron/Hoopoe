@@ -19,6 +19,7 @@ import {
   readNotificationSecretState,
 } from '../../domain/notifications/secrets.js';
 import { env } from '../../env.js';
+import { recordScheduleChange } from '../../domain/imports/bank-sync-core.js';
 
 // Load the stored JSONB for `uid`, coerce to a full settings object with
 // defaults filled in, and sanitise any account-id-shaped fields so a
@@ -76,11 +77,24 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     // back to its default. Deep-merge notifications against the stored tree
     // first so what lands in the JSONB is a complete subtree.
     let storagePatch: typeof patch = patch;
-    if (patch.notifications) {
-      const [row] = await db
-        .select({ settings: userSettings.settings })
+    const [row] = patch.notifications || patch.bankSyncHours
+      ? await db
+        .select({ settings: userSettings.settings, bankSyncHoursChanges: userSettings.bankSyncHoursChanges })
         .from(userSettings)
-        .where(eq(userSettings.userId, uid));
+        .where(eq(userSettings.userId, uid))
+      : [];
+    // A real change of the sync hours is recorded with its time, for the
+    // scheduler (see recordScheduleChange); anything else leaves the record.
+    const now = new Date();
+    const bankSyncHoursChanges = patch.bankSyncHours
+      ? recordScheduleChange(
+        row?.bankSyncHoursChanges,
+        mergeSettings(row?.settings ?? {}, {}).bankSyncHours,
+        patch.bankSyncHours,
+        now,
+      )
+      : null;
+    if (patch.notifications) {
       const currentNotifications = mergeSettings(row?.settings ?? {}, {}).notifications;
       const merged = mergeNotifications(currentNotifications, patch.notifications);
       // The two channel secrets are write-only and stored encrypted: omitted
@@ -125,12 +139,13 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     // (`settings || excluded.settings` — the right-hand side wins per key).
     await db
       .insert(userSettings)
-      .values({ userId: uid, settings: storagePatch })
+      .values({ userId: uid, settings: storagePatch, ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}) })
       .onConflictDoUpdate({
         target: userSettings.userId,
         set: {
           settings: sql`${userSettings.settings} || ${JSON.stringify(storagePatch)}::jsonb`,
-          updatedAt: new Date(),
+          ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}),
+          updatedAt: now,
         },
       });
     return { settings: await loadSettingsFor(uid) };

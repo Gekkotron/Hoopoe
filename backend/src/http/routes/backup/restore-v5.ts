@@ -10,6 +10,8 @@ import {
   userSettings,
 } from '../../../db/schema.js';
 import { fromDumpedSettings } from '../../../domain/backup/settings-dump.js';
+import { recordScheduleChange } from '../../../domain/imports/bank-sync-core.js';
+import { mergeSettings } from '../../../domain/settings/schema.js';
 import type { WipeSnapshot } from './wipe.js';
 import { resolveCategoryRef, resolveNameToId } from './helpers.js';
 import type { CategoryMaps } from './restore-steps.js';
@@ -174,10 +176,10 @@ export async function restoreFxRates(
   return inserted;
 }
 
-// Upserts the settings JSON only. The row's other columns (MCP key and flags,
-// dismissed tips) are never touched on an existing row; when the wipe emptied
-// the table (single-user TRUNCATE path) they are re-inserted from the
-// pre-wipe snapshot. The target's notification secrets are carried over by
+// Upserts the settings JSON, and records a change of the sync hours. The
+// row's other columns (MCP key and flags, dismissed tips) are never touched
+// on an existing row; when the wipe emptied the table (single-user TRUNCATE
+// path) they are re-inserted from the pre-wipe snapshot. The target's notification secrets are carried over by
 // fromDumpedSettings, read from that same snapshot.
 export async function restoreUserSettings(
   tx: Tx,
@@ -191,8 +193,18 @@ export async function restoreUserSettings(
   const { userId: _u, settings: _s, ...otherColumns } = prior ?? ({} as Partial<typeof userSettings.$inferSelect>);
   void _u;
   void _s;
+  // Restored sync hours that differ from the current ones are a schedule
+  // change, recorded for the scheduler like a settings PATCH.
+  const now = new Date();
+  const bankSyncHoursChanges = recordScheduleChange(
+    prior?.bankSyncHoursChanges,
+    mergeSettings(prior?.settings ?? {}).bankSyncHours,
+    mergeSettings(settings).bankSyncHours,
+    now,
+  );
+  const changed = bankSyncHoursChanges ? { bankSyncHoursChanges } : {};
   await tx
     .insert(userSettings)
-    .values({ ...otherColumns, userId: uid, settings, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: userSettings.userId, set: { settings, updatedAt: new Date() } });
+    .values({ ...otherColumns, userId: uid, settings, ...changed, updatedAt: now })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { settings, ...changed, updatedAt: now } });
 }
