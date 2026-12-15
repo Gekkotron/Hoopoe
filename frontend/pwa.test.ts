@@ -55,3 +55,28 @@ describe('PWA precache', () => {
     expect(viteConfig).toMatch(/emojiDataChunk\(id\)/);
   });
 });
+
+// A package that resolves only because npm hoisted it out of another
+// package's dependencies (workbox-build, via vite-plugin-pwa) breaks the
+// build and this test the day that package drops or moves it.
+describe('node-side build files', () => {
+  const readJson = (file: string) => JSON.parse(readFileSync(join(here, file), 'utf8'));
+
+  it('import only packages that package.json declares', () => {
+    const pkg = readJson('package.json');
+    const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
+    const files: string[] = readJson('tsconfig.node.json').include;
+    const undeclared: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(here, file), 'utf8');
+      for (const [, spec] of source.matchAll(/^import\s[^;]*?from\s+'([^']+)'/gm)) {
+        if (spec.startsWith('.') || spec.startsWith('node:')) continue;
+        const parts = spec.split('/');
+        const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+        if (!declared.has(name)) undeclared.push(`${file}: ${name}`);
+      }
+    }
+    expect(files.length).toBeGreaterThan(0);
+    expect(undeclared).toEqual([]);
+  });
+});
