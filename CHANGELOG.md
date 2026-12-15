@@ -21,7 +21,9 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   while you are not there. An existing single hour carries over unchanged.
 - **Category emoji and a searchable category picker.** A category can
   carry one emoji (Rules → Categories), shown before its name everywhere;
-  text symbols such as ©, ™ or ↔ are refused. Picking a category on a
+  text symbols such as ©, ™ or ↔ are refused. The emoji picker offers the
+  full emoji list, browsable by group and searchable by name or keyword in
+  English or French (`water`, `eau`, `elec`, `bar`). Picking a category on a
   transaction now opens a list with a search box that matches word starts,
   accents ignored (`ma` finds "Maison", not "Animaux"), with subcategories
   indented under their parent; Tab closes it and moves on to the next

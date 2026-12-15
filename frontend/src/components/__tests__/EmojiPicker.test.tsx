@@ -66,4 +66,38 @@ describe('EmojiPicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('browses the full list by group', async () => {
+    const { user, onChange } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    await user.click(screen.getByRole('button', { name: 'Nourriture et boissons' }));
+    await user.click(await screen.findByRole('button', { name: 'chope' }));
+    expect(onChange).toHaveBeenCalledWith('🍺');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the quick picks', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    await user.click(screen.getByRole('button', { name: 'Drapeaux' }));
+    await screen.findByRole('button', { name: /^drapeau\s?: France$/ });
+    await user.click(screen.getByRole('button', { name: 'Suggestions' }));
+    expect(screen.getByRole('button', { name: '🛒' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^drapeau\s?: France$/ })).not.toBeInTheDocument();
+  });
+
+  it('searches every emoji by name or keyword', async () => {
+    const { user, onChange } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher un emoji' }), 'water');
+    await user.click(await screen.findByRole('button', { name: 'goutte d’eau' }));
+    expect(onChange).toHaveBeenCalledWith('💧');
+  });
+
+  it('says when the search finds nothing', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher un emoji' }), 'zzzqx');
+    expect(await screen.findByText('Aucun emoji trouvé')).toBeInTheDocument();
+  });
 });

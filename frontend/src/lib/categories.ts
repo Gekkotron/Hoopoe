@@ -99,7 +99,8 @@ function fold(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
-function words(s: string): string[] {
+// Folded words of a text, for prefix search (also used by the emoji search).
+export function searchWords(s: string): string[] {
   return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
@@ -107,9 +108,9 @@ function words(s: string): string[] {
 // finds "Maison" and "Matériel" but not "Animaux" or "Supermarché". Case and
 // accents are ignored; a blank query matches everything.
 export function matchesCategoryQuery(name: string, query: string): boolean {
-  const wanted = words(query);
+  const wanted = searchWords(query);
   if (wanted.length === 0) return true;
-  const have = words(name);
+  const have = searchWords(name);
   return wanted.every((w) => have.some((h) => h.startsWith(w)));
 }
 

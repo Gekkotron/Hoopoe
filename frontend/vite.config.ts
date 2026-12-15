@@ -61,6 +61,10 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: isDemo ? 'dist-demo' : 'dist',
+      // The emoji picker's name lists (emojibase-data en/fr, ~600 kB each,
+      // ~90 kB gzipped) are lazy chunks loaded on first open, not app code:
+      // allow them without the size warning.
+      chunkSizeWarningLimit: 650,
       // Split hot vendor deps out of the main entry so the browser can cache
       // them independently of app code. React updates rarely; app routes ship
       // every release. Route-level chunks are already produced automatically
