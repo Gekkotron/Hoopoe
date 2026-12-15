@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { LoanLinks, LoanScheduleRow } from '../../../api/loans';
 import { useAccounts } from '../../../lib/useReferenceData';
+import { hasSomethingToPay } from './payable';
 
 interface Props {
   links: LoanLinks;
@@ -14,9 +15,10 @@ interface Props {
 export function LoanLinksSection({ links, schedule, asOf, onAssociate }: Props) {
   const { t } = useTranslation('loans');
   const accounts = useAccounts().data;
-  const pastDates = new Set(schedule.filter((r) => r.date <= asOf).map((r) => r.date));
-  // Only links on a past instalment count. Saving new terms drops the links
-  // whose date left the schedule, so every link has a row to unlink it from.
+  const pastDates = new Set(schedule.filter((r) => r.date <= asOf && hasSomethingToPay(r)).map((r) => r.date));
+  // Only links on a past instalment with something to pay count. Saving new
+  // terms drops the links whose date left the schedule, so every link has a
+  // row to unlink it from.
   const matched = links.links.filter((l) => pastDates.has(l.instalmentDate)).length;
   const past = pastDates.size;
   const account = links.match ? accounts?.find((a) => a.id === links.match!.accountId)?.name ?? '' : '';

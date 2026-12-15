@@ -94,6 +94,7 @@
     "saveRule": "Enregistrer la règle",
     "link": "Rattacher…",
     "unlink": "Détacher l'opération du {{date}}",
+    "unlinkError": "Impossible de détacher l'opération : {{message}}",
     "missing": "manquante",
     "pickTitle": "Opération de l'échéance du {{date}}",
     "noCandidates": "Aucun débit à ± 15 jours de cette échéance."
