@@ -67,6 +67,12 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
     // On failure too: a 404 after a concurrent unlink means the link is gone.
     onSettled: refreshLinks,
   });
+  // A link made since then supersedes a stale unlink error (e.g. a 404).
+  const afterLink = async (close: () => void) => {
+    unlink.reset();
+    await refreshLinks();
+    close();
+  };
   const linkRows = linksQ.data?.links;
   const unlinkOne = unlink.mutate;
   const scheduleLinks = useMemo((): ScheduleLinks | undefined => {
@@ -161,7 +167,7 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
                 match={linksQ.data?.match ?? null}
                 currency={d.loan.currency}
                 onClose={() => setAssociating(false)}
-                onDone={async () => { await refreshLinks(); setAssociating(false); }}
+                onDone={() => afterLink(() => setAssociating(false))}
               />
             )}
             {picking && (
@@ -170,7 +176,7 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
                 instalmentDate={picking}
                 currency={d.loan.currency}
                 onClose={() => setPicking(null)}
-                onDone={async () => { await refreshLinks(); setPicking(null); }}
+                onDone={() => afterLink(() => setPicking(null))}
               />
             )}
           </>
