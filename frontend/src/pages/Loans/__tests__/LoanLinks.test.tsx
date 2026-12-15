@@ -109,6 +109,43 @@ describe('LoanDrawer — linked transactions', () => {
     await waitFor(() => expect(getLoanLinks).toHaveBeenCalledTimes(2));
   });
 
+  it('clears the unlink error once an instalment is linked by hand', async () => {
+    // The link was already removed elsewhere: the unlink 404s and the reload finds no link.
+    vi.mocked(unlinkLoanTransaction).mockRejectedValue(new Error('not found'));
+    vi.mocked(getLoanLinks).mockResolvedValueOnce(linked).mockResolvedValue({ ...linked, links: [] });
+    vi.mocked(loanLinkCandidates).mockResolvedValue({ candidates: [janTx] });
+    vi.mocked(linkLoanTransaction).mockResolvedValue({
+      link: { instalmentDate: '2026-01-05', source: 'manual', transaction: janTx },
+    });
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: /Détacher l'opération du/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Impossible de détacher l'opération");
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Rattacher…' })).toHaveLength(3));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Rattacher…' })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: /Opération de l'échéance du/ });
+    await userEvent.click(await within(dialog).findByRole('button', { name: /PRET AUTO 01/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Opération de l'échéance du/ })).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('clears the unlink error once debits are associated', async () => {
+    vi.mocked(unlinkLoanTransaction).mockRejectedValue(new Error('not found'));
+    vi.mocked(suggestLoanLinks).mockResolvedValue({
+      suggestions: [{ instalmentDate: '2026-01-05', expected: '1000.00', transaction: janTx }],
+    });
+    vi.mocked(associateLoanLinks).mockResolvedValue(linked);
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: /Détacher l'opération du/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Impossible de détacher l'opération");
+    await userEvent.click(screen.getByRole('button', { name: 'Rattacher les opérations' }));
+    const dialog = screen.getByRole('dialog', { name: 'Rattacher les prélèvements du prêt' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Chercher' }));
+    await within(dialog).findByRole('checkbox', { name: /PRET AUTO 01/ });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rattacher (1)' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rattacher les prélèvements du prêt' })).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('unlinks an instalment', async () => {
     vi.mocked(unlinkLoanTransaction).mockResolvedValue({ ok: true });
     renderDrawer();
