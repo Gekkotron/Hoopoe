@@ -68,8 +68,9 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
     onSettled: refreshLinks,
   });
   // A link made since then supersedes a stale unlink error (e.g. a 404).
+  // Only a settled one: reset() detaches a pending unlink, losing its error.
   const afterLink = async (close: () => void) => {
-    unlink.reset();
+    if (!unlink.isPending) unlink.reset();
     await refreshLinks();
     close();
   };

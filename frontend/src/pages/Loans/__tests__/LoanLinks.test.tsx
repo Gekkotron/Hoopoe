@@ -146,6 +146,25 @@ describe('LoanDrawer — linked transactions', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('still shows an unlink error that fails after another instalment is linked', async () => {
+    // January's unlink is still pending while February is linked by hand.
+    let failUnlink!: (e: Error) => void;
+    vi.mocked(unlinkLoanTransaction).mockReturnValue(new Promise((_, reject) => { failUnlink = reject; }));
+    const febTx = { id: 77, accountId: 1, date: '2026-02-07', amount: '-1000.00', label: 'VIR BANQUE' };
+    vi.mocked(loanLinkCandidates).mockResolvedValue({ candidates: [febTx] });
+    vi.mocked(linkLoanTransaction).mockResolvedValue({
+      link: { instalmentDate: '2026-02-05', source: 'manual', transaction: febTx },
+    });
+    renderDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: /Détacher l'opération du/ }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Rattacher…' })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: /Opération de l'échéance du/ });
+    await userEvent.click(await within(dialog).findByRole('button', { name: /VIR BANQUE/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Opération de l'échéance du/ })).toBeNull());
+    failUnlink(new Error('server down'));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Impossible de détacher l'opération : server down");
+  });
+
   it('unlinks an instalment', async () => {
     vi.mocked(unlinkLoanTransaction).mockResolvedValue({ ok: true });
     renderDrawer();
