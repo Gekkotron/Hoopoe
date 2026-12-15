@@ -56,10 +56,47 @@ describe('PWA precache', () => {
   });
 });
 
+// Bare package specifiers a source file loads, in every ES form: static and
+// side-effect imports, `export … from` re-exports and dynamic import(), with
+// either quote. Relative paths and node: builtins are not packages.
+function packageImports(source: string): string[] {
+  const pattern =
+    /^(?:import|export)\s[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/gm;
+  return [...source.matchAll(pattern)]
+    .map((m) => m.slice(1).find((spec) => spec !== undefined)!)
+    .filter((spec) => !spec.startsWith('.') && !spec.startsWith('node:'));
+}
+
 // A package that resolves only because npm hoisted it out of another
 // package's dependencies (workbox-build, via vite-plugin-pwa) breaks the
 // build and this test the day that package drops or moves it.
 describe('node-side build files', () => {
+  it('sees every import and re-export form', () => {
+    // This file is itself scanned below: spell the dynamic calls through a
+    // variable so the fixtures don't read as imports of this file.
+    const dynamic = 'import';
+    const source = [
+      "import { a } from 'static-single';",
+      'import { b } from "static-double";',
+      'import {\n  c,\n  d,\n} from "multi-line";',
+      "import type { E } from '@scope/types/sub';",
+      "import 'side-effect-single';",
+      'import "side-effect-double";',
+      "export { f } from 're-export';",
+      'export * from "re-export-all";',
+      `const g = await ${dynamic}('dynamic-single');`,
+      `const h = () => ${dynamic}( "dynamic-double" );`,
+      "import { i } from './relative';",
+      "import { j } from 'node:fs';",
+      `const k = ${dynamic}('../relative-dynamic');`,
+    ].join('\n');
+    expect(packageImports(source)).toEqual([
+      'static-single', 'static-double', 'multi-line', '@scope/types/sub',
+      'side-effect-single', 'side-effect-double', 're-export', 're-export-all',
+      'dynamic-single', 'dynamic-double',
+    ]);
+  });
+
   const readJson = (file: string) => JSON.parse(readFileSync(join(here, file), 'utf8'));
 
   it('import only packages that package.json declares', () => {
@@ -69,8 +106,7 @@ describe('node-side build files', () => {
     const undeclared: string[] = [];
     for (const file of files) {
       const source = readFileSync(join(here, file), 'utf8');
-      for (const [, spec] of source.matchAll(/^import\s[^;]*?from\s+'([^']+)'/gm)) {
-        if (spec.startsWith('.') || spec.startsWith('node:')) continue;
+      for (const spec of packageImports(source)) {
         const parts = spec.split('/');
         const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
         if (!declared.has(name)) undeclared.push(`${file}: ${name}`);
