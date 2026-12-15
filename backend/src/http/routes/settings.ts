@@ -76,78 +76,89 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     // missing fields from DEFAULTS, silently flipping any user-set field
     // back to its default. Deep-merge notifications against the stored tree
     // first so what lands in the JSONB is a complete subtree.
-    let storagePatch: typeof patch = patch;
-    const [row] = patch.notifications || patch.bankSyncHours
-      ? await db
-        .select({ settings: userSettings.settings, bankSyncHoursChanges: userSettings.bankSyncHoursChanges })
-        .from(userSettings)
-        .where(eq(userSettings.userId, uid))
-      : [];
-    // A real change of the sync hours is recorded with its time, for the
-    // scheduler (see recordScheduleChange); anything else leaves the record.
-    const now = new Date();
-    const bankSyncHoursChanges = patch.bankSyncHours
-      ? recordScheduleChange(
-        row?.bankSyncHoursChanges,
-        mergeSettings(row?.settings ?? {}, {}).bankSyncHours,
-        patch.bankSyncHours,
-        now,
-      )
-      : null;
-    if (patch.notifications) {
-      const currentNotifications = mergeSettings(row?.settings ?? {}, {}).notifications;
-      const merged = mergeNotifications(currentNotifications, patch.notifications);
-      // The two channel secrets are write-only and stored encrypted: omitted
-      // = keep the stored ciphertext (or encrypt a leftover legacy plaintext),
-      // '' = clear, anything else = encrypt the new value. The plaintext keys
-      // never reach the JSONB.
-      const state = readNotificationSecretState(row?.settings);
-      const key = notificationSecretsKey(env.SESSION_SECRET);
-      const seal = (
-        incoming: string | undefined,
-        enc: string,
-        legacy: string,
-        field: 'discordWebhookUrl' | 'callmebotApiKey',
-      ): string => {
-        if (incoming === undefined) return enc || (legacy ? encryptNotificationSecret(key, uid, field, legacy) : '');
-        const v = incoming.trim();
-        return v === '' ? '' : encryptNotificationSecret(key, uid, field, v);
-      };
-      const webhookUrlEnc = seal(
-        patch.notifications.channels?.discord?.webhookUrl, state.discordEnc, state.discordLegacy, 'discordWebhookUrl',
-      );
-      const apiKeyEnc = seal(
-        patch.notifications.channels?.callmebot?.apiKey, state.callmebotEnc, state.callmebotLegacy, 'callmebotApiKey',
-      );
-      const { webhookUrl: _w, ...discord } = merged.channels.discord;
-      const { apiKey: _a, ...callmebot } = merged.channels.callmebot;
-      void _w;
-      void _a;
-      storagePatch = {
-        ...patch,
-        notifications: {
-          ...merged,
-          channels: {
-            ...merged.channels,
-            discord: webhookUrlEnc ? { ...discord, webhookUrlEnc } : discord,
-            callmebot: apiKeyEnc ? { ...callmebot, apiKeyEnc } : callmebot,
+    await db.transaction(async (tx) => {
+      let storagePatch: typeof patch = patch;
+      // The read below feeds the write (the notifications deep-merge, the
+      // hour-change record), so the two run in one transaction with the row
+      // locked: two PATCHes at once (two tabs) then run one after the other,
+      // and the second reads what the first wrote instead of overwriting it.
+      // The row is created first when missing, so there is always a row to
+      // lock.
+      const readsRow = Boolean(patch.notifications || patch.bankSyncHours);
+      if (readsRow) await tx.insert(userSettings).values({ userId: uid }).onConflictDoNothing();
+      const [row] = readsRow
+        ? await tx
+          .select({ settings: userSettings.settings, bankSyncHoursChanges: userSettings.bankSyncHoursChanges })
+          .from(userSettings)
+          .where(eq(userSettings.userId, uid))
+          .for('update')
+        : [];
+      // A real change of the sync hours is recorded with its time, for the
+      // scheduler (see recordScheduleChange); anything else leaves the record.
+      const now = new Date();
+      const bankSyncHoursChanges = patch.bankSyncHours
+        ? recordScheduleChange(
+          row?.bankSyncHoursChanges,
+          mergeSettings(row?.settings ?? {}, {}).bankSyncHours,
+          patch.bankSyncHours,
+          now,
+        )
+        : null;
+      if (patch.notifications) {
+        const currentNotifications = mergeSettings(row?.settings ?? {}, {}).notifications;
+        const merged = mergeNotifications(currentNotifications, patch.notifications);
+        // The two channel secrets are write-only and stored encrypted: omitted
+        // = keep the stored ciphertext (or encrypt a leftover legacy plaintext),
+        // '' = clear, anything else = encrypt the new value. The plaintext keys
+        // never reach the JSONB.
+        const state = readNotificationSecretState(row?.settings);
+        const key = notificationSecretsKey(env.SESSION_SECRET);
+        const seal = (
+          incoming: string | undefined,
+          enc: string,
+          legacy: string,
+          field: 'discordWebhookUrl' | 'callmebotApiKey',
+        ): string => {
+          if (incoming === undefined) return enc || (legacy ? encryptNotificationSecret(key, uid, field, legacy) : '');
+          const v = incoming.trim();
+          return v === '' ? '' : encryptNotificationSecret(key, uid, field, v);
+        };
+        const webhookUrlEnc = seal(
+          patch.notifications.channels?.discord?.webhookUrl, state.discordEnc, state.discordLegacy, 'discordWebhookUrl',
+        );
+        const apiKeyEnc = seal(
+          patch.notifications.channels?.callmebot?.apiKey, state.callmebotEnc, state.callmebotLegacy, 'callmebotApiKey',
+        );
+        const { webhookUrl: _w, ...discord } = merged.channels.discord;
+        const { apiKey: _a, ...callmebot } = merged.channels.callmebot;
+        void _w;
+        void _a;
+        storagePatch = {
+          ...patch,
+          notifications: {
+            ...merged,
+            channels: {
+              ...merged.channels,
+              discord: webhookUrlEnc ? { ...discord, webhookUrlEnc } : discord,
+              callmebot: apiKeyEnc ? { ...callmebot, apiKeyEnc } : callmebot,
+            },
           },
-        },
-      } as unknown as typeof patch;
-    }
-    // Upsert: create the row if missing, otherwise shallow-merge the JSONB
-    // (`settings || excluded.settings` — the right-hand side wins per key).
-    await db
-      .insert(userSettings)
-      .values({ userId: uid, settings: storagePatch, ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}) })
-      .onConflictDoUpdate({
-        target: userSettings.userId,
-        set: {
-          settings: sql`${userSettings.settings} || ${JSON.stringify(storagePatch)}::jsonb`,
-          ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}),
-          updatedAt: now,
-        },
-      });
+        } as unknown as typeof patch;
+      }
+      // Upsert: create the row if missing, otherwise shallow-merge the JSONB
+      // (`settings || excluded.settings` — the right-hand side wins per key).
+      await tx
+        .insert(userSettings)
+        .values({ userId: uid, settings: storagePatch, ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}) })
+        .onConflictDoUpdate({
+          target: userSettings.userId,
+          set: {
+            settings: sql`${userSettings.settings} || ${JSON.stringify(storagePatch)}::jsonb`,
+            ...(bankSyncHoursChanges ? { bankSyncHoursChanges } : {}),
+            updatedAt: now,
+          },
+        });
+    });
     return { settings: await loadSettingsFor(uid) };
   });
 }

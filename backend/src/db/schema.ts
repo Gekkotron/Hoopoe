@@ -574,7 +574,7 @@ export const userSettings = pgTable('user_settings', {
   // Recent bankSyncHours changes, recorded by the writers that change the
   // hours; the bank-sync scheduler reads them (see recordScheduleChange).
   bankSyncHoursChanges: jsonb('bank_sync_hours_changes')
-    .$type<Array<{ at: string; prevHours: number[] }>>()
+    .$type<Array<{ at: string; prevHours: number[]; floor?: true }>>()
     .notNull()
     .default([]),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
