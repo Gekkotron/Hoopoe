@@ -365,6 +365,54 @@ describe('Rules page (characterization)', () => {
     expect(putsSeenByPass).toHaveLength(3);
   });
 
+  // T-749: logout clears the cache with no page reload, so the QueryClient
+  // lives on into the next login. A pass still queued at that moment is
+  // dropped and never runs: it must not keep blocking later passes.
+  it('re-applies the rules after a logout dropped a queued pass', async () => {
+    const rules = [rule(1, 10, 'carrefour')];
+    let passes = 0;
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
+      if (path === '/api/rules' && !init?.method) return { rules };
+      if (/^\/api\/rules\/\d+$/.test(path) && init?.method === 'PUT') return { rule: rules[0] };
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        passes++;
+        if (passes === 1) await firstGate;
+        return { total: 1, recategorized: 1, unknown: 0, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const client = newClient();
+    const user = userEvent.setup();
+    const first = renderRules(client);
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(passes).toBe(1));
+
+    // A fresh mount queues a second pass behind the running one.
+    first.unmount();
+    const second = renderRules(client);
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: "Recatégoriser l'historique" }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Recatégoriser' }));
+    await waitFor(() => expect(client.isMutating()).toBe(2));
+
+    // Logout (Layout calls qc.clear()), then the running pass finishes.
+    second.unmount();
+    client.clear();
+    releaseFirst();
+
+    // Next login: a rule write starts a pass again.
+    renderRules(client);
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(passes).toBe(2));
+  });
+
   // T-748: a rule write during a pass started from the confirm dialog makes
   // that pass run again, and the dialog must still close once it is done.
   it('closes the re-apply dialog when a rule write lands during its pass', async () => {
