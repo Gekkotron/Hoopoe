@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -22,8 +22,12 @@ import { api } from '../../api/client';
 import { jsonBody, type ApiInit } from '../../test/apiInit';
 const apiMock = vi.mocked(api);
 
-function renderRules() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+// Pass a client to mount the page twice on one cache (leave and come back).
+function renderRules(client = newClient()) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -228,10 +232,15 @@ describe('Rules page (characterization)', () => {
     const putsSeenByPass: number[] = [];
     let releaseFirst!: () => void;
     const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    let firstStarted!: () => void;
+    const firstPassRunning = new Promise<void>((resolve) => { firstStarted = resolve; });
+    let putCalls = 0;
     apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
       if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
       if (path === '/api/rules' && !init?.method) return { rules };
       if (/^\/api\/rules\/\d+$/.test(path) && init?.method === 'PUT') {
+        // The first PUT starts a pass; the others land while it runs.
+        if (++putCalls > 1) await firstPassRunning;
         puts++;
         return { rule: rules[0] };
       }
@@ -239,7 +248,10 @@ describe('Rules page (characterization)', () => {
         running++;
         maxRunning = Math.max(maxRunning, running);
         putsSeenByPass.push(puts);
-        if (putsSeenByPass.length === 1) await firstGate;
+        if (putsSeenByPass.length === 1) {
+          firstStarted();
+          await firstGate;
+        }
         running--;
         return { total: 3, recategorized: 3, unknown: 0, preserved: 0 };
       }
@@ -251,9 +263,8 @@ describe('Rules page (characterization)', () => {
     await screen.findByText('carrefour');
     await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
 
-    // Every PUT lands while the first pass is still running.
     await waitFor(() => expect(puts).toBe(3));
-    await waitFor(() => expect(putsSeenByPass).toHaveLength(1));
+    expect(putsSeenByPass).toEqual([1]);
     releaseFirst();
 
     await waitFor(() => expect(putsSeenByPass).toHaveLength(2));
@@ -263,6 +274,136 @@ describe('Rules page (characterization)', () => {
     expect(putsSeenByPass[1]).toBe(3);
     // No third pass: the burst coalesced.
     expect(putsSeenByPass).toHaveLength(2);
+  });
+
+  // T-748: a batch is one POST per keyword. When one fails, the others are
+  // still saved, so they must still sort the history.
+  it('still re-applies the rules when one POST of a batch fails', async () => {
+    let posts = 0;
+    let ruleLoads = 0;
+    let recategorized = 0;
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Énergie')] };
+      if (path === '/api/rules' && !init?.method) {
+        ruleLoads++;
+        return { rules: [] };
+      }
+      if (path === '/api/rules' && init?.method === 'POST') {
+        posts++;
+        if ((jsonBody(init) as { keyword: string }).keyword === 'EDF') throw new Error('boom');
+        return { rule: rule(posts, 10, 'OCTOPUSENERG') };
+      }
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        recategorized++;
+        return { total: 12, recategorized: 3, unknown: 9, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const user = userEvent.setup();
+    renderRules();
+    await waitFor(() => expect(categoryHeader('Énergie')).toBeInTheDocument());
+    const loadsBefore = ruleLoads;
+
+    await user.type(fieldFor('Mot-clé(s)'), 'OCTOPUSENERG, EDF');
+    await user.selectOptions(fieldFor('Catégorie'), '10');
+    await user.click(screen.getByRole('button', { name: /ajouter la règle/i }));
+
+    await waitFor(() => expect(recategorized).toBe(1));
+    expect(posts).toBe(2);
+    // The saved rule shows up in the list too.
+    await waitFor(() => expect(ruleLoads).toBeGreaterThan(loadsBefore));
+  });
+
+  // T-748: the "a write landed mid-pass" flag is shared by every mount of the
+  // page. A write made after leaving and coming back must still reach the
+  // pass the first mount started, and leave no stale flag behind.
+  it('runs the trailing pass for a write made after the page remounts', async () => {
+    const rules = [rule(1, 10, 'carrefour')];
+    let puts = 0;
+    const putsSeenByPass: number[] = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
+      if (path === '/api/rules' && !init?.method) return { rules };
+      if (/^\/api\/rules\/\d+$/.test(path) && init?.method === 'PUT') {
+        puts++;
+        return { rule: rules[0] };
+      }
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        putsSeenByPass.push(puts);
+        if (putsSeenByPass.length === 1) await firstGate;
+        return { total: 1, recategorized: 1, unknown: 0, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const client = newClient();
+    const user = userEvent.setup();
+    const first = renderRules(client);
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(1));
+
+    // Leave the page and come back while the first pass is still running.
+    first.unmount();
+    renderRules(client);
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(puts).toBe(2));
+
+    releaseFirst();
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(2));
+    expect(putsSeenByPass[1]).toBe(2);
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+
+    // The next write, with no pass running, costs exactly one pass.
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(3));
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(putsSeenByPass).toHaveLength(3);
+  });
+
+  // T-748: a rule write during a pass started from the confirm dialog makes
+  // that pass run again, and the dialog must still close once it is done.
+  it('closes the re-apply dialog when a rule write lands during its pass', async () => {
+    const rules = [rule(1, 10, 'carrefour')];
+    let puts = 0;
+    const putsSeenByPass: number[] = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
+      if (path === '/api/rules' && !init?.method) return { rules };
+      if (/^\/api\/rules\/\d+$/.test(path) && init?.method === 'PUT') {
+        puts++;
+        return { rule: rules[0] };
+      }
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        putsSeenByPass.push(puts);
+        if (putsSeenByPass.length === 1) await firstGate;
+        return { total: 1, recategorized: 1, unknown: 0, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const user = userEvent.setup();
+    renderRules();
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: "Recatégoriser l'historique" }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Recatégoriser' }));
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(1));
+
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+    await waitFor(() => expect(puts).toBe(1));
+    releaseFirst();
+
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(2));
+    expect(putsSeenByPass[1]).toBe(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('recatégorisées', { exact: false })).toBeInTheDocument();
   });
 
   it('edits a rule with a PUT body containing only the changed field', async () => {
