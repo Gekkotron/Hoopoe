@@ -216,6 +216,55 @@ describe('Rules page (characterization)', () => {
     await waitFor(() => expect(recategorized).toBe(1));
   });
 
+  // A bulk toggle fires one PUT per rule. The backend pass loads the rules
+  // once and writes outside a transaction, so overlapping passes could leave
+  // history sorted by a stale rule set: passes must run one at a time, and a
+  // burst collapses into the running pass plus one trailing pass.
+  it('serializes the re-apply passes after a bulk toggle', async () => {
+    const rules = [rule(1, 10, 'carrefour'), rule(2, 10, 'monoprix'), rule(3, 10, 'lidl')];
+    let puts = 0;
+    let running = 0;
+    let maxRunning = 0;
+    const putsSeenByPass: number[] = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
+      if (path === '/api/rules' && !init?.method) return { rules };
+      if (/^\/api\/rules\/\d+$/.test(path) && init?.method === 'PUT') {
+        puts++;
+        return { rule: rules[0] };
+      }
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        running++;
+        maxRunning = Math.max(maxRunning, running);
+        putsSeenByPass.push(puts);
+        if (putsSeenByPass.length === 1) await firstGate;
+        running--;
+        return { total: 3, recategorized: 3, unknown: 0, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const user = userEvent.setup();
+    renderRules();
+    await screen.findByText('carrefour');
+    await user.click(screen.getByRole('button', { name: /désactiver tout/i }));
+
+    // Every PUT lands while the first pass is still running.
+    await waitFor(() => expect(puts).toBe(3));
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(1));
+    releaseFirst();
+
+    await waitFor(() => expect(putsSeenByPass).toHaveLength(2));
+    await screen.findByText('recatégorisées', { exact: false });
+    expect(maxRunning).toBe(1);
+    // The trailing pass starts after the last write, so it sees every rule.
+    expect(putsSeenByPass[1]).toBe(3);
+    // No third pass: the burst coalesced.
+    expect(putsSeenByPass).toHaveLength(2);
+  });
+
   it('edits a rule with a PUT body containing only the changed field', async () => {
     const original = rule(1, 10, 'oldkw', { priority: 0 });
     const updated = { ...original, keyword: 'newkw' };
