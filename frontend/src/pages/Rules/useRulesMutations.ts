@@ -6,20 +6,30 @@ import type { MatchMode, Rule, SignConstraint } from '../../api/types';
 
 type RecategorizeResult = { total: number; recategorized: number; unknown: number; preserved: number };
 
+const RECATEGORIZE_SCOPE = 'recategorize';
+
 // Shared by every mount of the page on one QueryClient (T-748): a pass
 // started before leaving the page must still see a write made after coming
-// back. `waiting` counts passes requested whose mutationFn has not started
-// (mutate() calls onMutate synchronously); `running` spans the mutationFn,
-// re-runs included; `again` asks the running pass for one more run.
-type PassState = { waiting: number; running: boolean; again: boolean };
+// back. `started` holds the passes whose mutationFn has begun; `running`
+// spans the mutationFn, re-runs included; `again` asks the running pass for
+// one more run.
+type PassState = { started: WeakSet<object>; running: boolean; again: boolean };
 const passStates = new WeakMap<QueryClient, PassState>();
 function passStateFor(qc: QueryClient): PassState {
   let state = passStates.get(qc);
   if (!state) {
-    state = { waiting: 0, running: false, again: false };
+    state = { started: new WeakSet(), running: false, again: false };
     passStates.set(qc, state);
   }
   return state;
+}
+
+// The passes still in the cache, in the order they run.
+function pendingPasses(qc: QueryClient) {
+  return qc.getMutationCache().findAll({
+    status: 'pending',
+    predicate: (m) => m.options.scope?.id === RECATEGORIZE_SCOPE,
+  });
 }
 
 // Owns the four write-path mutations on the Rules page plus the delete
@@ -45,10 +55,12 @@ export function useRulesMutations() {
   // would detach the observer and drop the caller's per-call callbacks
   // (the confirm dialog's onSuccess).
   const recategorize = useMutation({
-    scope: { id: 'recategorize' },
-    onMutate: () => { passState.waiting++; },
+    scope: { id: RECATEGORIZE_SCOPE },
     mutationFn: async () => {
-      passState.waiting--;
+      // A scope runs its passes in order, so this one is the first pending
+      // pass that has not started. Gone from the cache if it was cleared.
+      const self = pendingPasses(qc).find((m) => !passState.started.has(m));
+      if (self) passState.started.add(self);
       passState.running = true;
       try {
         for (;;) {
@@ -75,8 +87,12 @@ export function useRulesMutations() {
   // A burst of rule writes ("tout désactiver", quick toggles, table edits)
   // collapses into the running pass plus at most one more run of it. A pass
   // still waiting its turn has not loaded the rules yet: it covers the write.
+  //
+  // "Waiting" is read from the cache, not kept as a count (T-749): logout
+  // calls qc.clear() with no reload, which drops a queued pass for good. A
+  // count would stay above 0 and block every pass after the next login.
   const requestRecategorize = () => {
-    if (passState.waiting > 0) return;
+    if (pendingPasses(qc).some((m) => !passState.started.has(m))) return;
     if (passState.running) passState.again = true;
     else recategorize.mutate();
   };
