@@ -1,10 +1,26 @@
-import { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/client';
 import { invalidateTransactionDerived } from '../../lib/invalidateTransactionDerived';
 import type { MatchMode, Rule, SignConstraint } from '../../api/types';
 
-const RECATEGORIZE_KEY = ['recategorize'] as const;
+type RecategorizeResult = { total: number; recategorized: number; unknown: number; preserved: number };
+
+// Shared by every mount of the page on one QueryClient (T-748): a pass
+// started before leaving the page must still see a write made after coming
+// back. `waiting` counts passes requested whose mutationFn has not started
+// (mutate() calls onMutate synchronously); `running` spans the mutationFn,
+// re-runs included; `again` asks the running pass for one more run.
+type PassState = { waiting: number; running: boolean; again: boolean };
+const passStates = new WeakMap<QueryClient, PassState>();
+function passStateFor(qc: QueryClient): PassState {
+  let state = passStates.get(qc);
+  if (!state) {
+    state = { waiting: 0, running: false, again: false };
+    passStates.set(qc, state);
+  }
+  return state;
+}
 
 // Owns the four write-path mutations on the Rules page plus the delete
 // error slot. Keeping them here lets the page stay focused on layout +
@@ -12,10 +28,7 @@ const RECATEGORIZE_KEY = ['recategorize'] as const;
 export function useRulesMutations() {
   const qc = useQueryClient();
   const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  // Set when a rule write lands while a pass is running: that pass loaded
-  // the rule set before the write, so one more must follow it.
-  const trailingPass = useRef(false);
+  const passState = passStateFor(qc);
 
   // Re-runs every enabled rule over the history, keeping manual choices.
   // Also chained after a rule is created or edited (T-747): rules used to
@@ -25,28 +38,46 @@ export function useRulesMutations() {
   // The backend pass is not one transaction: it loads the rules once, then
   // writes in batches. Two passes running together could let the older rule
   // set land last, so passes share a scope and run one at a time.
+  //
+  // A rule write that lands during a pass sets `again`: that pass loaded the
+  // rule set before the write, so it runs once more. The extra pass runs
+  // inside the same mutation, not as a new mutate() from onSettled, which
+  // would detach the observer and drop the caller's per-call callbacks
+  // (the confirm dialog's onSuccess).
   const recategorize = useMutation({
-    mutationKey: RECATEGORIZE_KEY,
     scope: { id: 'recategorize' },
-    mutationFn: () =>
-      api<{ total: number; recategorized: number; unknown: number; preserved: number }>(
-        '/api/recategorize',
-        { method: 'POST', json: { preserveManual: true } },
-      ),
-    onSettled: () => {
-      void invalidateTransactionDerived(qc);
-      if (!trailingPass.current) return;
-      trailingPass.current = false;
-      // This pass still counts as pending here. If another is already
-      // queued behind it, that one reads the latest rules: no extra pass.
-      if (qc.isMutating({ mutationKey: RECATEGORIZE_KEY }) <= 1) recategorize.mutate();
+    onMutate: () => { passState.waiting++; },
+    mutationFn: async () => {
+      passState.waiting--;
+      passState.running = true;
+      try {
+        for (;;) {
+          passState.again = false;
+          let result: RecategorizeResult;
+          try {
+            result = await api<RecategorizeResult>('/api/recategorize', {
+              method: 'POST',
+              json: { preserveManual: true },
+            });
+          } catch (err) {
+            if (passState.again) continue;
+            throw err;
+          }
+          if (!passState.again) return result;
+        }
+      } finally {
+        passState.running = false;
+      }
     },
+    onSettled: () => { void invalidateTransactionDerived(qc); },
   });
 
   // A burst of rule writes ("tout désactiver", quick toggles, table edits)
-  // collapses into the running pass plus at most one trailing pass.
+  // collapses into the running pass plus at most one more run of it. A pass
+  // still waiting its turn has not loaded the rules yet: it covers the write.
   const requestRecategorize = () => {
-    if (qc.isMutating({ mutationKey: RECATEGORIZE_KEY }) > 0) trailingPass.current = true;
+    if (passState.waiting > 0) return;
+    if (passState.running) passState.again = true;
     else recategorize.mutate();
   };
 
@@ -59,7 +90,7 @@ export function useRulesMutations() {
       priority: number;
       splits?: Array<{ categoryId: number; percent: number }>;
     }) => {
-      await Promise.all(
+      const results = await Promise.allSettled(
         input.keywords.map((kw) =>
           api('/api/rules', {
             method: 'POST',
@@ -74,12 +105,17 @@ export function useRulesMutations() {
           }),
         ),
       );
-      return input.keywords.length;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['rules'] });
-      // One pass for the whole batch, after every POST has landed.
-      requestRecategorize();
+      // One pass for the whole batch, after every POST has settled. A failed
+      // POST does not undo the others (T-748): the saved rules still sort
+      // the history.
+      const saved = results.filter((r) => r.status === 'fulfilled').length;
+      if (saved > 0) {
+        void qc.invalidateQueries({ queryKey: ['rules'] });
+        requestRecategorize();
+      }
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      return saved;
     },
   });
 
