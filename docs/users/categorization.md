@@ -74,10 +74,14 @@ Uncheck the box to sort without leaving rules behind.
 
 ## Regenerating categories
 
+Saving a rule on the **Rules** page (creating one or editing one)
+replays every enabled rule against the existing transactions straight
+away, so a keyword added for a transaction already in the list sorts
+it without another click. Manual choices are preserved, as below.
+
 The **Recategorize** button (top-right on both **Rules** and **Sort**)
-replays every enabled rule against every existing transaction. Use it
-after adding new rules, changing priorities, or importing history from
-before those rules existed.
+runs the same replay on demand. Use it after importing history from
+before your rules existed, or after deleting a rule.
 
 By default, **manual choices are preserved**: only transactions with
 source `auto` (previously matched a rule) or `default` (fell into
@@ -160,9 +164,9 @@ Recategorize pass, regardless of the `preserveManual` flag. This is
 the ownership boundary: an auto-generated split is a suggestion the
 engine keeps consistent; a manually edited one is yours.
 
-**Changing the rule after the fact.** Bumping the percentages on a
-split rule does not retroactively re-shuffle every past transaction
-— hit **Recatégoriser l'historique** to reapply. Auto-generated
+**Changing the rule after the fact.** Saving new percentages on a
+split rule replays the rules over history, as any rule edit does
+(**Recatégoriser l'historique** runs the same pass on demand). Auto-generated
 splits (`splits_source='auto'`) are regenerated with the new ratios;
 manual ones (`splits_source='manual'`) are preserved.
 
