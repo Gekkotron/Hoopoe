@@ -11,6 +11,19 @@ export function useRulesMutations() {
   const qc = useQueryClient();
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Re-runs every enabled rule over the history, keeping manual choices.
+  // Also chained after a rule is created or edited (T-747): rules used to
+  // apply only to future imports, so a keyword added for a transaction
+  // already in the list never sorted it.
+  const recategorize = useMutation({
+    mutationFn: () =>
+      api<{ total: number; recategorized: number; unknown: number; preserved: number }>(
+        '/api/recategorize',
+        { method: 'POST', json: { preserveManual: true } },
+      ),
+    onSettled: () => { void invalidateTransactionDerived(qc); },
+  });
+
   const createBatch = useMutation({
     mutationFn: async (input: {
       keywords: string[];
@@ -39,13 +52,18 @@ export function useRulesMutations() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['rules'] });
+      // One pass for the whole batch, after every POST has landed.
+      recategorize.mutate();
     },
   });
 
   const updateRule = useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: Partial<Rule> }) =>
       api(`/api/rules/${id}`, { method: 'PUT', json: patch }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['rules'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['rules'] });
+      recategorize.mutate();
+    },
   });
 
   const del = useMutation({
@@ -55,15 +73,6 @@ export function useRulesMutations() {
       setDeleteError(null);
     },
     onError: (err: ApiError) => setDeleteError(err.message),
-  });
-
-  const recategorize = useMutation({
-    mutationFn: () =>
-      api<{ total: number; recategorized: number; unknown: number; preserved: number }>(
-        '/api/recategorize',
-        { method: 'POST', json: { preserveManual: true } },
-      ),
-    onSettled: () => { void invalidateTransactionDerived(qc); },
   });
 
   return { createBatch, updateRule, del, recategorize, deleteError, setDeleteError };

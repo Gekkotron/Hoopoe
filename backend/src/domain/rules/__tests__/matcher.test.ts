@@ -176,3 +176,17 @@ describe('firstMatch', () => {
     expect(firstMatch([], 'lidl', -1)).toBeNull();
   });
 });
+
+// T-747: a GoCardless direct debit carries the merchant inside a long
+// reference blob. The keyword must still match the stored label in every
+// mode, so the bug report ("the rule doesn't catch it") is not a matcher bug.
+describe('GoCardless reference labels (T-747)', () => {
+  const raw =
+    'VIR GOCARDLESS SAS C-00068Z197MXE OCTOPUSENERG-RJK2EHMXM8VBPNK94B5E8F RQJERVN9EDKMPRZMWJG9T7F3P6ZEZJGK8DF';
+  for (const matchMode of ['word', 'substring', 'regex'] as const) {
+    it(`matches OCTOPUSENERG in ${matchMode} mode`, () => {
+      const c = compileRule(rule({ keyword: 'OCTOPUSENERG', matchMode }));
+      expect(c.test(normalizeLabel(raw), -84.5)).toBe(true);
+    });
+  }
+});

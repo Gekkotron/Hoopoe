@@ -157,6 +157,65 @@ describe('Rules page (characterization)', () => {
     expect(await screen.findByText('new-kw')).toBeInTheDocument();
   });
 
+  // T-747: a saved rule must sort the transactions already imported, not
+  // only future imports. One re-apply per batch, keeping manual choices.
+  it('re-applies the rules to history once after creating a batch of rules', async () => {
+    const recatBodies: unknown[] = [];
+    let posts = 0;
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Énergie')] };
+      if (path === '/api/rules' && !init?.method) return { rules: [] };
+      if (path === '/api/rules' && init?.method === 'POST') {
+        posts++;
+        return { rule: rule(posts, 10, 'kw') };
+      }
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        recatBodies.push(jsonBody(init));
+        return { total: 12, recategorized: 3, unknown: 9, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const user = userEvent.setup();
+    renderRules();
+    await waitFor(() => expect(categoryHeader('Énergie')).toBeInTheDocument());
+
+    await user.type(fieldFor('Mot-clé(s)'), 'OCTOPUSENERG, EDF');
+    await user.selectOptions(fieldFor('Catégorie'), '10');
+    await user.click(screen.getByRole('button', { name: /ajouter la règle/i }));
+
+    await waitFor(() => expect(recatBodies).toHaveLength(1));
+    expect(posts).toBe(2);
+    expect(recatBodies[0]).toEqual({ preserveManual: true });
+    expect(await screen.findByText('recatégorisées', { exact: false })).toBeInTheDocument();
+  });
+
+  it('re-applies the rules to history after editing a rule', async () => {
+    const original = rule(1, 10, 'oldkw');
+    let recategorized = 0;
+    apiMock.mockImplementation(async (path: string, init?: ApiInit) => {
+      if (path === '/api/categories') return { categories: [cat(10, 'Courses')] };
+      if (path === '/api/rules' && !init?.method) return { rules: [original] };
+      if (path === '/api/rules/1' && init?.method === 'PUT') return { rule: { ...original, keyword: 'newkw' } };
+      if (path === '/api/recategorize' && init?.method === 'POST') {
+        recategorized++;
+        return { total: 1, recategorized: 1, unknown: 0, preserved: 0 };
+      }
+      throw new Error(`unexpected: ${init?.method ?? 'GET'} ${path}`);
+    });
+
+    const user = userEvent.setup();
+    renderRules();
+    await screen.findByText('oldkw');
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const kwInput = screen.getByDisplayValue('oldkw');
+    await user.clear(kwInput);
+    await user.type(kwInput, 'newkw');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(recategorized).toBe(1));
+  });
+
   it('edits a rule with a PUT body containing only the changed field', async () => {
     const original = rule(1, 10, 'oldkw', { priority: 0 });
     const updated = { ...original, keyword: 'newkw' };
