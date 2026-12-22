@@ -78,7 +78,7 @@ export function CategoryPicker(props: {
 
   const options = useMemo<Option[]>(() => (open ? buildOptions(query) : []), [open, query, buildOptions]);
 
-  const { refs, floatingStyles, context } = useFloating({
+  const { refs, floatingStyles, context, isPositioned } = useFloating({
     open,
     onOpenChange: (next) => {
       setOpen(next);
@@ -124,12 +124,29 @@ export function CategoryPicker(props: {
     close();
   };
 
-  // Keep the active option in view while moving with the arrows.
+  // The list mounts in a portal that Floating UI positions only after the
+  // first render: until then it sits at the top of the page. Focusing it (or
+  // scrolling an option into view) at that moment made the browser scroll the
+  // whole page up to it, away from the row being edited (T-790). So focus
+  // without scrolling, and scroll the list itself, never its ancestors.
+  // A stable callback ref: the search box mounts with the portal, a render
+  // after `open` flips, and is focused once when it does.
+  const focusSearch = useCallback((node: HTMLInputElement | null) => {
+    node?.focus({ preventScroll: true });
+  }, []);
+
+  // Keep the active option in view while moving with the arrows, and show the
+  // current value on open. Waits for the list to be positioned and sized.
   useEffect(() => {
-    if (!open) return;
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
-    el?.scrollIntoView?.({ block: 'nearest' });
-  }, [active, open]);
+    const list = listRef.current;
+    if (!open || !isPositioned || !list) return;
+    const el = list.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (!el) return;
+    const l = list.getBoundingClientRect();
+    const o = el.getBoundingClientRect();
+    if (o.top < l.top) list.scrollTop -= l.top - o.top;
+    else if (o.bottom > l.bottom) list.scrollTop += o.bottom - l.bottom;
+  }, [active, open, isPositioned]);
 
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
@@ -205,7 +222,7 @@ export function CategoryPicker(props: {
           >
             <div className="p-2 border-b border-ink-800">
               <input
-                autoFocus
+                ref={focusSearch}
                 role="combobox"
                 aria-expanded
                 aria-controls={listId}

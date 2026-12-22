@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '../../i18n';
 import { pinLocale } from '../../test/i18n';
@@ -167,5 +167,70 @@ describe('CategoryPicker', () => {
     await user.click(button);
     expect(filterCategoryTree).toHaveBeenCalled();
     expect(optionNames()).toContain('💡 Électricité');
+  });
+
+  // T-790: the list opens in a portal that Floating UI positions only after
+  // the first render, so it briefly sits at the top of the page. Anything that
+  // scrolls into view at that moment (focus, scrollIntoView) dragged the whole
+  // transactions page back to the top.
+  describe('never scrolls the page when the list opens', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    // A 60px-high list of 30px rows: two rows visible at a time.
+    function mockListGeometry() {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const list = this.closest('[role="listbox"]') as HTMLElement | null;
+        if (this.getAttribute('role') === 'listbox') return DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 60 });
+        if (list && this.dataset.index !== undefined) {
+          const top = Number(this.dataset.index) * 30 - list.scrollTop;
+          return DOMRect.fromRect({ x: 0, y: top, width: 200, height: 30 });
+        }
+        return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
+      });
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      return { scrollIntoView };
+    }
+
+    it('focuses the search box without scrolling', async () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const { user } = setup({ value: 5 });
+      await user.click(screen.getByRole('button', { name: /Catégorie/ }));
+      const search = screen.getByRole('combobox');
+      expect(search).toHaveFocus();
+      const searchFocusCalls = focus.mock.contexts
+        .map((ctx, i) => ({ ctx, args: focus.mock.calls[i] }))
+        .filter(({ ctx }) => ctx === search);
+      expect(searchFocusCalls.length).toBeGreaterThan(0);
+      for (const { args } of searchFocusCalls) expect(args[0]).toEqual({ preventScroll: true });
+    });
+
+    it('keeps the active option in view by scrolling the list only', async () => {
+      const { scrollIntoView } = mockListGeometry();
+      const { user } = setup({ value: null });
+      await user.click(screen.getByRole('button', { name: /Catégorie/ }));
+      const list = screen.getByRole('listbox');
+      expect(list.scrollTop).toBe(0);
+      // Down to index 3 (Maison): its bottom (120px) must reach the list's bottom (60px).
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+      expect(list.scrollTop).toBe(60);
+      // Back up to index 0: the list scrolls back to the top.
+      await user.keyboard('{Home}');
+      expect(list.scrollTop).toBe(0);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('opens with the current value in view, scrolling the list only', async () => {
+      const { scrollIntoView } = mockListGeometry();
+      const { user } = setup({ value: 4 });
+      await user.click(screen.getByRole('button', { name: /Catégorie/ }));
+      // Supermarché is index 5 (—, Animaux, Loisirs, Maison, Électricité, Supermarché): bottom at 180px.
+      expect(screen.getByRole('option', { name: 'Supermarché' })).toHaveAttribute('aria-selected', 'true');
+      await waitFor(() => expect(screen.getByRole('listbox').scrollTop).toBe(120));
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
   });
 });
