@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { env } from '../env.js';
 import { pool } from '../db/client.js';
 import { runMigrations } from '../db/migrate.js';
-import { build } from '../buildServer.js';
+import { build, startBackgroundJobs } from '../buildServer.js';
 import { rotateFromPreviousSecret } from './session-secret-migration.js';
 import { assertServerAuthMode } from './serverAuthMode.js';
 
@@ -54,6 +54,8 @@ try {
     if (sealed > 0) app.log.warn({ rows: sealed }, 'encrypted legacy plaintext notification secrets');
   }
   if (!process.env.OCR_LANG_PATH) app.log.warn('OCR_LANG_PATH not set — first OCR run will attempt CDN fetch (fine for dev, fails on LAN-only deploy).');
+  // Only after migrations and the boot-time rewrites above have succeeded.
+  startBackgroundJobs(app);
   await app.listen({ host: '0.0.0.0', port: env.PORT });
 } catch (err) {
   app.log.error(err);

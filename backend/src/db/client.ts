@@ -17,7 +17,19 @@ export interface QueryPool {
   // pg.Pool.query happily accepts semicolon-separated statements, but PGlite
   // rejects them through `.query()` and requires `.exec()` instead.
   exec(text: string): Promise<void>;
+  // Checks out one connection for the caller's exclusive use. Session state
+  // (BEGIN/COMMIT, advisory locks) only holds on the connection that set it,
+  // so multi-statement work that depends on it must go through this, not
+  // `query`. `release(true)` destroys the connection instead of pooling it.
+  connect(): Promise<DedicatedConnection>;
   end(): Promise<void>;
+}
+
+export interface DedicatedConnection {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query<T = any>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  exec(text: string): Promise<void>;
+  release(broken?: boolean): void;
 }
 
 // Minimal surface client.ts needs from a live PGlite instance — just enough
@@ -45,6 +57,18 @@ function buildPostgres() {
       p.query(text, params) as unknown as Promise<{ rows: T[] }>,
     exec: async (text) => {
       await p.query(text);
+    },
+    connect: async () => {
+      const c = await p.connect();
+      return {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        query: <T = any>(text: string, params?: unknown[]) =>
+          c.query(text, params) as unknown as Promise<{ rows: T[] }>,
+        exec: async (text) => {
+          await c.query(text);
+        },
+        release: (broken) => c.release(broken ? true : undefined),
+      };
     },
     end: () => p.end(),
   };
@@ -81,6 +105,19 @@ async function buildPglite() {
     exec: async (text) => {
       await client.exec(text);
     },
+    // PGlite is a single in-process connection, so the "dedicated" connection
+    // is the client itself and there is nothing to return to a pool.
+    connect: async () => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      query: async <T = any>(text: string, params?: unknown[]) => {
+        const res = await client.query(text, (params ?? []) as unknown[]);
+        return { rows: res.rows as T[] };
+      },
+      exec: async (text: string) => {
+        await client.exec(text);
+      },
+      release: () => {},
+    }),
     end: async () => {
       await client.close();
     },

@@ -218,11 +218,6 @@ await app.register(totpRoutes);
     await registerStaticSpa(app, root);
   }
 
-  startDraftSweeper(app);
-  startWatchFolder(app);
-  startBankSyncScheduler(app);
-  startBackupScheduler(app);
-
   // mDNS/Bonjour responder for `<HOOPOE_MDNS_HOSTNAME>.local`. Opt-out via
   // HOOPOE_MDNS=0. Skipped under the test suite — every integration test
   // calls build(), and racing a UDP 5353 bind across hundreds of file
@@ -235,6 +230,19 @@ await app.register(totpRoutes);
         });
       });
   }
+
+  return app;
+}
+
+// Starts the sweepers, schedulers and the one-shot tips cleanup. They read and
+// write the database, so callers must invoke this only after runMigrations()
+// has succeeded. build() does not call it: the server entry builds the app
+// before migrating.
+export function startBackgroundJobs(app: FastifyInstance): void {
+  startDraftSweeper(app);
+  startWatchFolder(app);
+  startBankSyncScheduler(app);
+  startBackupScheduler(app);
 
   // v2 orphan-key sweep: strip pre-v2 tip ids ('welcome_tour', 'section:*')
   // from every user's dismissed_tips jsonb. One-shot at boot. Failures are
@@ -249,6 +257,4 @@ await app.register(totpRoutes);
       (err) => app.log.warn({ err }, 'tips: orphan-key sweep failed'),
     );
   }
-
-  return app;
 }
