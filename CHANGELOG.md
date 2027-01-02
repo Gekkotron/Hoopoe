@@ -32,8 +32,9 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   even when another setting is saved or the app restarts before the
   next check. Migration `0055_bank_sync_hours_changes.sql`.
 - **Category emoji and a searchable category picker.** A category can
-  carry one emoji (Rules → Categories), shown before its name everywhere;
-  text symbols such as ©, ™ or ↔ are refused. The emoji picker offers the
+  carry one emoji (Rules → Categories), shown before its name everywhere.
+  An emoji pasted without its emoji variation selector (🛍, ✂, ❤) is saved
+  with it, so it is drawn as an emoji, not as text. The emoji picker offers the
   full emoji list, browsable by group and searchable by name or keyword in
   English or French (`water`, `eau`, `elec`, `bar`). Picking a category on a
   transaction now opens a list with a search box that matches word starts,

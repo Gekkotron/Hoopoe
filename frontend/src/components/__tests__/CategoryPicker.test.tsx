@@ -169,6 +169,20 @@ describe('CategoryPicker', () => {
     expect(optionNames()).toContain('💡 Électricité');
   });
 
+  it('builds the tree once per open and starts on the current value', async () => {
+    const { user } = setup({ value: 3 });
+    const button = screen.getByRole('button', { name: /Catégorie/ });
+    vi.mocked(filterCategoryTree).mockClear();
+    await user.click(button);
+    expect(filterCategoryTree).toHaveBeenCalledTimes(1);
+    const combobox = screen.getByRole('combobox');
+    const current = screen.getByRole('option', { name: '🐾 Animaux' });
+    expect(combobox).toHaveAttribute('aria-activedescendant', current.id);
+    // The arrows move on from there, in name order: Animaux, then Loisirs.
+    await user.keyboard('{ArrowDown}');
+    expect(combobox).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Loisirs' }).id);
+  });
+
   // T-790: the list opens in a portal that Floating UI positions only after
   // the first render, so it briefly sits at the top of the page. Anything that
   // scrolls into view at that moment (focus, scrollIntoView) dragged the whole

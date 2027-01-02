@@ -36,6 +36,23 @@ describe('EmojiPicker', () => {
     expect(onChange).toHaveBeenCalledWith('🦄');
   });
 
+  it('adds U+FE0F to a pasted emoji that lost it', async () => {
+    const { user, onChange } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Autre emoji' }), { target: { value: '🛍' } });
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(onChange).toHaveBeenCalledWith('🛍\uFE0F');
+  });
+
+  it('refuses a text symbol followed by a skin tone', async () => {
+    const { user, onChange } = setup();
+    await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Autre emoji' }), { target: { value: '©🏽' } });
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Un seul emoji, pas de texte')).toBeInTheDocument();
+  });
+
   it('refuses text in the field', async () => {
     const { user, onChange } = setup();
     await user.click(screen.getByRole('button', { name: 'Emoji de Maison' }));
