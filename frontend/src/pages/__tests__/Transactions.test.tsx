@@ -273,7 +273,7 @@ describe('Transactions page (characterization)', () => {
     // The category cell renders a searchable picker that fires the mutation
     // directly on pick — no separate edit affordance.
     const row = screen.getByText('CB CARREFOUR').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Catégorie' }));
+    await user.click(within(row).getByRole('button', { name: /^Catégorie de la transaction/ }));
     await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Courses' }));
 
     await waitFor(() => expect(patchBodies).toHaveLength(1));

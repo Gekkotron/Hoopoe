@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import { LOCK_FLAG_KEY, type LockStatus } from '../contexts/LockContext';
 import { useLock } from '../contexts/useLock';
+import { Modal, ModalTitle } from './Modal';
 
 // Full-viewport lock overlay. Rendered above the whole app while locked;
 // unlocking re-verifies the password server-side, so state beneath the
@@ -17,7 +18,6 @@ export function LockScreen({ username }: { username: string }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const overlayRef = useRef<HTMLDivElement>(null);
 
   // Tear the app back down to the Login gate. Order matters: setQueryData
   // on ['me'] notifies the App-level observer so it unmounts LockProvider
@@ -38,28 +38,6 @@ export function LockScreen({ username }: { username: string }) {
   });
 
   if (!locked) return null;
-
-  // Minimal focus trap: while the overlay is up, Tab/Shift+Tab must cycle
-  // only among its own focusable elements so focus can't escape into the
-  // blurred app underneath.
-  function trapFocus(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== 'Tab') return;
-    const focusable = overlayRef.current?.querySelectorAll<HTMLElement>(
-      'input, button, [href], select, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-    if (!focusable || focusable.length === 0) return;
-    const elements = Array.from(focusable).filter((el) => !el.hasAttribute('disabled'));
-    if (elements.length === 0) { e.preventDefault(); return; }
-    const first = elements[0]!;
-    const last = elements[elements.length - 1]!;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -86,16 +64,13 @@ export function LockScreen({ username }: { username: string }) {
   }
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('lock.screenTitle')}
+    // No onClose: only the password (or logging out) gets past it.
+    <Modal
+      alwaysOnTop
       className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-950/95 backdrop-blur-sm"
-      onKeyDown={trapFocus}
     >
       <form onSubmit={submit} className="surface w-full max-w-xs p-6 text-center">
-        <h1 className="text-lg font-semibold text-ink-50 mb-1">{t('lock.screenTitle')}</h1>
+        <ModalTitle as="h1" className="text-lg font-semibold text-ink-50 mb-1">{t('lock.screenTitle')}</ModalTitle>
         <p className="text-sm text-ink-400 mb-4">{username}</p>
         <label htmlFor="lock-password" className="label mb-1.5 block text-left">
           {t('lock.passwordLabel')}
@@ -131,6 +106,6 @@ export function LockScreen({ username }: { username: string }) {
           <p className="text-xs text-ink-400 mt-3">{t('lock.forgotHint')}</p>
         )}
       </form>
-    </div>
+    </Modal>
   );
 }

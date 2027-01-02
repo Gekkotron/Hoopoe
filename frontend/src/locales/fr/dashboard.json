@@ -139,6 +139,7 @@
     "title": "Placements · {{currency}}",
     "empty": "Pas encore assez de données pour tracer la courbe.",
     "chartAria": "Valeur et versé des placements, {{count}} points du {{from}} au {{to}}, valeur actuelle {{value}}, versé {{contributed}}",
+    "cursorAria": "Parcourir les placements point par point",
     "scopeAria": "Compte et période des placements",
     "legend": {
       "value": "Valeur",

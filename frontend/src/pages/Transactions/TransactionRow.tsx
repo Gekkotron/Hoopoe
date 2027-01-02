@@ -149,7 +149,7 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
                 categories={sortedCategories}
                 value={tx.categoryId ?? null}
                 noneLabel="—"
-                ariaLabel={t('table.columns.category')}
+                ariaLabel={t('row.categoryAriaLabel', { label: tx.rawLabel })}
                 disabled={!!tx.transferGroupId}
                 onChange={(categoryId) => {
                   if (categoryId !== (tx.categoryId ?? null)) onUpdateCategory(tx.id, { categoryId });
@@ -164,6 +164,7 @@ export const TransactionRow = memo(forwardRef<HTMLTableRowElement, TransactionRo
             defaultValue={tx.notes ?? ''}
             key={`notes-${tx.id}-${tx.notes ?? ''}`}
             placeholder="…"
+            aria-label={t('row.notesAriaLabel', { label: tx.rawLabel })}
             className="input-sm w-40 placeholder:text-ink-700"
             onBlur={(e) => {
               const v = e.target.value;

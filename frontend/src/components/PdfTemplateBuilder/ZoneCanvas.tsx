@@ -120,15 +120,17 @@ export function ZoneCanvas({
   }, [imgReady, rect, displayScale, referenceRects, paintColor, paintLabel]);
 
   // Escape cancels an in-progress drag and leaves the committed rect as-is.
+  // Captured first and marked as handled, so the dialog around stays open.
   useEffect(() => {
     if (!dragging) return;
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape') return;
+      ev.preventDefault();
       setDrag(null);
       setDraft(null);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [dragging]);
 
   function toPagePt(ev: React.MouseEvent): { x: number; y: number } {

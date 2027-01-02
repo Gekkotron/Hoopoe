@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseDecimal } from '../../../lib/format';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 export function HoldModal(props: {
   open: boolean;
@@ -22,9 +23,9 @@ export function HoldModal(props: {
   const disabled = parsedNum == null || parsedNum < 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs">
+    <Modal onClose={props.onClose} closeOnBackdrop={false}>
       <div className="surface p-6 w-full max-w-md flex flex-col gap-4">
-        <h2 className="display text-lg">{t('envelopes.holdModal.title')}</h2>
+        <ModalTitle className="display text-lg">{t('envelopes.holdModal.title')}</ModalTitle>
         <div className="flex items-center gap-2">
           <button className="btn-ghost !py-1 !px-2 text-xs" onClick={() => setAmount('0,00')}>0</button>
           <button
@@ -53,6 +54,6 @@ export function HoldModal(props: {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { linkLoanTransaction, loanLinkCandidates } from '../../../api/loans';
 import { ErrorState, LoadingBlock } from '../../../components/StateBlocks';
 import { formatAmount, formatDate } from '../../../lib/format';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 interface Props {
   loanId: number;
@@ -28,10 +29,9 @@ export function PickTransactionDialog({ loanId, instalmentDate, currency, onClos
   const candidates = q.data?.candidates;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="surface p-4 w-full max-w-lg space-y-3 max-h-[90vh] overflow-y-auto">
-        <h2 className="display text-sm text-ink-100">{title}</h2>
+    <Modal className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClose={onClose}>
+      <div className="surface p-4 w-full max-w-lg space-y-3 max-h-[90vh] overflow-y-auto">
+        <ModalTitle className="display text-sm text-ink-100">{title}</ModalTitle>
         {q.isError ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !candidates ? (
@@ -57,6 +57,6 @@ export function PickTransactionDialog({ loanId, instalmentDate, currency, onClos
           <button type="button" className="btn-secondary" onClick={onClose}>{t('actions.cancel')}</button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

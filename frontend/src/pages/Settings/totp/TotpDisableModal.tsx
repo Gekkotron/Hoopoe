@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { disableTotp } from '../../../api/totp';
 import { describeTotpError } from './totp-errors';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 interface Props {
   open: boolean;
@@ -41,18 +42,12 @@ export function TotpDisableModal({ open, onCancel, onDisabled }: Props) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('settings.twoFactor.disable.title')}
-      onClick={onCancel}
-    >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onCancel}>
+      <div className="surface w-full max-w-md p-6">
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="display text-xl text-ink-50 leading-snug">
+          <ModalTitle className="display text-xl text-ink-50 leading-snug">
             {t('settings.twoFactor.disable.title')}
-          </div>
+          </ModalTitle>
           <p className="text-sm text-ink-400">
             {t('settings.twoFactor.disable.description')}
           </p>
@@ -101,6 +96,6 @@ export function TotpDisableModal({ open, onCancel, onDisabled }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

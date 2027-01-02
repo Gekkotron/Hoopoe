@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 // Curated palette — same 10 colors used by Sankey.tsx and CategoryDonut, so
 // category colors stay consistent across the app. Extract to a shared module
@@ -35,32 +36,16 @@ export function CategoryColorPicker({
     if (open) setCustomColor(current ?? defaultColor);
   }, [open, current, defaultColor]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
-
   if (!open) return null;
 
   const customChanged = customColor.toLowerCase() !== (current ?? '').toLowerCase();
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('colorPicker.dialogAriaLabel', { name: categoryName })}
-      onClick={onCancel}
-    >
-      <div className="surface w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="display text-xl text-ink-50 mb-1 leading-snug">{t('colorPicker.title')}</div>
+    <Modal onClose={onCancel}>
+      <div className="surface w-full max-w-sm p-6">
+        {/* The visible title alone ("Color") doesn't say of what. */}
+        <ModalTitle className="sr-only">{t('colorPicker.dialogAriaLabel', { name: categoryName })}</ModalTitle>
+        <div aria-hidden className="display text-xl text-ink-50 mb-1 leading-snug">{t('colorPicker.title')}</div>
         <div className="text-sm text-ink-400 mb-4">
           « <span className="text-ink-200">{categoryName}</span> »
         </div>
@@ -120,6 +105,6 @@ export function CategoryColorPicker({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -21,6 +21,7 @@ import { SourceComparison } from './whatif/SourceComparison';
 import { LoanLinksSection } from './links/LoanLinksSection';
 import { AssociateDialog } from './links/AssociateDialog';
 import { PickTransactionDialog } from './links/PickTransactionDialog';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 type Action = (d: LoanDetail) => void;
 
@@ -92,20 +93,15 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
   ];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={d?.loan.name ?? t('title')}
-      className="fixed inset-0 z-40 bg-black/50 flex justify-end"
-      onClick={onClose}
-    >
+    <Modal className="fixed inset-0 z-40 bg-black/50 flex justify-end" onClose={onClose}>
       <aside
         className="h-full w-full max-w-4xl overflow-y-auto bg-ink-950 border-l border-ink-800 p-4 md:p-6 space-y-5"
-        onClick={(e) => e.stopPropagation()}
       >
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="display text-lg text-ink-100">{d?.loan.name ?? ''}</h2>
+            <ModalTitle className="display text-lg text-ink-100">
+              {d?.loan.name ?? <span className="sr-only">{t('title')}</span>}
+            </ModalTitle>
             {d && <div className="text-[11px] text-ink-500">{t(`kind.${d.loan.kind}`)}</div>}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -185,7 +181,6 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
           <div role="alert" className="surface-soft p-4 text-sm text-amber-300">{t('drawer.invalid')}</div>
         )}
 
-        {/* Inside <aside> so clicks in the confirm dialog never reach the backdrop's onClose. */}
         <ConfirmDialog
           open={confirming}
           title={t('deleteConfirm.title')}
@@ -198,6 +193,6 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
           onCancel={() => setConfirming(false)}
         />
       </aside>
-    </div>
+    </Modal>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionRule } from './SectionRule';
 import { Ctx } from './useShortcuts';
+import { Modal, ModalTitle } from './Modal';
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -57,27 +58,10 @@ const GLOBAL_ROWS: Row[] = [
 function Sheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('common');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('shortcuts.title')}
-      onClick={onClose}
-    >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="display text-xl text-ink-50 mb-5 leading-snug">{t('shortcuts.title')}</div>
+    <Modal onClose={onClose}>
+      <div className="surface w-full max-w-md p-6">
+        <ModalTitle className="display text-xl text-ink-50 mb-5 leading-snug">{t('shortcuts.title')}</ModalTitle>
 
         <Group title={t('shortcuts.groups.transactions')} rows={TX_ROWS} t={t} />
         <div className="h-4" />
@@ -91,7 +75,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

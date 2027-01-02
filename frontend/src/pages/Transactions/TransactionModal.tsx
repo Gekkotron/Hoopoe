@@ -11,6 +11,7 @@ import {
   decideSubmitAction, initialFormState, isFormDirty, type ModalFormState,
 } from './transaction-modal-lib';
 import { useTransactionModalMutations } from './useTransactionModalMutations';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 export function TransactionModal({
   open,
@@ -126,18 +127,6 @@ export function TransactionModal({
     else onClose();
   };
 
-  useEffect(() => {
-    // While the confirmation is up, its own Escape handler dismisses it.
-    if (!open || confirmingDiscard) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (askBeforeClosing) setConfirmingDiscard(true);
-      else onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, confirmingDiscard, askBeforeClosing, onClose]);
-
   if (!open) return null;
 
   const submit = (e: FormEvent) => {
@@ -159,20 +148,14 @@ export function TransactionModal({
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      onClick={requestClose}
-    >
+    <Modal onClose={requestClose}>
       <form
         onSubmit={submit}
         className="surface w-full max-w-lg max-h-[90vh] flex flex-col p-6"
-        onClick={(e) => e.stopPropagation()}
       >
-        <div className="display text-xl text-ink-50 mb-1">
+        <ModalTitle className="display text-xl text-ink-50 mb-1">
           {isEdit ? t('modal.header.edit') : t('modal.header.create')}
-        </div>
+        </ModalTitle>
         <div className="text-sm text-ink-400 mb-5">
           {isEdit ? t('modal.header.editHint') : t('modal.header.createHint')}
         </div>
@@ -247,10 +230,9 @@ export function TransactionModal({
           </button>
         </div>
       </form>
-    </div>
-    {/* Outside the backdrop and the form: its buttons have no type, so
-        inside the <form> they would submit it, and inside the backdrop a
-        click would bubble up to requestClose. */}
+    </Modal>
+    {/* Outside the form: its buttons have no type, so inside the <form>
+        they would submit it. */}
     <ConfirmDialog
       open={confirmingDiscard}
       title={t('modal.discard.title')}

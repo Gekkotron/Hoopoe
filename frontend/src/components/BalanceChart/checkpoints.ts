@@ -70,3 +70,22 @@ export function buildCheckpointMarks(
       return { ...c, actual, delta, drift, cx };
     });
 }
+
+// How close (in viewBox units, out of 1000) the pointer must be to a diamond.
+const PROXIMITY_VB = 10;
+
+// The checkpoint under a viewBox X, if any. Takes the pointer's own X rather
+// than the snapped bucket's: on a time-based axis, a bucket close in date to a
+// checkpoint can still be far in pixels when the surrounding data is sparse.
+export function nearestMark(marks: CheckpointMark[], vbX: number): CheckpointMark | null {
+  let closest: CheckpointMark | null = null;
+  let closestDist = Infinity;
+  for (const m of marks) {
+    const d = Math.abs(m.cx - vbX);
+    if (d < closestDist && d <= PROXIMITY_VB) {
+      closest = m;
+      closestDist = d;
+    }
+  }
+  return closest;
+}

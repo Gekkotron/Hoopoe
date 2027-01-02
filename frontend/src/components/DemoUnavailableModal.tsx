@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEMO_UNAVAILABLE_EVENT as EVENT } from './demoUnavailable';
+import { Modal, ModalTitle } from './Modal';
 
 // Global "not available in demo" modal. Any code that catches an
 // ApiError with { demoStub: true } can dispatch the event below and
@@ -21,28 +22,21 @@ export function DemoUnavailableModal() {
       setFeature(detail?.feature ?? null);
       setOpen(true);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener(EVENT, onShow);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener(EVENT, onShow);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => window.removeEventListener(EVENT, onShow);
   }, []);
 
   if (!open) return null;
 
   return (
-    <div
+    <Modal
       className="fixed inset-0 z-[60] flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      onClick={() => setOpen(false)}
+      onClose={() => setOpen(false)}
     >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="display text-xl text-ink-50 mb-2 leading-snug">
+      <div className="surface w-full max-w-md p-6">
+        <ModalTitle className="display text-xl text-ink-50 mb-2 leading-snug">
           {t('demo.unavailableTitle')}
-        </div>
+        </ModalTitle>
         <div className="text-sm text-ink-400 mb-5 leading-relaxed">
           {feature
             ? t('demo.modal.featureUnavailable', { feature })
@@ -62,6 +56,6 @@ export function DemoUnavailableModal() {
           </a>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

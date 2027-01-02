@@ -5,6 +5,7 @@ import type { Account } from '../../api/types';
 import { deleteValuation, listValuations, upsertValuation } from '../../api/valuations';
 import { formatAmount, formatDate, parseDecimal } from '../../lib/format';
 import { todayLocalIso } from '../../lib/dates';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 // Record the market value of an investment account at a given date and
 // manage past valuations. Value is a text input (French "1234,56" accepted)
@@ -31,15 +32,6 @@ export function ValuationDialog({
       setError(null);
     }
   }, [accountId]);
-
-  useEffect(() => {
-    if (!account) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [account, onClose]);
 
   const list = useQuery({
     queryKey: ['account-valuations', accountId],
@@ -78,17 +70,11 @@ export function ValuationDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('valuation.title', { name: account.name })}
-      onClick={onClose}
-    >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="display text-xl text-ink-50 mb-1 leading-snug">
+    <Modal onClose={onClose}>
+      <div className="surface w-full max-w-md p-6">
+        <ModalTitle className="display text-xl text-ink-50 mb-1 leading-snug">
           {t('valuation.title', { name: account.name })}
-        </div>
+        </ModalTitle>
         <div className="text-sm text-ink-400 mb-4 leading-relaxed">{t('valuation.subtitle')}</div>
 
         <div className="flex flex-wrap items-end gap-2 mb-3">
@@ -156,6 +142,6 @@ export function ValuationDialog({
           <button className="btn-ghost" onClick={onClose}>{t('close', { ns: 'common' })}</button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

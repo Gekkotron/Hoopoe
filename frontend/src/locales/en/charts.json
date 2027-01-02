@@ -2,6 +2,7 @@
   "balanceChart": {
     "notEnoughData": "Not enough data yet to draw a curve.",
     "chartAriaLabel": "Balance chart with {{count}} points from {{from}} to {{to}}, current {{current}}, range {{min}} to {{max}}",
+    "cursorAriaLabel": "Browse the balance point by point",
     "zoomReset": {
       "button": "Reset zoom",
       "title": "Double-click the chart for the same action"

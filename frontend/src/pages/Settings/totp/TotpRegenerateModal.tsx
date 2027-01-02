@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { regenerateRecoveryCodes } from '../../../api/totp';
 import { describeTotpError } from './totp-errors';
 import { RecoveryCodesView } from './RecoveryCodesView';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 interface Props {
   open: boolean;
@@ -40,26 +41,22 @@ export function TotpRegenerateModal({ open, onCancel, onCompleted }: Props) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('settings.twoFactor.regenerate.title')}
-      onClick={onCancel}
-    >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+    // The recovery codes are shown only once: past that point, the dialog
+    // closes through its own Finish button and nothing else.
+    <Modal onClose={codes ? undefined : onCancel}>
+      <div className="surface w-full max-w-md p-6">
         {codes ? (
           <div className="flex flex-col gap-4">
-            <div className="display text-xl text-ink-50 leading-snug">
+            <ModalTitle className="display text-xl text-ink-50 leading-snug">
               {t('settings.twoFactor.enroll.step3Title')}
-            </div>
+            </ModalTitle>
             <RecoveryCodesView codes={codes} onDone={onCompleted} />
           </div>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <div className="display text-xl text-ink-50 leading-snug">
+            <ModalTitle className="display text-xl text-ink-50 leading-snug">
               {t('settings.twoFactor.regenerate.title')}
-            </div>
+            </ModalTitle>
             <p className="text-sm text-ink-400">
               {t('settings.twoFactor.regenerate.description')}
             </p>
@@ -94,6 +91,6 @@ export function TotpRegenerateModal({ open, onCancel, onCompleted }: Props) {
           </form>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

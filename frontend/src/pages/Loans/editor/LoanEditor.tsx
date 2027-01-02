@@ -10,6 +10,7 @@ import { EarlyRepaymentsFields } from './EarlyRepaymentsFields';
 import { PreviewSummary } from './PreviewSummary';
 import { useLoanPreview } from './useLoanPreview';
 import { formToInput, formToTerms, issuesToFieldErrors, type FieldErrors, type LoanForm } from './form-state';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 interface Props {
   title: string;
@@ -59,15 +60,9 @@ export function LoanEditor({ title, initial, loanId, onClose, onSaved }: Props) 
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center p-4 overflow-y-auto"
-      onClick={onClose}
-    >
-      <form noValidate onSubmit={submit} onClick={(e) => e.stopPropagation()} className="surface p-4 w-full max-w-3xl space-y-5 my-8">
-        <h2 className="display text-sm text-ink-100">{title}</h2>
+    <Modal className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center p-4 overflow-y-auto" onClose={onClose}>
+      <form noValidate onSubmit={submit} className="surface p-4 w-full max-w-3xl space-y-5 my-8">
+        <ModalTitle className="display text-sm text-ink-100">{title}</ModalTitle>
         <BasicsFields form={form} onChange={patch} errors={errors} />
         <PeriodsFields periods={form.periods} onChange={(periods) => patch({ periods })} errors={errors} />
         <FinalPeriodFields form={form} onChange={patch} errors={errors} summary={preview.data?.summary} />
@@ -79,6 +74,6 @@ export function LoanEditor({ title, initial, loanId, onClose, onSaved }: Props) 
           <button type="submit" className="btn-primary" disabled={save.isPending}>{t('actions.save')}</button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

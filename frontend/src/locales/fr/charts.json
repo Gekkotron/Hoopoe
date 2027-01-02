@@ -2,6 +2,7 @@
   "balanceChart": {
     "notEnoughData": "Pas encore assez de données pour tracer une courbe.",
     "chartAriaLabel": "Graphique de solde, {{count}} points du {{from}} au {{to}}, actuel {{current}}, entre {{min}} et {{max}}",
+    "cursorAriaLabel": "Parcourir le solde point par point",
     "zoomReset": {
       "button": "Réinitialiser le zoom",
       "title": "Double-cliquez sur le graphique pour la même action"

@@ -13,6 +13,14 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
 ## [Unreleased]
 
 ### Added
+- **Keyboard and screen reader access to dialogs, rows and charts.** Every
+  dialog now keeps Tab inside it, closes on Escape, gives focus back to the
+  button that opened it, and announces its title; with two dialogs open,
+  only the top one reacts. Freshly issued 2FA recovery codes can no longer
+  be dismissed by accident: only **Finish** closes them. On each transaction
+  row, the category and notes fields are named after their transaction. The
+  balance and investments charts can be read point by point: focus the
+  chart, then use the arrows, Page Up / Page Down, Home and End.
 - **Loans: link the monthly debits.** On a loan, **Associate transactions**
   takes an account and a label word, suggests the debit of each instalment
   (±10 days, amount within 5 %, insurance included or not) and links the

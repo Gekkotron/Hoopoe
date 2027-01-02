@@ -129,6 +129,11 @@ describe('TotpSection', () => {
     // Finish button is disabled until the "j'ai sauvegardé mes codes" checkbox is ticked.
     const finish = screen.getByRole('button', { name: /terminer/i });
     expect(finish).toBeDisabled();
+    // The codes are never shown again: a stray Escape or backdrop click must
+    // not throw them away.
+    await u.keyboard('{Escape}');
+    await u.click(screen.getByRole('dialog', { name: /sauvegarder vos codes/i }));
+    expect(screen.getByText('aaaa-bbbb')).toBeInTheDocument();
     await u.click(screen.getByRole('checkbox', { name: /sauvegardé/i }));
     expect(finish).toBeEnabled();
   });

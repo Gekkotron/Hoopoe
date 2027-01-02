@@ -58,6 +58,13 @@ describe('PdfTemplateBuilder — navigation', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('is a dialog named by its title, and Escape closes it', () => {
+    const onClose = renderIt(onePage);
+    expect(screen.getByRole('dialog', { name: /./ })).toHaveFocus();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('Previous clears the rect of the step it lands on', () => {
     renderIt(onePage);
     fireEvent.click(next()); // table
