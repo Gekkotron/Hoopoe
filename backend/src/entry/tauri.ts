@@ -297,7 +297,7 @@ try {
   }
 
   // Dynamic imports so the env writes above land before env.ts is evaluated.
-  const { build } = await import('../buildServer.js');
+  const { build, startBackgroundJobs } = await import('../buildServer.js');
   const { runMigrations } = await import('../db/migrate.js');
   const { pool } = await import('../db/client.js');
   const { ensureLocalUser } = await import('../domain/auth/localUser.js');
@@ -334,6 +334,8 @@ try {
   await ensureLocalUser();
 
   const app = await build();
+  // After runMigrations() and the boot-time rewrites above; build() does not start jobs.
+  startBackgroundJobs(app);
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
