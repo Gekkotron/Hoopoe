@@ -7,7 +7,9 @@ import {
   type ZoomState,
 } from '../../../components/BalanceChart/useBalanceChartInteractions';
 import { buildGainAreas, buildStepPath, buildValueSegments, computePlacementRange } from './geometry';
+import { ChartCursor } from '../../../components/BalanceChart/ChartCursor';
 import { PlacementsTooltip } from './PlacementsTooltip';
+import { describePlacement } from './describePlacement';
 import type { WindowPoint } from './series';
 import { themeColor, themeFont } from '../../../theme/color';
 
@@ -42,7 +44,7 @@ export function PlacementsChart({ points, currency, granularity, period, zoom, s
   const yScale = (v: number) => PAD.top + innerH - ((v - minY) / range) * innerH;
   const vbToMs = (vb: number) => activeFirstMs + ((vb - PAD.left) / innerW) * (activeLastMs - activeFirstMs);
 
-  const { containerRef, svgRef, hover, drag, dragRect, onMove, onPointerDown, onPointerUp, onPointerLeave } =
+  const { containerRef, svgRef, hover, drag, dragRect, onMove, onPointerDown, onPointerUp, onPointerLeave, cursor } =
     useBalanceChartInteractions({ data: points, xScaleAt, yScale, vbToMs, w: W, h: height, pad: PAD, setZoom });
 
   if (points.length < 2) {
@@ -121,6 +123,14 @@ export function PlacementsChart({ points, currency, granularity, period, zoom, s
           {dragRect && <rect x={dragRect.x} y={PAD.top} width={dragRect.width} height={innerH} fill={themeColor('sage', '300')} opacity="0.14" pointerEvents="none" />}
         </g>
       </svg>
+
+      {cursor && (
+        <ChartCursor
+          {...cursor}
+          label={t('placements.cursorAria')}
+          valueText={describePlacement({ point: points[cursor.idx]!, currency, granularity, period, t })}
+        />
+      )}
 
       {zoom !== null && (
         <button type="button" onClick={() => setZoom(null)} className="absolute top-2 right-2 text-[11px] text-ink-300 hover:text-ink-50 bg-ink-900/85 border border-ink-800 hover:border-ink-700 rounded-md px-2 py-1 transition">

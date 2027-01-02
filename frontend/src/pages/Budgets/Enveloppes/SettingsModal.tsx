@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EnvelopeReportRow, TargetKind, OverspendPolicy } from '../../../api/types';
 import { parseDecimal } from '../../../lib/format';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 export function SettingsModal(props: {
   open: boolean;
@@ -39,9 +40,9 @@ export function SettingsModal(props: {
   const canSave = kind === '' || (parsedAmountNum != null && parsedAmountNum > 0);
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink-950/70 flex items-center justify-center p-4">
+    <Modal className="fixed inset-0 z-50 bg-ink-950/70 flex items-center justify-center p-4" onClose={props.onClose} closeOnBackdrop={false}>
       <div className="surface p-6 w-full max-w-md flex flex-col gap-4">
-        <h2 className="display text-lg">{t('envelopes.settingsModal.title', { name: row.categoryName })}</h2>
+        <ModalTitle className="display text-lg">{t('envelopes.settingsModal.title', { name: row.categoryName })}</ModalTitle>
 
         <label className="flex flex-col gap-1 text-sm">
           <span>{t('envelopes.settingsModal.targetLabel')}</span>
@@ -120,6 +121,6 @@ export function SettingsModal(props: {
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -135,13 +135,18 @@ describe('TransactionRow', () => {
     const user = userEvent.setup();
     const { onUpdateCategory } = renderRow();
 
-    await user.click(screen.getByRole('button', { name: 'Catégorie' }));
+    await user.click(screen.getByRole('button', { name: 'Catégorie de la transaction CB CARREFOUR' }));
     await user.click(screen.getByRole('option', { name: 'Livres' }));
 
     expect(onUpdateCategory).toHaveBeenCalledTimes(1);
     expect(onUpdateCategory).toHaveBeenCalledWith(1, { categoryId: 10 });
     const patch = onUpdateCategory.mock.calls[0]![1];
     expect(Object.keys(patch)).toEqual(['categoryId']);
+  });
+
+  it('names the notes field after its transaction', () => {
+    renderRow();
+    expect(screen.getByRole('textbox', { name: 'Notes de la transaction CB CARREFOUR' })).toBeInTheDocument();
   });
 
   it('fires onUpdateNotes with a single-field notes patch on blur', async () => {

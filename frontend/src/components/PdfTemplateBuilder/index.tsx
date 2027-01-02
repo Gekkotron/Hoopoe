@@ -14,6 +14,7 @@ import { PreviewSection } from './PreviewSection';
 import { StepNavigation } from './StepNavigation';
 import { usePdfTemplateBuilder } from './usePdfTemplateBuilder';
 import type { JSX } from 'react';
+import { Modal, ModalTitle } from '../Modal';
 
 interface Props {
   needsTemplate: PdfImportNeedsTemplate;
@@ -66,16 +67,20 @@ export function PdfTemplateBuilder({ needsTemplate, onClose, onImported, onSaved
     s.amountMode === 'signed' ? s.signedCol !== null : s.debitCol !== null || s.creditCol !== null;
 
   return (
-    <div className="fixed inset-0 bg-ink-950/80 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+    <Modal
+      className="fixed inset-0 bg-ink-950/80 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+      onClose={onClose}
+      closeOnBackdrop={false}
+    >
       <div
         className="bg-ink-900 border border-ink-700 rounded-xl shadow-card max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden text-ink-100"
         style={{ backgroundColor: '#11141a', color: '#e6e8ed' }}
       >
         <div className="shrink-0 px-4 sm:px-6 pt-4 pb-3 border-b border-ink-800/60">
           <div className="flex justify-between items-start mb-2">
-            <h2 className="display text-xl text-ink-50" style={{ color: '#f4f5f8' }}>
+            <ModalTitle className="display text-xl text-[#f4f5f8]">
               {s.isEdit ? t('modal.editTitle') : t('modal.title')}
-            </h2>
+            </ModalTitle>
             <button
               onClick={onClose}
               className="text-ink-300 hover:text-ink-50 transition text-lg leading-none px-2"
@@ -251,7 +256,7 @@ export function PdfTemplateBuilder({ needsTemplate, onClose, onImported, onSaved
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }
 

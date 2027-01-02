@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Category, MatchMode, Rule, SignConstraint } from '../../api/types';
 import { formatCategoryPath } from '../../lib/categories';
 import { RuleSplitEditor, type SplitDraft } from './RuleSplitEditor';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 // PATCH shape carries splits as a three-state (null/[] revert, non-empty
 // replace); mirrors the backend's PUT /api/rules/:id semantics. The base
@@ -42,14 +43,6 @@ export function AdvancedEditor({
     valid: initialHasSplits,
   }));
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (splitMode && !splitState.valid) return;
@@ -76,19 +69,15 @@ export function AdvancedEditor({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      onClick={onClose}
-    >
+    <Modal onClose={onClose}>
       <form
         onSubmit={save}
-        onClick={(e) => e.stopPropagation()}
         className="surface w-full max-w-md p-6"
       >
-        <div className="mb-4">
+        <ModalTitle as="div" className="mb-4">
           <div className="label mb-1">{t('advancedEditor.ruleLabel')}</div>
           <div className="font-mono text-sm text-ink-100 truncate">{rule.keyword}</div>
-        </div>
+        </ModalTitle>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
@@ -202,6 +191,6 @@ export function AdvancedEditor({
           </div>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

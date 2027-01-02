@@ -64,6 +64,8 @@
   },
   "row": {
     "selectAriaLabel": "Sélectionner la transaction {{label}}",
+    "categoryAriaLabel": "Catégorie de la transaction {{label}}",
+    "notesAriaLabel": "Notes de la transaction {{label}}",
     "internalTransferBadge": "virement interne",
     "splitBadge": "Ventilée ({{count}})",
     "manualTag": "manuel",

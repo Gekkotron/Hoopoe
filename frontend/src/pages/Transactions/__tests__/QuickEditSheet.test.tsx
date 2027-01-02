@@ -46,7 +46,7 @@ function renderSheet(tx: Transaction | null = mkTx(), account: Account | undefin
 }
 
 const saveButton = () => screen.getByRole('button', { name: 'Enregistrer' });
-const notes = () => screen.getByRole('textbox');
+const notes = () => screen.getByRole('textbox', { name: 'Notes' });
 
 describe('QuickEditSheet', () => {
   it('renders nothing without a transaction', () => {
@@ -58,7 +58,7 @@ describe('QuickEditSheet', () => {
   it('shows the transaction summary with the current note and category preselected', () => {
     renderSheet();
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'CARREFOUR MARKET' })).toBeInTheDocument();
     expect(screen.getByText('CARREFOUR MARKET')).toBeInTheDocument();
     expect(screen.getByText('Compte courant')).toBeInTheDocument();
     expect(screen.getByText(/12,40/)).toBeInTheDocument();

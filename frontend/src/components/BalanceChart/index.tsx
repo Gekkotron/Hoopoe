@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import type { BalancePoint, TimeseriesConsolidatedBlock } from '../../api/types';
 import { formatAmountCompact, formatDateShort } from '../../lib/format';
 import { buildAggregatedSeries, buildConsolidatedSeries } from './series';
-import { buildCheckpointMarks, type Checkpoint } from './checkpoints';
+import { buildCheckpointMarks, nearestMark, type Checkpoint } from './checkpoints';
 import { BalanceTooltip } from './BalanceTooltip';
+import { ChartCursor } from './ChartCursor';
+import { describePoint } from './describePoint';
 import {
   mergeHistoricalAndProjection,
   computeYRange,
@@ -110,6 +112,7 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
     onPointerDown,
     onPointerUp,
     onPointerLeave,
+    cursor,
   } = useBalanceChartInteractions({ data, xScaleAt, yScale, vbToMs, w, h, pad, setZoom });
 
   if (data.length < 2) {
@@ -134,27 +137,11 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
 
   const hovered = hover !== null ? data[hover.idx] : null;
 
-  // Show the checkpoint's expected/actual/delta line in the tooltip when the
-  // MOUSE (not the snapped bucket) is within ~10 viewBox units of a
-  // checkpoint's X. Uses mouseViewBoxX rather than the snapped bucket X: on
-  // a time-based axis a bucket close in date to the checkpoint can still be
-  // far in pixels if surrounding data is sparse, so the old "hovered bucket
-  // ≈ checkpoint" heuristic would miss real matches. 10 (was 6) also gives
-  // a slightly more forgiving landing zone on the diamond itself.
-  const HOVER_PROXIMITY_VB = 10;
-  const hoveredCheckpoint = (() => {
-    if (hover === null) return null;
-    let closest: (typeof marks)[number] | null = null;
-    let closestDist = Infinity;
-    for (const m of marks) {
-      const d = Math.abs(m.cx - hover.mouseViewBoxX);
-      if (d < closestDist && d <= HOVER_PROXIMITY_VB) {
-        closest = m;
-        closestDist = d;
-      }
-    }
-    return closest;
-  })();
+  // Checkpoint line of the tooltip: uses the MOUSE position, not the snapped
+  // bucket (see nearestMark).
+  const hoveredCheckpoint = hover !== null ? nearestMark(marks, hover.mouseViewBoxX) : null;
+  const previousValue = (i: number) => (i > 0 ? data[i - 1]!.value : null);
+  const unmappedAt = (date: string) => (useConsolidated ? unmappedByBucket.get(date) : undefined);
 
   return (
     <div ref={containerRef} className="w-full relative">
@@ -276,6 +263,21 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
         )}
       </svg>
 
+      {cursor && (
+        <ChartCursor
+          {...cursor}
+          label={t('balanceChart.cursorAriaLabel')}
+          valueText={describePoint({
+            point: data[cursor.idx]!,
+            previousValue: previousValue(cursor.idx),
+            checkpoint: nearestMark(marks, xScaleAt(cursor.idx)),
+            currency: effectiveCurrency,
+            unmapped: unmappedAt(data[cursor.idx]!.date),
+            t,
+          })}
+        />
+      )}
+
       {zoom !== null && (
         <button type="button" onClick={() => setZoom(null)} className="absolute top-2 right-2 text-[11px] text-ink-300 hover:text-ink-50 bg-ink-900/85 border border-ink-800 hover:border-ink-700 rounded-md px-2 py-1 transition" title={t('balanceChart.zoomReset.title')}>
           {t('balanceChart.zoomReset.button')}
@@ -296,8 +298,8 @@ export function BalanceChart({ points, currency, height = 240, checkpoints, gapT
           x={hover.x}
           y={hover.y}
           containerWidth={containerRef.current?.clientWidth ?? 1000}
-          previousValue={hover.idx > 0 ? data[hover.idx - 1]!.value : null}
-          unmappedCurrencies={useConsolidated ? unmappedByBucket.get(hovered.date) : undefined}
+          previousValue={previousValue(hover.idx)}
+          unmappedCurrencies={unmappedAt(hovered.date)}
         />
       )}
     </div>

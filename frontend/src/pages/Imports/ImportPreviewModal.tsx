@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ImportPreview, ImportPreviewFuzzyMatch, ImportPreviewRow } from '../../api/imports';
 import { currentLocale } from '../../lib/format';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 const COLLAPSE_LIMIT = 100;
 
@@ -65,14 +66,15 @@ export function ImportPreviewModal({
   const hasFuzzy = preview.fuzzyDuplicateRows.length > 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('previewModal.ariaLabel', { ns: 'imports' })}
+    <Modal
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      // Same rule as the Cancel button: no way out while the import runs.
+      onClose={pending ? undefined : onCancel}
+      closeOnBackdrop={false}
     >
       <div className="surface w-full max-w-3xl max-h-[90vh] flex flex-col p-5 md:p-6">
         <div className="mb-4">
+          <ModalTitle className="sr-only">{t('previewModal.ariaLabel', { ns: 'imports' })}</ModalTitle>
           <div className="font-mono text-sm text-ink-100 truncate">{preview.filename}</div>
           <div className="mt-2 text-sm text-ink-300">
             <span className="font-mono text-sage-300">
@@ -159,7 +161,7 @@ export function ImportPreviewModal({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

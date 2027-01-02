@@ -139,6 +139,7 @@
     "title": "Investments · {{currency}}",
     "empty": "Not enough data yet to draw the curve.",
     "chartAria": "Investment value and contributions, {{count}} points from {{from}} to {{to}}, current value {{value}}, contributed {{contributed}}",
+    "cursorAria": "Browse the investments point by point",
     "scopeAria": "Investments account and period",
     "legend": {
       "value": "Value",

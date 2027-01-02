@@ -2,6 +2,7 @@ import { useState, type JSX } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { EnvelopeReportRow } from '../../../api/types';
 import { parseDecimal } from '../../../lib/format';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 export function ReallocateModal(props: {
   open: boolean;
@@ -24,9 +25,9 @@ export function ReallocateModal(props: {
   const disabled = !toId || toId === props.source.categoryId || parsedAmountNum == null || parsedAmountNum <= 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs">
+    <Modal onClose={props.onClose} closeOnBackdrop={false}>
       <div className="surface p-6 w-full max-w-md flex flex-col gap-4">
-        <h2 className="display text-lg">{t('envelopes.reallocateModal.title')}</h2>
+        <ModalTitle className="display text-lg">{t('envelopes.reallocateModal.title')}</ModalTitle>
         <div className="text-sm text-ink-400">
           <Trans t={t} i18nKey="envelopes.reallocateModal.from">
             From <b className="text-ink-100">{{ name: props.source.categoryName } as unknown as string}</b>
@@ -73,6 +74,6 @@ export function ReallocateModal(props: {
           >{t('confirm', { ns: 'common' })}</button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

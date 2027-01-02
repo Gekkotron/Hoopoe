@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal, ModalTitle } from './Modal';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -34,29 +35,13 @@ export function ConfirmDialog({
   const { t } = useTranslation('common');
   const resolvedConfirmLabel = confirmLabel ?? t('confirm');
   const resolvedCancelLabel = cancelLabel ?? t('cancel');
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-ink-950/70 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      onClick={onCancel}
-    >
-      <div className="surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="display text-xl text-ink-50 mb-2 leading-snug">{title}</div>
+    <Modal onClose={onCancel}>
+      <div className="surface w-full max-w-md p-6">
+        <ModalTitle className="display text-xl text-ink-50 mb-2 leading-snug">{title}</ModalTitle>
         {description && <div className="text-sm text-ink-400 mb-5 leading-relaxed">{description}</div>}
         {error && (
           <div className="rounded-lg border border-clay-800/60 bg-clay-900/30 px-3 py-2 text-sm text-clay-200 mb-4">
@@ -77,6 +62,6 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

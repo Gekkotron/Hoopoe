@@ -64,6 +64,8 @@
   },
   "row": {
     "selectAriaLabel": "Select the transaction {{label}}",
+    "categoryAriaLabel": "Category of the transaction {{label}}",
+    "notesAriaLabel": "Notes of the transaction {{label}}",
     "internalTransferBadge": "internal transfer",
     "splitBadge": "Split ({{count}})",
     "manualTag": "manual",

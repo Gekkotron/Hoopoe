@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Account, Category, Transaction } from '../../api/types';
 import { formatAmount, formatDate, amountSignClass } from '../../lib/format';
 import { categoryLabel, filterCategoryTree, formatCategoryPath } from '../../lib/categories';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 // Mobile-only quick-edit affordance for a single transaction: notes +
 // category. Reuses the app's three type roles — Fraunces italic for the
@@ -88,11 +89,7 @@ export function QuickEditSheet({
   if (!tx) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end md:hidden"
-    >
+    <Modal className="fixed inset-0 z-50 flex items-end md:hidden" onClose={onClose}>
       <button
         type="button"
         aria-label={t('close', { ns: 'common' })}
@@ -109,9 +106,9 @@ export function QuickEditSheet({
         <div className="px-5 pt-2 pb-4 border-b border-ink-800/60">
           <div className="flex items-baseline justify-between gap-4">
             <div className="min-w-0">
-              <div className="display-italic text-ink-50 text-xl truncate leading-tight" title={tx.rawLabel}>
-                {tx.rawLabel}
-              </div>
+              <ModalTitle as="div" className="display-italic text-ink-50 text-xl truncate leading-tight">
+                <span title={tx.rawLabel}>{tx.rawLabel}</span>
+              </ModalTitle>
               <div className="mt-1.5 text-[11px] text-ink-500 flex items-center gap-1.5">
                 <span className="font-mono tabular-nums">{formatDate(tx.date)}</span>
                 <span aria-hidden className="text-ink-700">·</span>
@@ -128,7 +125,7 @@ export function QuickEditSheet({
           {/* Note — bare textarea framed as "writing in the margin". No
               boxy input styling, just a single hairline underneath. */}
           <div className="flex flex-col gap-2">
-            <span className="label">{t('table.columns.notes')}</span>
+            <label htmlFor="sheet-notes" className="label">{t('table.columns.notes')}</label>
             <textarea
               id="sheet-notes"
               rows={2}
@@ -209,6 +206,6 @@ export function QuickEditSheet({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

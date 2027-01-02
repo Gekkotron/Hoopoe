@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
+import { Modal, ModalTitle } from '../../Modal';
 import { ZoneCanvas } from '../ZoneCanvas';
 
 afterEach(() => cleanup());
@@ -28,6 +29,26 @@ describe('ZoneCanvas', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.mouseUp(cnv);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('Escape during a drag inside a dialog cancels the drag, not the dialog', () => {
+    const onClose = vi.fn();
+    const onChange = vi.fn();
+    const { container } = render(
+      <Modal onClose={onClose}>
+        <ModalTitle>wizard</ModalTitle>
+        <ZoneCanvas pngBase64="" widthPt={500} heightPt={700} rect={null} onChange={onChange} />
+      </Modal>,
+    );
+    const cnv = container.querySelector('canvas')!;
+    fireEvent.mouseDown(cnv, { clientX: 10, clientY: 10 });
+    fireEvent.mouseMove(cnv, { clientX: 110, clientY: 60 });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.mouseUp(cnv);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('maps the pointer through the displayed size when CSS shrinks the canvas to fit', () => {

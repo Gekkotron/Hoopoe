@@ -10,6 +10,7 @@ import type { SavingsGoal } from '../../api/types';
 import { GoalCard } from './GoalCard';
 import { GoalForm } from './GoalForm';
 import { GoalDetailDrawer } from './GoalDetailDrawer';
+import { Modal, ModalTitle } from '../../components/Modal';
 
 // Full goals page. Layout is a stack of per-account sections (name + currency +
 // reserved-vs-available strip), each with a grid of GoalCards. Clicking a card
@@ -162,17 +163,12 @@ export function Goals() {
       )}
 
       {creating && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <Modal
           className="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4"
-          onClick={() => setCreating(false)}
+          onClose={() => setCreating(false)}
         >
-          <div
-            className="surface p-4 max-w-md w-full"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="display text-sm text-ink-100 mb-3">{t('form.createTitle')}</div>
+          <div className="surface p-4 max-w-md w-full">
+            <ModalTitle className="display text-sm text-ink-100 mb-3">{t('form.createTitle')}</ModalTitle>
             <GoalForm
               accounts={accounts}
               defaultAccountId={preselectedAccountId}
@@ -182,7 +178,7 @@ export function Goals() {
               onCancel={() => { setCreating(false); setFormError(null); }}
             />
           </div>
-        </div>
+        </Modal>
       )}
 
       {reachedToast && (

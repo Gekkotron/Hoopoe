@@ -28,6 +28,9 @@ export interface ZoomState {
   endMs: number;
 }
 
+// Points skipped by PageUp / PageDown.
+const PAGE_STEP = 10;
+
 interface SeriesPoint {
   date: string;
   value: number;
@@ -53,8 +56,21 @@ export function useBalanceChartInteractions(config: {
   const { data, xScaleAt, yScale, vbToMs, w, h, pad, setZoom } = config;
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [hover, setHover] = useState<HoverState | null>(null);
+  const [hoverState, setHover] = useState<HoverState | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+
+  // A refetch can shorten the series while a point is still highlighted.
+  const hover = hoverState !== null && hoverState.idx < data.length ? hoverState : null;
+
+  // Under zoom, out-of-window points have X far outside the plot area and are
+  // visually clipped: neither the mouse nor the keyboard may land on them.
+  const isInWindow = (i: number): boolean => {
+    const cx = xScaleAt(i);
+    return cx >= pad.left - 1 && cx <= w - pad.right + 1;
+  };
+  const firstIdx = data.findIndex((_, i) => isInWindow(i));
+  let lastIdx = data.length - 1;
+  while (lastIdx >= 0 && !isInWindow(lastIdx)) lastIdx--;
 
   const getViewBoxX = (clientX: number): number => {
     const svg = svgRef.current;
@@ -75,15 +91,27 @@ export function useBalanceChartInteractions(config: {
     (e.currentTarget as SVGSVGElement).setPointerCapture?.(e.pointerId);
   };
 
-  // Pointer move handler — updates the drag rect if a brush is active, and
-  // always keeps the hover tooltip anchored to the nearest data point.
-  const onMove = (e: React.MouseEvent<SVGSVGElement> | React.PointerEvent<SVGSVGElement>) => {
+  // Highlights a data point, its tooltip anchored on it.
+  const highlight = (idx: number, mouseViewBoxX: number) => {
     const svg = svgRef.current;
     const container = containerRef.current;
     if (!svg || !container) return;
     const svgRect = svg.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
+    setHover({
+      idx,
+      mouseViewBoxX,
+      x: svgRect.left - containerRect.left + (xScaleAt(idx) / w) * svgRect.width,
+      y: svgRect.top - containerRect.top + (yScale(data[idx]!.value) / h) * svgRect.height,
+    });
+  };
 
+  // Pointer move handler — updates the drag rect if a brush is active, and
+  // always keeps the hover tooltip anchored to the nearest data point.
+  const onMove = (e: React.MouseEvent<SVGSVGElement> | React.PointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const svgRect = svg.getBoundingClientRect();
     const xInViewBox = ((e.clientX - svgRect.left) / svgRect.width) * w;
 
     if (drag !== null) {
@@ -94,41 +122,60 @@ export function useBalanceChartInteractions(config: {
       return; // suppress hover updates while dragging — tooltip would flicker
     }
 
-    // Snap only to buckets currently in the active window (their X sits in
-    // the plot area). Under zoom, out-of-window buckets have X far outside
-    // and are visually clipped — tooltiping them would be surprising.
-    // Seed `closest` with the first in-plot bucket so a degenerate mouse
-    // coord (e.g. NaN from jsdom's zero-size layout in tests) still lands
-    // on something visible instead of dropping the tooltip.
-    let closest = -1;
-    for (let i = 0; i < data.length; i++) {
-      const cx = xScaleAt(i);
-      if (cx >= pad.left - 1 && cx <= w - pad.right + 1) { closest = i; break; }
-    }
+    // Snap only to buckets currently in the active window. Seed `closest`
+    // with the first of them so a degenerate mouse coord (e.g. NaN from
+    // jsdom's zero-size layout in tests) still lands on something visible
+    // instead of dropping the tooltip.
+    let closest = firstIdx;
     if (closest < 0) {
       setHover(null);
       return;
     }
     let minDist = Math.abs(xScaleAt(closest) - xInViewBox);
     for (let i = closest + 1; i < data.length; i++) {
-      const cx = xScaleAt(i);
-      if (cx < pad.left - 1 || cx > w - pad.right + 1) continue;
-      const dist = Math.abs(cx - xInViewBox);
+      if (!isInWindow(i)) continue;
+      const dist = Math.abs(xScaleAt(i) - xInViewBox);
       if (dist < minDist) {
         minDist = dist;
         closest = i;
       }
     }
 
-    const px = (xScaleAt(closest) / w) * svgRect.width;
-    const py = (yScale(data[closest]!.value) / h) * svgRect.height;
+    highlight(closest, xInViewBox);
+  };
 
-    setHover({
-      idx: closest,
-      mouseViewBoxX: xInViewBox,
-      x: svgRect.left - containerRect.left + px,
-      y: svgRect.top - containerRect.top + py,
-    });
+  // Keyboard twin of the mouse hover: same highlighted point, same tooltip.
+  // Falls back to the latest visible point while nothing is highlighted.
+  const cursorIdx = hover !== null && isInWindow(hover.idx) ? hover.idx : lastIdx;
+  const moveCursor = (i: number) => {
+    const idx = Math.max(firstIdx, Math.min(lastIdx, i));
+    highlight(idx, xScaleAt(idx));
+  };
+  const onCursorKeyDown = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'ArrowUp': moveCursor(cursorIdx + 1); break;
+      case 'ArrowLeft': case 'ArrowDown': moveCursor(cursorIdx - 1); break;
+      case 'PageUp': moveCursor(cursorIdx + PAGE_STEP); break;
+      case 'PageDown': moveCursor(cursorIdx - PAGE_STEP); break;
+      case 'Home': moveCursor(firstIdx); break;
+      case 'End': moveCursor(lastIdx); break;
+      case 'Escape':
+        if (hover === null) return;
+        setHover(null);
+        break;
+      default: return;
+    }
+    e.preventDefault();
+  };
+  // Null when the zoom window holds no point at all.
+  const cursor = lastIdx < 0 || firstIdx < 0 ? null : {
+    idx: cursorIdx,
+    firstIdx,
+    lastIdx,
+    onKeyDown: onCursorKeyDown,
+    onFocus: () => moveCursor(cursorIdx),
+    onBlur: () => setHover(null),
   };
 
   const commitZoomFromDrag = (d: DragState) => {
@@ -169,5 +216,6 @@ export function useBalanceChartInteractions(config: {
     onPointerDown,
     onPointerUp,
     onPointerLeave,
+    cursor,
   };
 }

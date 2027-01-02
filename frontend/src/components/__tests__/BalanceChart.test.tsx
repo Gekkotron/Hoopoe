@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { BalanceChart } from '../BalanceChart';
 import type { BalancePoint } from '../../api/types';
 import { pinLocale } from '../../test/i18n';
@@ -315,5 +316,69 @@ describe('BalanceChart render paths', () => {
         p.getAttribute('stroke-dasharray'),
     );
     expect(dashed).toHaveLength(0);
+  });
+});
+
+describe('BalanceChart keyboard cursor', () => {
+  const points = [
+    point('2026-01-01', '100'),
+    point('2026-02-01', '150'),
+    point('2026-03-01', '120'),
+  ];
+  const plain = (s: string | null) => (s ?? '').replace(/\s/g, ' ');
+  const cursor = () => screen.getByRole('slider', { name: /solde/i });
+
+  it('starts on the last point, moves with the arrows, and stops at both ends', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<BalanceChart points={points} currency="EUR" />);
+    expect(container.querySelector('.surface')).toBeNull();
+
+    await user.tab();
+    expect(cursor()).toHaveFocus();
+    expect(plain(cursor().getAttribute('aria-valuetext'))).toMatch(/01\/03\/2026.*120,00 €/);
+    expect(plain(container.querySelector('.surface')!.textContent)).toMatch(/01\/03\/2026.*120,00 €/);
+
+    await user.keyboard('{ArrowLeft}');
+    expect(plain(cursor().getAttribute('aria-valuetext'))).toMatch(/01\/02\/2026.*150,00 €.*\+50,00 €/);
+    expect(plain(container.querySelector('.surface')!.textContent)).toMatch(/01\/02\/2026/);
+
+    await user.keyboard('{Home}{ArrowLeft}');
+    expect(cursor()).toHaveAttribute('aria-valuenow', '1');
+    expect(cursor()).toHaveAttribute('aria-valuemax', '3');
+    expect(plain(cursor().getAttribute('aria-valuetext'))).toMatch(/01\/01\/2026/);
+
+    await user.keyboard('{End}{ArrowRight}');
+    expect(cursor()).toHaveAttribute('aria-valuenow', '3');
+  });
+
+  it('hides the tooltip on Escape and when focus leaves', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<><BalanceChart points={points} currency="EUR" /><button>after</button></>);
+    await user.tab();
+    await user.keyboard('{Escape}');
+    expect(container.querySelector('.surface')).toBeNull();
+    await user.keyboard('{ArrowLeft}');
+    expect(container.querySelector('.surface')).not.toBeNull();
+    await user.tab();
+    expect(container.querySelector('.surface')).toBeNull();
+  });
+
+  it('reads out a drifted checkpoint on the point it belongs to', async () => {
+    const user = userEvent.setup();
+    render(
+      <BalanceChart points={points} currency="EUR" checkpoints={[{ date: '2026-02-01', expectedAmount: 170 }]} />,
+    );
+    await user.tab();
+    expect(cursor().getAttribute('aria-valuetext')).not.toMatch(/contrôle/);
+    await user.keyboard('{ArrowLeft}');
+    expect(plain(cursor().getAttribute('aria-valuetext'))).toMatch(/point de contrôle.*170,00 €/);
+  });
+
+  it('survives the series getting shorter under the cursor', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<BalanceChart points={points} currency="EUR" />);
+    await user.tab();
+    rerender(<BalanceChart points={points.slice(0, 2)} currency="EUR" />);
+    expect(cursor()).toHaveAttribute('aria-valuenow', '2');
   });
 });

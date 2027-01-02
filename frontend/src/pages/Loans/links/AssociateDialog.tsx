@@ -5,6 +5,7 @@ import { associateLoanLinks, suggestLoanLinks, type LoanMatch, type LoanSuggesti
 import { formatAmount, formatDate } from '../../../lib/format';
 import { useAccounts } from '../../../lib/useReferenceData';
 import { TextField } from '../editor/Field';
+import { Modal, ModalTitle } from '../../../components/Modal';
 
 interface Props {
   loanId: number;
@@ -57,11 +58,10 @@ export function AssociateDialog({ loanId, match, currency, onClose, onDone }: Pr
   const fmt = (v: string) => formatAmount(v, currency);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('links.dialogTitle')}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <form noValidate onSubmit={submit} onClick={(e) => e.stopPropagation()}
+    <Modal className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClose={onClose}>
+      <form noValidate onSubmit={submit}
         className="surface p-4 w-full max-w-lg space-y-3 max-h-[90vh] overflow-y-auto">
-        <h2 className="display text-sm text-ink-100">{t('links.dialogTitle')}</h2>
+        <ModalTitle className="display text-sm text-ink-100">{t('links.dialogTitle')}</ModalTitle>
         <div>
           <label htmlFor="link-account" className="label block mb-1">{t('links.account')}</label>
           <select id="link-account" className="input w-full" value={accountId}
@@ -104,6 +104,6 @@ export function AssociateDialog({ loanId, match, currency, onClose, onDone }: Pr
           )}
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
