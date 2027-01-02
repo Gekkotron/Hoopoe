@@ -1,4 +1,5 @@
 import type { ParsedTransaction } from './ofx-parser.js';
+import { assertSingleAccount, type FileAccount } from './single-account-guard.js';
 
 // ISO 20022 bank-to-customer statements. CAMT.053 = end-of-day statement,
 // CAMT.052 = intraday report. Same <Ntry> shape in both; the only difference
@@ -27,11 +28,23 @@ export function parseCamt(buf: Buffer): ParsedTransaction[] {
   const xml = raw.replace(/<(\/?)[\w.-]+:/g, '<$1');
 
   const statements = [...xml.matchAll(/<(Stmt|Rpt)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/g)].map((m) => m[2] ?? '');
+  assertSingleAccount(statements.map(statementAccount));
   const out: ParsedTransaction[] = [];
   for (const stmt of statements.length > 0 ? statements : [xml]) {
     out.push(...parseStatement(stmt));
   }
   return out;
+}
+
+// The statement's own <Acct>. Entries are cut first: the counterparty and
+// related accounts inside them are not the statement's.
+function statementAccount(xml: string): FileAccount | null {
+  const acct = xml.replace(/<Ntry>[\s\S]*?<\/Ntry>/g, '').match(/<Acct(?:\s[^>]*)?>([\s\S]*?)<\/Acct>/)?.[1];
+  if (!acct) return null;
+  const id = extractTag(acct, 'IBAN') ?? extractTagInParent(acct, 'Othr', 'Id');
+  if (!id) return null;
+  const label = [id, extractTag(acct, 'Ccy')].filter(Boolean).join(' ');
+  return { key: label, label };
 }
 
 interface ParsedEntry {

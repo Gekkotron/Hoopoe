@@ -1,4 +1,5 @@
 import iconv from 'iconv-lite';
+import { assertSingleAccount, type FileAccount } from './single-account-guard.js';
 
 export interface ParsedTransaction {
   date: string;            // YYYY-MM-DD
@@ -90,8 +91,23 @@ function parseOfxAmount(s: string): string {
   return v.toFixed(2);
 }
 
+// The account each statement belongs to. BANKACCTTO/CCACCTTO, the other side
+// of a transfer, are deliberately not matched.
+function statementAccounts(text: string): Array<FileAccount | null> {
+  const blocks = text.matchAll(/<(BANKACCTFROM|CCACCTFROM|INVACCTFROM)>([\s\S]*?)<\/\1>/gi);
+  return [...blocks].map((m) => {
+    const block = m[2] ?? '';
+    const id = extractTagValue(block, 'ACCTID');
+    if (!id) return null;
+    const type = extractTagValue(block, 'ACCTTYPE');
+    const bank = ['BANKID', 'BRANCHID', 'BROKERID'].map((tag) => extractTagValue(block, tag) ?? '');
+    return { key: [...bank, id, type ?? ''].join('|'), label: type ? `${id} ${type}` : id };
+  });
+}
+
 export function parseOfx(buf: Buffer): ParsedTransaction[] {
   const text = decodeOfxBuffer(buf);
+  assertSingleAccount(statementAccounts(text));
 
   const out: ParsedTransaction[] = [];
 

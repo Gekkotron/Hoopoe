@@ -8,6 +8,7 @@
     "pdfTooLarge": "PDF exceeds 10MB limit",
     "pdfTooManyPages": "PDF exceeds 100 pages",
     "pdfPageTooLarge": "A PDF page is too large to process",
+    "multiAccountFile": "This file contains several accounts ({{accounts}}). Nothing was imported: export one file per account.",
     "needsTemplate": {
       "noTextLayer": "PDF has no text layer; set up a template via Hoopoe import first",
       "noTemplate": "No saved template for this statement + account; import it once in Hoopoe first",

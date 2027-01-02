@@ -3,6 +3,7 @@ import { inferFormat, resolveAccountFromFilename } from '../../domain/imports/im
 import { previewImport } from '../../domain/imports/preview-service.js';
 import { isAccountOwned } from '../../domain/ownership.js';
 import { userId } from '../plugins/auth.js';
+import { multiAccountBody } from './imports-errors.js';
 
 export async function importsPreviewRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.requireAuth);
@@ -48,6 +49,8 @@ export async function importsPreviewRoutes(app: FastifyInstance): Promise<void> 
       return reply.code(200).send(result);
     } catch (err) {
       app.log.error({ err, filename }, 'preview failed');
+      const multi = multiAccountBody(err);
+      if (multi) return reply.code(400).send(multi);
       return reply.code(400).send({
         error: 'preview failed',
         message: err instanceof Error ? err.message : String(err),

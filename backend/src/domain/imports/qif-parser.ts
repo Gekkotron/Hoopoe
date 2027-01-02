@@ -7,6 +7,7 @@
 //   - Only `!Type:Bank`, `CCard`, `Cash`, `Oth A` and `Oth L` sections yield
 //     transactions. Any other `!` header (Cat, Class, Memorized, Invst,
 //     !Account, ...) disables parsing until the next supported header.
+//     `!Account` names are read to reject a file with rows for several.
 //   - Dates: `MM/DD/YYYY` is the historical default. If the first number is
 //     > 12 it must be the day (`DD/MM/YYYY`); if only the second is > 12 it is
 //     the day of a `MM/DD` date. Fully ambiguous dates resolve to `MM/DD`.
@@ -20,6 +21,7 @@
 //   - Transactions lacking `D` or `T` are skipped silently.
 import type { ParsedTransaction } from './ofx-parser.js';
 import { parseAmountAuto } from './french-numerics.js';
+import { assertSingleAccount } from './single-account-guard.js';
 
 const SUPPORTED_TYPES = new Set(['bank', 'ccard', 'cash', 'oth a', 'oth l']);
 
@@ -60,6 +62,11 @@ export function parseQif(buf: Buffer): ParsedTransaction[] {
   const out: ParsedTransaction[] = [];
 
   let supported = false;
+  // Name from the latest `!Account` section, and the names that own at least
+  // one transaction (a full export also lists accounts that own none here).
+  let inAccount = false;
+  let account: string | null = null;
+  const used = new Set<string>();
   let date: string | null = null;
   let amount: string | null = null;
   let payee = '';
@@ -79,13 +86,16 @@ export function parseQif(buf: Buffer): ParsedTransaction[] {
     if (line.startsWith('!')) {
       const m = line.match(/^!Type:\s*(.*)$/i);
       supported = !!m && SUPPORTED_TYPES.has(m[1]!.trim().toLowerCase());
+      inAccount = /^!Account\b/i.test(line);
       reset();
       continue;
     }
+    if (inAccount && line.startsWith('N')) account = line.slice(1).trim() || null;
     if (!supported) continue;
 
     if (line === '^') {
       if (date !== null && amount !== null) {
+        if (account) used.add(account);
         out.push({
           date: parseQifDate(date),
           amount: parseQifAmount(amount),
@@ -108,5 +118,6 @@ export function parseQif(buf: Buffer): ParsedTransaction[] {
     }
   }
 
+  assertSingleAccount([...used].map((name) => ({ key: name, label: name })));
   return out.filter((t) => t.amount !== '');
 }

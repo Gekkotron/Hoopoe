@@ -14,7 +14,7 @@ import { importPhoto, PhotoTooLargeError, PhotoUnsupportedMimeError } from '../.
 import { isAccountOwned } from '../../domain/ownership.js';
 import { userId } from '../plugins/auth.js';
 import { flushSnapshots } from '../../db/snapshotScheduler.js';
-import { errCode, errMessage, pdfLimitBody } from './imports-errors.js';
+import { errCode, errMessage, multiAccountBody, pdfLimitBody } from './imports-errors.js';
 
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -139,6 +139,8 @@ export async function importsRoutes(app: FastifyInstance): Promise<void> {
     } catch (err) {
       app.metrics.importsTotal.inc({ kind: format, outcome: 'error' });
       app.log.error({ err, filename }, 'import failed');
+      const multi = multiAccountBody(err);
+      if (multi) return reply.code(400).send(multi);
       return reply.code(400).send({ error: 'import failed', message: err instanceof Error ? err.message : String(err) });
     }
   });

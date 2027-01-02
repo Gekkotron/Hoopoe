@@ -95,6 +95,20 @@ stops finding transactions on a fresh statement, Hoopoe
 statement — so you don't lose the wizard investment when your bank
 ships a minor layout change.
 
+## One account per file
+
+Every transaction of a file goes into the one account you import it into.
+An OFX / QFX, MT940, BAI2, CAMT or QIF file that holds **several accounts**
+is therefore rejected: nothing is imported, and the message lists the
+accounts found. Export one file per account from your bank and import each
+into its own account. In the watch folder such an OFX / QFX file is renamed
+`.failed`, with the reason in `.error.txt`.
+
+Several statements of the **same** account in one file (one per day, for
+example) import normally. A BAI2 or CAMT account that appears in two
+currencies counts as two accounts. PDF statements work differently, see
+[Multi-account PDF statements](#multi-account-pdf-statements).
+
 ## Deduplication
 
 Every import checks new transactions against what's already in the

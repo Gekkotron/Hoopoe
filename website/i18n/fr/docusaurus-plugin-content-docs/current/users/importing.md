@@ -56,6 +56,20 @@ Certaines banques émettent un unique PDF qui contient plusieurs comptes (relev�
 
 Les banques reformulent parfois les en-têtes de relevé. Si un modèle sauvegardé cesse de trouver des transactions sur un nouveau relevé, Hoopoe **auto-récupère** en ré-entraînant le modèle sur le nouveau relevé — vous ne perdez donc pas l'investissement de l'assistant quand votre banque livre un petit changement de mise en page.
 
+## Un compte par fichier
+
+Toutes les transactions d'un fichier vont dans le compte où vous l'importez.
+Un fichier OFX / QFX, MT940, BAI2, CAMT ou QIF qui contient **plusieurs
+comptes** est donc refusé : rien n'est importé, et le message liste les
+comptes trouvés. Exportez depuis votre banque un fichier par compte et
+importez chacun dans son propre compte. Dans le dossier surveillé, un tel
+fichier OFX / QFX est renommé `.failed`, avec la raison dans `.error.txt`.
+
+Plusieurs relevés du **même** compte dans un fichier (un par jour, par
+exemple) s'importent normalement. Un compte BAI2 ou CAMT présent dans deux
+devises compte pour deux comptes. Les relevés PDF fonctionnent autrement,
+voir [Relevés PDF multi-comptes](#relevés-pdf-multi-comptes).
+
 ## Déduplication
 
 Chaque import compare les nouvelles transactions à ce qui est déjà en base. Les doublons sont détectés sur une signature de contenu (date, montant, compte, libellé normalisé) et silencieusement sautés.

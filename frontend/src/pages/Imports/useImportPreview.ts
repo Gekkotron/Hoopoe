@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { previewImport, commitImport, type ImportPreview } from '../../api/imports';
 import { ApiError } from '../../api/client';
+import { errorMessage } from '../../api/errorMessage';
 
 export interface OfxCsvSuccess {
   filename: string;
@@ -29,7 +30,7 @@ export function useImportPreview(opts: {
       const data = await previewImport(file, accountId);
       setState({ file, data, confirming: false });
     } catch (err) {
-      opts.onError(err instanceof ApiError ? err.message : t('errors.previewFailed'));
+      opts.onError(err instanceof ApiError ? errorMessage(err, t) : t('errors.previewFailed'));
     }
   };
 
@@ -52,7 +53,7 @@ export function useImportPreview(opts: {
       setState(null);
       opts.onSuccess();
     } catch (err) {
-      opts.onError(err instanceof ApiError ? err.message : t('errors.importFailed'));
+      opts.onError(err instanceof ApiError ? errorMessage(err, t) : t('errors.importFailed'));
       setState(null);
     }
   };
