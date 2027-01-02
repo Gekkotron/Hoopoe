@@ -19,28 +19,55 @@ import { toDumpedSettings } from './settings-dump.js';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+type Read = () => PromiseLike<unknown>;
+type Results<R extends Record<string, Read>> = { [K in keyof R]: Awaited<ReturnType<R[K]>> };
+
+// A transaction is one pg client, and it runs one query at a time: pg 8 queues
+// concurrent queries and warns, pg 9 rejects them. So on a transaction the
+// reads run in order; the pool keeps them in parallel.
+async function runReads<R extends Record<string, Read>>(reads: R, inTx: boolean): Promise<Results<R>> {
+  const keys = Object.keys(reads) as Array<keyof R & string>;
+  const out = {} as Results<R>;
+  if (inTx) {
+    for (const k of keys) out[k] = (await reads[k]!()) as Results<R>[typeof k];
+  } else {
+    const values = await Promise.all(keys.map((k) => reads[k]!()));
+    keys.forEach((k, i) => {
+      out[k] = values[i] as Results<R>[typeof k];
+    });
+  }
+  return out;
+}
+
 // `q` is the pool for an export, or the restore's transaction when it
 // snapshots the areas an older dump cannot bring back (see carry-over.ts).
 export async function loadV5Rows(uid: number, q: typeof db | Tx = db) {
-  const [assignments, categorySettings, holds, series, seriesLinks, templates, rates, settingsRows] =
-    await Promise.all([
-      q.select().from(envelopeAssignments).where(eq(envelopeAssignments.userId, uid)),
-      q.select().from(envelopeCategorySettings).where(eq(envelopeCategorySettings.userId, uid)),
-      q.select().from(envelopeMonthHolds).where(eq(envelopeMonthHolds.userId, uid)),
-      q.select().from(recurringSeries).where(eq(recurringSeries.userId, uid)),
-      q
-        .select()
-        .from(recurringSeriesTransactions)
-        .innerJoin(recurringSeries, eq(recurringSeriesTransactions.seriesId, recurringSeries.id))
-        .where(eq(recurringSeries.userId, uid))
-        .then((rows) => rows.map((r) => r.recurring_series_transactions)),
-      q.select().from(pdfStatementTemplates).where(eq(pdfStatementTemplates.userId, uid)),
-      q.select().from(fxRates).where(eq(fxRates.userId, uid)),
+  const rows = await runReads(
+    {
+      assignments: () => q.select().from(envelopeAssignments).where(eq(envelopeAssignments.userId, uid)),
+      categorySettings: () =>
+        q.select().from(envelopeCategorySettings).where(eq(envelopeCategorySettings.userId, uid)),
+      holds: () => q.select().from(envelopeMonthHolds).where(eq(envelopeMonthHolds.userId, uid)),
+      series: () => q.select().from(recurringSeries).where(eq(recurringSeries.userId, uid)),
+      seriesLinks: () =>
+        q
+          .select()
+          .from(recurringSeriesTransactions)
+          .innerJoin(recurringSeries, eq(recurringSeriesTransactions.seriesId, recurringSeries.id))
+          .where(eq(recurringSeries.userId, uid))
+          .then<Array<typeof recurringSeriesTransactions.$inferSelect>>((rs) =>
+            rs.map((r) => r.recurring_series_transactions),
+          ),
+      templates: () => q.select().from(pdfStatementTemplates).where(eq(pdfStatementTemplates.userId, uid)),
+      rates: () => q.select().from(fxRates).where(eq(fxRates.userId, uid)),
       // Only the settings JSON column: mcp_key_wrapped / mcp_enabled /
       // mcp_read_only / dismissed_tips are never selected, let alone dumped.
-      q.select({ settings: userSettings.settings }).from(userSettings).where(eq(userSettings.userId, uid)),
-    ]);
-  return { assignments, categorySettings, holds, series, seriesLinks, templates, rates, settingsRows };
+      settingsRows: () =>
+        q.select({ settings: userSettings.settings }).from(userSettings).where(eq(userSettings.userId, uid)),
+    },
+    q !== db,
+  );
+  return rows;
 }
 
 type V5Rows = Awaited<ReturnType<typeof loadV5Rows>>;
