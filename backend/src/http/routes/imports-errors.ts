@@ -1,3 +1,5 @@
+import { MultiAccountFileError } from '../../domain/imports/single-account-guard.js';
+
 // Narrows a caught `unknown` to its optional string `code` field — import
 // errors from importPdf / applyTemplateAndImport / previewTemplate carry a
 // discriminator like 'pdf_encrypted' / 'draft_expired' /
@@ -22,4 +24,9 @@ export function pdfLimitBody(err: unknown): { code: string; error: string } | nu
     return { code, error: errMessage(err) };
   }
   return null;
+}
+
+export function multiAccountBody(err: unknown): { code: string; error: string; accounts: string[] } | null {
+  if (!(err instanceof MultiAccountFileError)) return null;
+  return { code: err.code, error: err.message, accounts: err.accounts };
 }

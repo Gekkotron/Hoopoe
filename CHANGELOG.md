@@ -98,6 +98,10 @@ exact format (`## [X.Y.Z] - YYYY-MM-DD`).
   row on screen.
 
 ### Fixed
+- **Imports: files with several accounts are rejected.** An OFX / QFX,
+  MT940, BAI2, CAMT or QIF file holding more than one account used to be
+  merged into the account picked at import. Nothing is imported now, and the
+  message lists the accounts: export one file per account.
 - **Failed loads no longer look like empty results.** When a request
   fails, these screens now show an error with a Retry button instead of
   an empty state: Transactions (accounts list down, which used to leave

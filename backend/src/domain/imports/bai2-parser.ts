@@ -28,6 +28,7 @@
 //   - Decoded as UTF-8; on replacement chars, re-decoded as windows-1252.
 import iconv from 'iconv-lite';
 import type { ParsedTransaction } from './ofx-parser.js';
+import { assertSingleAccount, type FileAccount } from './single-account-guard.js';
 
 const RECORD_START = /^(01|02|03|16|49|88|98|99),/;
 const YYMMDD = /^(\d{2})(\d{2})(\d{2})$/;
@@ -80,6 +81,22 @@ function groupDate(line: string): string | null {
   const day = Number(dd);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   return `${Number(yy) >= 80 ? '19' : '20'}${yy}-${mm}-${dd}`;
+}
+
+// The account of each `03` record. A blank currency inherits the one of the
+// `02` group (BAI2 defaults to USD), so one number in two currencies counts as
+// two accounts.
+function recordAccounts(lines: readonly string[]): Array<FileAccount | null> {
+  let groupCurrency = '';
+  const out: Array<FileAccount | null> = [];
+  for (const line of lines) {
+    const fields = stripTerminator(line).split(',').map((f) => f.trim());
+    if (fields[0] === '02') groupCurrency = fields[6] ?? '';
+    if (fields[0] !== '03' || !fields[1]) continue;
+    const currency = fields[2] || groupCurrency || 'USD';
+    out.push({ key: `${fields[1]}|${currency}`, label: `${fields[1]} ${currency}` });
+  }
+  return out;
 }
 
 // Number of availability fields the funds type adds before the bank
@@ -161,6 +178,7 @@ export function parseBai2(buf: Buffer): ParsedTransaction[] {
   if (!lines[0]?.startsWith('01,')) {
     throw new Error('invalid BAI2 file: expected 01 header');
   }
+  assertSingleAccount(recordAccounts(lines));
 
   const out: ParsedTransaction[] = [];
   let date: string | null = null;

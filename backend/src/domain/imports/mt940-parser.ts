@@ -18,6 +18,7 @@
 //   - Decoded as UTF-8; on replacement chars, re-decoded as windows-1252.
 import iconv from 'iconv-lite';
 import type { ParsedTransaction } from './ofx-parser.js';
+import { assertSingleAccount, type FileAccount } from './single-account-guard.js';
 
 const TAG_LINE = /^:(\d{2}[A-Z]?):(.*)$/;
 const TRAILER = /^-\}?$/;
@@ -113,6 +114,14 @@ function toTransaction(entry: RawEntry): ParsedTransaction {
   };
 }
 
+// `:25:` (or `:25P:`, whose BIC follows on the next line) names the account of
+// each message.
+function messageAccounts(text: string): FileAccount[] {
+  return [...text.matchAll(/^:25P?:(.*)$/gm)].map((m) => ({ key: m[1]!, label: m[1]! }));
+}
+
 export function parseMt940(buf: Buffer): ParsedTransaction[] {
-  return collectEntries(decode(buf)).map(toTransaction);
+  const text = decode(buf);
+  assertSingleAccount(messageAccounts(text));
+  return collectEntries(text).map(toTransaction);
 }

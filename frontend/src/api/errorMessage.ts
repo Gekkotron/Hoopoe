@@ -65,6 +65,10 @@ export function errorMessage(err: unknown, t: TFunction): string {
   }
   const { code, reason } = extractCodeAndReason(err);
   switch (code) {
+    case 'multi_account_file': {
+      const accounts = (err as ApiError & { data: { accounts?: string[] } }).data.accounts ?? [];
+      return t('errors.multiAccountFile', { ns: 'imports', accounts: accounts.join(', '), interpolation: { escapeValue: false } });
+    }
     case 'pdf_encrypted':
       return t('errors.pdfEncrypted', { ns: 'imports' });
     case 'pdf_too_large':

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useImportPreview } from '../useImportPreview';
+import { ApiError } from '../../../api/client';
 import { pinLocale } from '../../../test/i18n';
 
 pinLocale('imports');
@@ -30,6 +31,28 @@ function fixture(overrides: Partial<Awaited<ReturnType<typeof previewImport>>> =
 }
 
 describe('useImportPreview', () => {
+  it('confirm() reports the accounts when the commit is rejected', async () => {
+    previewMock.mockResolvedValue(fixture());
+    commitMock.mockRejectedValue(
+      new ApiError('this file contains 2 accounts', 400, { code: 'multi_account_file', accounts: ['111', '222'] }),
+    );
+    const c = cbs();
+    const { result } = renderHook(() => useImportPreview(c));
+    await act(async () => { await result.current.start(new File(['x'], 'x.ofx'), 3); });
+    await act(async () => { await result.current.confirm([]); });
+    expect(c.onError).toHaveBeenCalledWith(expect.stringContaining('(111, 222)'));
+  });
+
+  it('start() reports the accounts of a rejected multi-account file', async () => {
+    previewMock.mockRejectedValue(
+      new ApiError('this file contains 2 accounts', 400, { code: 'multi_account_file', accounts: ['111', '222'] }),
+    );
+    const c = cbs();
+    const { result } = renderHook(() => useImportPreview(c));
+    await act(async () => { await result.current.start(new File(['x'], 'x.ofx'), 3); });
+    expect(c.onError).toHaveBeenCalledWith(expect.stringContaining('(111, 222)'));
+  });
+
   it('start() populates preview state with the returned ImportPreview', async () => {
     previewMock.mockResolvedValue(fixture());
     const c = cbs();

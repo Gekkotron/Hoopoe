@@ -10,6 +10,18 @@ import { ApiError } from '../client';
 pinLocale('imports');
 
 describe('errorMessage', () => {
+  it('still translates multi_account_file when the body lists no accounts', () => {
+    const err = new ApiError('rejected', 400, { code: 'multi_account_file' });
+    expect(errorMessage(err, i18n.t)).toContain('plusieurs comptes ()');
+  });
+
+  it('translates multi_account_file and lists the accounts', () => {
+    const err = new ApiError('this file contains 2 accounts', 400, { code: 'multi_account_file', accounts: ['111', '222'] });
+    expect(errorMessage(err, i18n.t)).toBe(
+      'Ce fichier contient plusieurs comptes (111, 222). Rien n\u2019a été importé : exportez un fichier par compte.',
+    );
+  });
+
   it('translates a coded ApiError (pdf_encrypted) into French', () => {
     const err = new ApiError('PDF is password-protected', 400, { code: 'pdf_encrypted', error: 'PDF is password-protected' });
     expect(errorMessage(err, i18n.t)).toBe('Le PDF est protégé par un mot de passe');
