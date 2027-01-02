@@ -109,6 +109,19 @@ count of inserted / skipped / errored — so re-importing the same file
 twice is safe and traceable. A "0 inserted" outcome on a re-import
 means the dedup keys matched, not that something went wrong.
 
+### Labels imported before entity decoding
+
+OFX and CAMT files write `&`, `<` and `>` as XML entities (`&amp;`,
+`&lt;`). Transactions imported before Hoopoe decoded those entities keep
+the raw text in their label (for example `AT&amp;T`), while a new import
+of the same file reads `AT&T`. Without a bank transaction ID (FITID, or
+CAMT `AcctSvcrRef` / `NtryRef`), the duplicate check uses the normalised
+label, so re-importing such a file can add those rows a second time.
+
+Files that carry a transaction ID are not affected: the ID is the
+duplicate key. Hoopoe does not rewrite old labels or dedup keys. If a
+re-import creates a copy, delete the extra one from the transaction list.
+
 ## Internal transfers
 
 If you have two accounts and move money between them, both legs land
