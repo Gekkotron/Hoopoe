@@ -10,6 +10,11 @@ import { ApiError } from '../client';
 pinLocale('imports');
 
 describe('errorMessage', () => {
+  it('still translates multi_account_file when the body lists no accounts', () => {
+    const err = new ApiError('rejected', 400, { code: 'multi_account_file' });
+    expect(errorMessage(err, i18n.t)).toContain('plusieurs comptes ()');
+  });
+
   it('translates multi_account_file and lists the accounts', () => {
     const err = new ApiError('this file contains 2 accounts', 400, { code: 'multi_account_file', accounts: ['111', '222'] });
     expect(errorMessage(err, i18n.t)).toBe(
