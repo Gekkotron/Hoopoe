@@ -4,7 +4,7 @@ import {
   useFloating, autoUpdate, offset, flip, shift,
   useClick, useDismiss, useRole, useInteractions, FloatingPortal, FloatingFocusManager,
 } from '@floating-ui/react';
-import { CATEGORY_EMOJI_SUGGESTIONS, isSingleEmoji } from '../lib/emoji';
+import { CATEGORY_EMOJI_SUGGESTIONS, normalizeEmoji } from '../lib/emoji';
 import {
   EMOJI_GROUPS, loadEmojiCatalog, searchEmojiCatalog,
   type EmojiEntry, type EmojiGroupKey, type EmojiLanguage,
@@ -85,8 +85,9 @@ export function EmojiPicker(props: {
   const submitCustom = (e: FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const v = custom.trim();
-    if (isSingleEmoji(v)) choose(v);
+    // Saved as the API stores it: U+FE0F added to an emoji that lost it (🛍).
+    const emoji = normalizeEmoji(custom.trim());
+    if (emoji) choose(emoji);
     else setInvalid(true);
   };
 

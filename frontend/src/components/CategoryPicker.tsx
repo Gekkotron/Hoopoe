@@ -40,7 +40,9 @@ export function CategoryPicker(props: {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
+  // Index of the highlighted option; null = the current value's option (set
+  // on open, so the index comes from the options built for the open list).
+  const [activeIndex, setActive] = useState<number | null>(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const listId = useId();
@@ -77,6 +79,7 @@ export function CategoryPicker(props: {
   }, [categories, allowNone, noneLabel]);
 
   const options = useMemo<Option[]>(() => (open ? buildOptions(query) : []), [open, query, buildOptions]);
+  const active = activeIndex ?? Math.max(options.findIndex((o) => o.id === (value ?? null)), 0);
 
   const { refs, floatingStyles, context, isPositioned } = useFloating({
     open,
@@ -108,8 +111,7 @@ export function CategoryPicker(props: {
   const openList = () => {
     if (disabled) return;
     // The list always opens unfiltered, on the current value.
-    const current = buildOptions('').findIndex((o) => o.id === (value ?? null));
-    setActive(current >= 0 ? current : 0);
+    setActive(null);
     setOpen(true);
   };
 
@@ -151,10 +153,10 @@ export function CategoryPicker(props: {
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => Math.min(i + 1, options.length - 1));
+      setActive(Math.min(active + 1, options.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
+      setActive(Math.max(active - 1, 0));
     } else if (e.key === 'Home') {
       e.preventDefault();
       setActive(0);

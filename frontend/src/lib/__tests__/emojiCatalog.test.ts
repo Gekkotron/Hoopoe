@@ -4,16 +4,16 @@ import fr from 'emojibase-data/fr/compact.json';
 import {
   buildEmojiCatalog, searchEmojiCatalog, loadEmojiCatalog, EMOJI_GROUPS, type RawEmoji,
 } from '../emojiCatalog';
-import { isSingleEmoji } from '../emoji';
+import { normalizeEmoji } from '../emoji';
 
 const enCatalog = buildEmojiCatalog(en as RawEmoji[], fr as RawEmoji[]);
 const frCatalog = buildEmojiCatalog(fr as RawEmoji[], en as RawEmoji[]);
 const emojis = (q: string, catalog = enCatalog) => searchEmojiCatalog(catalog, q).map((e) => e.emoji);
 
 describe('buildEmojiCatalog', () => {
-  it('lists the full emoji set, each one a single emoji the API accepts', () => {
+  it('lists the full emoji set, each one a single emoji the API stores as it is', () => {
     expect(enCatalog.length).toBeGreaterThan(1800);
-    for (const e of enCatalog) expect(isSingleEmoji(e.emoji), e.emoji).toBe(true);
+    for (const e of enCatalog) expect(normalizeEmoji(e.emoji), e.emoji).toBe(e.emoji);
     expect(new Set(enCatalog.map((e) => e.emoji)).size).toBe(enCatalog.length);
   });
 
