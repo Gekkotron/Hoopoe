@@ -67,7 +67,7 @@ export function Profile() {
   return (
     <div className="max-w-xl flex flex-col gap-6">
       <div>
-        <h1 className="display text-2xl text-ink-50">{t('profile.page.title')}</h1>
+        <h1 className="page-title">{t('profile.page.title')}</h1>
         <p className="text-sm text-ink-400 mt-1">
           {t('profile.page.subtitle')}
         </p>

@@ -63,11 +63,11 @@ export function LoanEditor({ title, initial, loanId, onClose, onSaved }: Props) 
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-ink-950/70 backdrop-blur-xs flex items-start justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <form noValidate onSubmit={submit} onClick={(e) => e.stopPropagation()} className="surface p-4 w-full max-w-3xl space-y-5 my-8">
-        <h2 className="display text-sm text-ink-100">{title}</h2>
+        <h2 className="display text-xl text-ink-50 leading-snug">{title}</h2>
         <BasicsFields form={form} onChange={patch} errors={errors} />
         <PeriodsFields periods={form.periods} onChange={(periods) => patch({ periods })} errors={errors} />
         <FinalPeriodFields form={form} onChange={patch} errors={errors} summary={preview.data?.summary} />

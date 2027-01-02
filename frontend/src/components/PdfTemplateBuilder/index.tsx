@@ -67,13 +67,10 @@ export function PdfTemplateBuilder({ needsTemplate, onClose, onImported, onSaved
 
   return (
     <div className="fixed inset-0 bg-ink-950/80 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-      <div
-        className="bg-ink-900 border border-ink-700 rounded-xl shadow-card max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden text-ink-100"
-        style={{ backgroundColor: '#11141a', color: '#e6e8ed' }}
-      >
+      <div className="bg-ink-900 border border-ink-700 rounded-xl shadow-card max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden text-ink-100">
         <div className="shrink-0 px-4 sm:px-6 pt-4 pb-3 border-b border-ink-800/60">
           <div className="flex justify-between items-start mb-2">
-            <h2 className="display text-xl text-ink-50" style={{ color: '#f4f5f8' }}>
+            <h2 className="display text-xl text-ink-50">
               {s.isEdit ? t('modal.editTitle') : t('modal.title')}
             </h2>
             <button

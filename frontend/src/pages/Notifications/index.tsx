@@ -36,7 +36,7 @@ export function Notifications(): JSX.Element {
   return (
     <div className="flex flex-col gap-6 max-w-3xl">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="display text-2xl text-ink-100">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <button
           type="button"
           className="btn-secondary text-sm"

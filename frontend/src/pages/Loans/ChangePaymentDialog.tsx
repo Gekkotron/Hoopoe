@@ -28,9 +28,9 @@ export function ChangePaymentDialog({ detail, onCancel, onConfirm }: Props) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('changePayment.title')}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onCancel}>
+      className="fixed inset-0 z-50 bg-ink-950/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={onCancel}>
       <form noValidate onSubmit={submit} onClick={(e) => e.stopPropagation()} className="surface p-4 w-full max-w-md space-y-3">
-        <h2 className="display text-sm text-ink-100">{t('changePayment.title')}</h2>
+        <h2 className="display text-xl text-ink-50 leading-snug">{t('changePayment.title')}</h2>
         <TextField id="change-from" type="month" label={t('changePayment.from')} value={month} onChange={setMonth} />
         <TextField id="change-amount" inputMode="decimal" label={t('changePayment.amount')} value={amount} onChange={setAmount} />
         <p className="text-[11px] text-ink-500">{t('changePayment.hint')}</p>

@@ -76,7 +76,7 @@ export function Goals() {
     <div className="max-w-5xl mx-auto p-4">
       <div className="flex items-baseline justify-between gap-4 mb-4">
         <div>
-          <h1 className="display text-2xl">{t('title')}</h1>
+          <h1 className="page-title">{t('title')}</h1>
           <p className="text-sm text-ink-500 mt-1 max-w-xl">{t('subtitle')}</p>
         </div>
         <button className="btn-primary" onClick={() => setCreating(true)}>
@@ -165,14 +165,14 @@ export function Goals() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-ink-950/70 backdrop-blur-xs z-40 flex items-center justify-center p-4"
           onClick={() => setCreating(false)}
         >
           <div
             className="surface p-4 max-w-md w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="display text-sm text-ink-100 mb-3">{t('form.createTitle')}</div>
+            <div className="display text-xl text-ink-50 leading-snug mb-3">{t('form.createTitle')}</div>
             <GoalForm
               accounts={accounts}
               defaultAccountId={preselectedAccountId}

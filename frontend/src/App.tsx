@@ -174,7 +174,7 @@ export default function App() {
 
   if (me.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
+      <div className="min-h-screen flex items-center justify-center text-ink-500">
         {t('loading', { ns: 'common' })}
       </div>
     );
