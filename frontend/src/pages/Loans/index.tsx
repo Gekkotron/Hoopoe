@@ -61,7 +61,7 @@ export function Loans() {
     <div className="max-w-5xl mx-auto p-4">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display text-2xl">{t('title')}</h1>
+          <h1 className="page-title">{t('title')}</h1>
           <p className="text-sm text-ink-500 mt-1 max-w-xl">{t('subtitle')}</p>
         </div>
         <button type="button" className="btn-primary" onClick={openCreate}>

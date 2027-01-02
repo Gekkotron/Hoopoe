@@ -7,7 +7,7 @@ export function BudgetsLanding(): JSX.Element {
   return (
     <div className="flex flex-col gap-6 max-w-4xl">
       <div>
-        <h1 className="display text-2xl text-ink-50">{t('landing.title')}</h1>
+        <h1 className="page-title">{t('landing.title')}</h1>
         <p className="text-sm text-ink-400 mt-1">{t('landing.subtitle')}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">

@@ -73,7 +73,7 @@ export function BankSyncCallback(): JSX.Element {
   return (
     <div className="max-w-xl flex flex-col gap-6">
       <div>
-        <h1 className="display text-2xl text-ink-50">{t('settings.bankSync.callback.title')}</h1>
+        <h1 className="page-title">{t('settings.bankSync.callback.title')}</h1>
       </div>
 
       {error && (

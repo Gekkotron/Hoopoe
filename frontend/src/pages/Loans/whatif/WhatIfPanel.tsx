@@ -81,9 +81,9 @@ export function WhatIfPanel({ detail, onClose, onSaveAsSimulation }: Props) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('whatIf.title')}
-      className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center p-4 overflow-y-auto" onClick={onClose}>
+      className="fixed inset-0 z-50 bg-ink-950/70 backdrop-blur-xs flex items-start justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div className="surface p-4 w-full max-w-3xl space-y-4 my-8" onClick={(e) => e.stopPropagation()}>
-        <h2 className="display text-sm text-ink-100">{t('whatIf.title')} — {detail.loan.name}</h2>
+        <h2 className="display text-xl text-ink-50 leading-snug">{t('whatIf.title')} — {detail.loan.name}</h2>
         {detail.summary && preview.data && (
           <ComparisonTable base={detail.summary} next={preview.data.summary} currency={currency}
             baseLabel={t('whatIf.current')} nextLabel={t('whatIf.scenario')} />

@@ -96,7 +96,7 @@ export function LoanDrawer({ id, onClose, onEdit, onChangePayment, onWhatIf, onD
       role="dialog"
       aria-modal="true"
       aria-label={d?.loan.name ?? t('title')}
-      className="fixed inset-0 z-40 bg-black/50 flex justify-end"
+      className="fixed inset-0 z-40 bg-ink-950/70 backdrop-blur-xs flex justify-end"
       onClick={onClose}
     >
       <aside

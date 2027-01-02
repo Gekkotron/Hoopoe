@@ -133,7 +133,7 @@ export function Plafonds(): JSX.Element {
       <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:items-center md:gap-3">
         <div className="md:justify-self-start">
           <div className="flex items-center gap-2">
-            <h1 className="display text-2xl text-ink-50">{t('header.title')}</h1>
+            <h1 className="page-title">{t('header.title')}</h1>
             <TourReplayIcon pageId="budgets" />
           </div>
           <p className="text-sm text-ink-400 mt-1">

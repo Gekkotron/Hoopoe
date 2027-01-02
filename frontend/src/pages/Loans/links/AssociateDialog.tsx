@@ -58,10 +58,10 @@ export function AssociateDialog({ loanId, match, currency, onClose, onDone }: Pr
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('links.dialogTitle')}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      className="fixed inset-0 z-50 bg-ink-950/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
       <form noValidate onSubmit={submit} onClick={(e) => e.stopPropagation()}
         className="surface p-4 w-full max-w-lg space-y-3 max-h-[90vh] overflow-y-auto">
-        <h2 className="display text-sm text-ink-100">{t('links.dialogTitle')}</h2>
+        <h2 className="display text-xl text-ink-50 leading-snug">{t('links.dialogTitle')}</h2>
         <div>
           <label htmlFor="link-account" className="label block mb-1">{t('links.account')}</label>
           <select id="link-account" className="input w-full" value={accountId}

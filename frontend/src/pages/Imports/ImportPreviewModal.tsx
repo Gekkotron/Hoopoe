@@ -69,7 +69,7 @@ export function ImportPreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('previewModal.ariaLabel', { ns: 'imports' })}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/70 backdrop-blur-xs p-4"
     >
       <div className="surface w-full max-w-3xl max-h-[90vh] flex flex-col p-5 md:p-6">
         <div className="mb-4">

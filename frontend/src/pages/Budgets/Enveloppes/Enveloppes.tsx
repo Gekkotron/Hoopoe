@@ -74,7 +74,7 @@ export function Enveloppes(): JSX.Element {
     <div className="flex flex-col gap-6">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="display text-2xl text-ink-50">{t('envelopes.header.title')}</h1>
+          <h1 className="page-title">{t('envelopes.header.title')}</h1>
           <TourReplayIcon pageId="budgets-envelopes" />
         </div>
         <p className="text-sm text-ink-400 mt-1">
